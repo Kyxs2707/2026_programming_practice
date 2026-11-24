@@ -2,23 +2,14 @@
 #include "ast/factory.hpp"
 #include "source/source.hpp"
 #include <memory>
-#include <string>
 namespace myb {
-/** @brief 拥有整数的十进制幅值词素，保留 Int64 最小值的直接负号判定。 */
-struct IntLexeme {
-    std::string digits;
-};
-/** @brief 拥有尚未转换为 Float64 的源码浮点词素。 */
-struct FloatLexeme {
-    std::string text;
-};
-class Scanner;
 /**
- * @brief 协调一次完整扫描解析，独占扫描器和待交付的 AST。
+ * @brief 协调一次完整源码的扫描与递归下降解析。
  *
  * SourceManager 及其 EmergencyFailure 由调用方保活，须覆盖 Driver 的寿命。
- * factory() 和 failure() 返回借用引用；源码编号按值返回。
- * 扫描器字符缓冲不会进入交付的树，树自行拥有名称、词素和字符串。
+ * 每次 parse() 新建一次性的 Lexer 与 RdParser，不保留跨解析状态；
+ * factory()、failure() 和 source_id() 返回本次解析使用的借用对象或编号。
+ * 词法单元、源码视图和 AST 树的所有权边界见各阶段接口。
  */
 class Driver {
   public:
@@ -28,42 +19,35 @@ class Driver {
      */
     Driver(SourceManager &, SourceId);
     ~Driver() noexcept;
+    Driver(const Driver &) = delete;
+    Driver &operator=(const Driver &) = delete;
+    Driver(Driver &&) = delete;
+    Driver &operator=(Driver &&) = delete;
     /**
      * @brief 从源码起点解析完整文件，成功后转移整棵树的所有权。
-     * @return 语言文法生成的完整程序，空文件也返回有效程序节点。
+     * @return 完整程序树，空文件也返回有效程序节点。
      * @throws FrontendFailure 发生词法或语法错误；在首错处终止解析。
-     * @throws HostFailure 扫描后端容量、分配或内部约束失败。
-     * @throws std::bad_alloc 宿主容器或 AST 分配失败。
-     * 异常传播前释放扫描器及待交付程序；调用方不会收到部分树。
+     * @throws HostFailure 解析深度、AST 高度、分配等受控宿主故障。
+     * @throws std::bad_alloc 宿主容器或节点分配失败。
+     * 异常传播时不向调用方交付部分树。
      */
     std::unique_ptr<AstProgram> parse();
-    /**
-     * @brief 按需建立并借用本次解析的扫描器。
-     * @return 由 Driver 独占的扫描器，引用在下一次 parse() 或 Driver 析构时失效。
-     */
-    Scanner &scanner();
+    /** @brief 借用本次解析使用的 AST 工厂。 */
     AstFactory &factory() noexcept {
         return factory_;
     }
+    /** @brief 返回当前源码编号。 */
     SourceId source_id() const noexcept {
         return source_;
     }
+    /** @brief 借用会话首错记录。 */
     EmergencyFailure &failure() const noexcept {
         return sources_.failure();
-    }
-    /**
-     * @brief 接收起始产生式归约成功后的程序所有权，等待 parse() 交付。
-     * @param[in] program 由当前驱动的工厂构造的完整程序。
-     */
-    void accept(std::unique_ptr<AstProgram> program) {
-        program_ = std::move(program);
     }
 
   private:
     SourceManager &sources_;
     SourceId source_;
     AstFactory factory_;
-    std::unique_ptr<Scanner> scanner_;
-    std::unique_ptr<AstProgram> program_;
 };
 } // namespace myb

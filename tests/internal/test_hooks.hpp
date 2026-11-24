@@ -22,7 +22,7 @@ enum class FaultPoint {
     VmStates,
     VmFrames,
     IterationRecords,
-    FlexAllocation,
+    FrontendAllocation,
     DiagnosticSnapshot,
     OsRead,
     OsWrite,

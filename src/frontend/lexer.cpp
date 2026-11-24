@@ -1,0 +1,424 @@
+#include "frontend/lexer.hpp"
+#include <algorithm>
+#include <new>
+#ifdef MYB_TEST_HOOKS
+#include "test_hooks.hpp"
+#endif
+namespace myb {
+namespace {
+/** @brief 关键字表项；全部关键字先于名称规则识别。 */
+struct KeywordEntry {
+    std::string_view text;
+    TokenKind kind;
+};
+constexpr KeywordEntry keywords[] = {
+    {"break", TokenKind::Break},   {"continue", TokenKind::Continue},
+    {"else", TokenKind::Else},     {"false", TokenKind::False},
+    {"fn", TokenKind::Fn},         {"for", TokenKind::For},
+    {"if", TokenKind::If},         {"in", TokenKind::In},
+    {"let", TokenKind::Let},       {"null", TokenKind::Null},
+    {"return", TokenKind::Return}, {"struct", TokenKind::Struct},
+    {"true", TokenKind::True},     {"while", TokenKind::While},
+};
+bool is_digit(unsigned char c) noexcept {
+    return c >= '0' && c <= '9';
+}
+bool is_identifier_start(unsigned char c) noexcept {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';
+}
+bool is_identifier_part(unsigned char c) noexcept {
+    return is_identifier_start(c) || is_digit(c);
+}
+/** @brief 非法数字片段允许的后续字节：字母、数字、下划线和点。 */
+bool is_number_tail(unsigned char c) noexcept {
+    return is_identifier_part(c) || c == '.';
+}
+bool is_hex_digit(unsigned char c) noexcept {
+    return is_digit(c) || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
+}
+std::uint32_t hex_digit_value(unsigned char c) noexcept {
+    if (c <= '9')
+        return static_cast<std::uint32_t>(c - '0');
+    if (c <= 'F')
+        return static_cast<std::uint32_t>(c - 'A' + 10);
+    return static_cast<std::uint32_t>(c - 'a' + 10);
+}
+/** @brief 判断反斜杠后的字节是否属于简单转义集合 \\ \" \' n r t。 */
+bool is_simple_escape(unsigned char c) noexcept {
+    return c == '\\' || c == '"' || c == '\'' || c == 'n' || c == 'r' || c == 't';
+}
+char simple_escape_value(unsigned char c) noexcept {
+    switch (c) {
+    case 'n':
+        return '\n';
+    case 'r':
+        return '\r';
+    case 't':
+        return '\t';
+    default:
+        return static_cast<char>(c);
+    }
+}
+/**
+ * @brief 由 UTF-8 前导字节推算完整码点宽度。
+ *
+ * 源码已由 SourceManager 验证编码；非法前导字节按单字节处理，与逐字节
+ * 兜底规则一致。
+ */
+std::size_t utf8_sequence_size(unsigned char lead) noexcept {
+    if (lead < 0x80)
+        return 1;
+    if (lead >= 0xC2 && lead <= 0xDF)
+        return 2;
+    if (lead >= 0xE0 && lead <= 0xEF)
+        return 3;
+    if (lead >= 0xF0 && lead <= 0xF4)
+        return 4;
+    return 1;
+}
+/** @brief 按标量值追加最短 UTF-8 编码；值必须已通过标量检查。 */
+void append_code_point(std::string &target, std::uint32_t cp) {
+    if (cp < 0x80) {
+        target.push_back(static_cast<char>(cp));
+    } else if (cp < 0x800) {
+        target.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+        target.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else if (cp < 0x10000) {
+        target.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+        target.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        target.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else {
+        target.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+        target.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+        target.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        target.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+}
+std::optional<TokenKind> one_byte_operator(unsigned char c) noexcept {
+    switch (c) {
+    case '+':
+        return TokenKind::Plus;
+    case '-':
+        return TokenKind::Minus;
+    case '*':
+        return TokenKind::Star;
+    case '/':
+        return TokenKind::Slash;
+    case '%':
+        return TokenKind::Percent;
+    case '!':
+        return TokenKind::Not;
+    case '<':
+        return TokenKind::Less;
+    case '>':
+        return TokenKind::Greater;
+    case '=':
+        return TokenKind::Assign;
+    case '.':
+        return TokenKind::Dot;
+    case ':':
+        return TokenKind::Colon;
+    case '?':
+        return TokenKind::Question;
+    case '(':
+        return TokenKind::LParen;
+    case ')':
+        return TokenKind::RParen;
+    case '{':
+        return TokenKind::LBrace;
+    case '}':
+        return TokenKind::RBrace;
+    case '[':
+        return TokenKind::LBracket;
+    case ']':
+        return TokenKind::RBracket;
+    case ',':
+        return TokenKind::Comma;
+    case ';':
+        return TokenKind::Semicolon;
+    default:
+        return std::nullopt;
+    }
+}
+std::optional<TokenKind> two_byte_operator(unsigned char first, unsigned char second) noexcept {
+    if (first == '<' && second == '=')
+        return TokenKind::LessEqual;
+    if (first == '>' && second == '=')
+        return TokenKind::GreaterEqual;
+    if (first == '=' && second == '=')
+        return TokenKind::Equal;
+    if (first == '!' && second == '=')
+        return TokenKind::NotEqual;
+    if (first == '&' && second == '&')
+        return TokenKind::AndAnd;
+    if (first == '|' && second == '|')
+        return TokenKind::OrOr;
+    if (first == '/' && second == '/')
+        return TokenKind::FloorDivide;
+    return std::nullopt;
+}
+/** @brief 判断双字节组合是否属于整体拒绝的自增自减与复合赋值。 */
+bool is_unsupported_pair(unsigned char first, unsigned char second) noexcept {
+    const bool doubled = (first == '+' && second == '+') || (first == '-' && second == '-');
+    const bool compound = (first == '+' || first == '-' || first == '*' || first == '/' ||
+                           first == '%') &&
+                          second == '=';
+    return doubled || compound;
+}
+} // namespace
+
+Lexer::Lexer(std::string_view bytes, SourceId source, EmergencyFailure &failure)
+    : bytes_(bytes), source_(source), failure_(failure) {}
+Token Lexer::make_token(TokenKind kind, SourceSpan token_span, std::string_view text) {
+    try {
+        // 负载分配前命中注入点；钩子抛出的分配失败与真实失败走同一转换路径。
+#ifdef MYB_TEST_HOOKS
+        TestHooks::hit(FaultPoint::FrontendAllocation);
+#endif
+        return Token{kind, token_span, std::string(text)};
+    } catch (const std::bad_alloc &) {
+        fail({failure_, token_span}, FailureDomain::Resource, ReasonCode::Allocation,
+             "lexer token text allocation failed");
+    }
+}
+[[noreturn]] void Lexer::lexical_error(std::size_t begin, std::size_t end,
+                                       std::string_view message) {
+    fail({failure_, span(begin, end)}, FailureDomain::Frontend, ReasonCode::Syntax, message);
+}
+Token Lexer::end_of_file() const {
+    const auto end = static_cast<std::uint64_t>(bytes_.size());
+    return Token{TokenKind::EndOfFile, SourceSpan{source_, end, end}, {}};
+}
+SourceSpan Lexer::span(std::size_t begin, std::size_t end) const {
+    return SourceSpan{source_, static_cast<std::uint64_t>(begin),
+                      static_cast<std::uint64_t>(end)};
+}
+void Lexer::skip_trivia() {
+    for (;;) {
+        if (pos_ >= bytes_.size())
+            return;
+        const unsigned char current = static_cast<unsigned char>(bytes_[pos_]);
+        if (current == ' ' || current == '\t' || current == '\r' || current == '\n') {
+            ++pos_;
+            continue;
+        }
+        if (current == '#') {
+            // 注释延伸到行尾但不含换行；换行由下一轮空白跳过。
+            ++pos_;
+            while (pos_ < bytes_.size() && bytes_[pos_] != '\r' && bytes_[pos_] != '\n')
+                ++pos_;
+            continue;
+        }
+        if (current == 0xEF && bytes_.size() - pos_ >= 3 &&
+            static_cast<unsigned char>(bytes_[pos_ + 1]) == 0xBB &&
+            static_cast<unsigned char>(bytes_[pos_ + 2]) == 0xBF) {
+            if (pos_ != 0)
+                lexical_error(pos_, pos_ + 3, "unexpected BOM");
+            pos_ += 3;
+            continue;
+        }
+        return;
+    }
+}
+Token Lexer::scan_identifier() {
+    const std::size_t begin = pos_;
+    ++pos_;
+    while (pos_ < bytes_.size() &&
+           is_identifier_part(static_cast<unsigned char>(bytes_[pos_])))
+        ++pos_;
+    const std::string_view text = bytes_.substr(begin, pos_ - begin);
+    for (const auto &keyword : keywords)
+        if (keyword.text == text)
+            return make_token(keyword.kind, span(begin, pos_), {});
+    return make_token(TokenKind::Identifier, span(begin, pos_), text);
+}
+Token Lexer::scan_number() {
+    const std::size_t begin = pos_;
+    const std::size_t size = bytes_.size();
+    const auto digits_from = [this, size](std::size_t at) {
+        while (at < size && is_digit(static_cast<unsigned char>(bytes_[at])))
+            ++at;
+        return at;
+    };
+    const std::size_t integer_end = digits_from(begin);
+    const std::size_t integer_length = integer_end - begin;
+    // 指数要求 e/E、可选正负号与至少一位数字；未匹配时返回原起点。
+    const auto exponent_end = [&](std::size_t at) {
+        if (at >= size || (bytes_[at] != 'e' && bytes_[at] != 'E'))
+            return at;
+        std::size_t cursor = at + 1;
+        if (cursor < size && (bytes_[cursor] == '+' || bytes_[cursor] == '-'))
+            ++cursor;
+        const std::size_t digits = digits_from(cursor);
+        return digits > cursor ? digits : at;
+    };
+    // 合法浮点: DIGIT+.DIGIT+ 可选指数, 或 DIGIT+EXP。
+    std::size_t float_length = 0;
+    if (integer_end + 1 < size && bytes_[integer_end] == '.' &&
+        is_digit(static_cast<unsigned char>(bytes_[integer_end + 1]))) {
+        float_length = exponent_end(digits_from(integer_end + 1)) - begin;
+    }
+    const std::size_t integer_exponent_end = exponent_end(integer_end);
+    if (integer_exponent_end > integer_end)
+        float_length = std::max(float_length, integer_exponent_end - begin);
+    // 非法数字: DIGIT+[A-Za-z_0-9.]* 或 DIGIT+(\.DIGIT*)?[eE][+-]?[A-Za-z_0-9.]*。
+    std::size_t plain_end = integer_end;
+    while (plain_end < size && is_number_tail(static_cast<unsigned char>(bytes_[plain_end])))
+        ++plain_end;
+    std::size_t invalid_length = plain_end - begin;
+    std::size_t exponent_body = integer_end;
+    if (exponent_body < size && bytes_[exponent_body] == '.')
+        exponent_body = digits_from(exponent_body + 1);
+    if (exponent_body < size &&
+        (bytes_[exponent_body] == 'e' || bytes_[exponent_body] == 'E')) {
+        std::size_t cursor = exponent_body + 1;
+        if (cursor < size && (bytes_[cursor] == '+' || bytes_[cursor] == '-'))
+            ++cursor;
+        while (cursor < size && is_number_tail(static_cast<unsigned char>(bytes_[cursor])))
+            ++cursor;
+        invalid_length = std::max(invalid_length, cursor - begin);
+    }
+    // 同长度时按浮点、整数、非法数字的先后顺序裁决。
+    if (float_length >= integer_length && float_length >= invalid_length) {
+        pos_ = begin + float_length;
+        return make_token(TokenKind::Float, span(begin, pos_),
+                          bytes_.substr(begin, float_length));
+    }
+    if (integer_length >= invalid_length) {
+        pos_ = begin + integer_length;
+        return make_token(TokenKind::Int, span(begin, pos_),
+                          bytes_.substr(begin, integer_length));
+    }
+    lexical_error(begin, begin + invalid_length, "invalid number token");
+}
+Token Lexer::scan_string(char quote) {
+    const std::size_t begin = pos_;
+    ++pos_;
+    std::string decoded;
+    try {
+        for (;;) {
+            if (pos_ >= bytes_.size())
+                lexical_error(begin, bytes_.size(), "unterminated string");
+            const unsigned char current = static_cast<unsigned char>(bytes_[pos_]);
+            if (current == static_cast<unsigned char>(quote)) {
+                ++pos_;
+                return make_token(TokenKind::String, span(begin, pos_), decoded);
+            }
+            if (current == '\\') {
+                const std::size_t escape_begin = pos_;
+                // 形状合法的 Unicode 转义整段解码；标量上界与代理区在此一次检查。
+                if (pos_ + 2 < bytes_.size() && bytes_[pos_ + 1] == 'u' &&
+                    bytes_[pos_ + 2] == '{') {
+                    std::size_t hex_end = pos_ + 3;
+                    std::size_t hex_count = 0;
+                    while (hex_end < bytes_.size() && hex_count < 6 &&
+                           is_hex_digit(static_cast<unsigned char>(bytes_[hex_end]))) {
+                        ++hex_end;
+                        ++hex_count;
+                    }
+                    if (hex_count > 0 && hex_end < bytes_.size() &&
+                        bytes_[hex_end] == '}') {
+                        std::uint32_t code_point = 0;
+                        for (std::size_t index = pos_ + 3; index < hex_end; ++index)
+                            code_point = (code_point << 4) |
+                                         hex_digit_value(static_cast<unsigned char>(
+                                             bytes_[index]));
+                        if (code_point > 0x10FFFF ||
+                            (code_point >= 0xD800 && code_point <= 0xDFFF))
+                            lexical_error(escape_begin, hex_end + 1,
+                                          "Unicode escape is not a scalar value");
+                        append_code_point(decoded, code_point);
+                        pos_ = hex_end + 1;
+                        continue;
+                    }
+                }
+                if (pos_ + 1 < bytes_.size()) {
+                    const unsigned char escaped =
+                        static_cast<unsigned char>(bytes_[pos_ + 1]);
+                    if (is_simple_escape(escaped)) {
+                        decoded.push_back(simple_escape_value(escaped));
+                        pos_ += 2;
+                        continue;
+                    }
+                    lexical_error(escape_begin, escape_begin + 2,
+                                  "invalid string escape");
+                }
+                lexical_error(escape_begin, escape_begin + 1,
+                              "unfinished string escape");
+            }
+            if (current == '\r' || current == '\n') {
+                std::size_t newline_end = pos_ + 1;
+                if (current == '\r' && newline_end < bytes_.size() &&
+                    bytes_[newline_end] == '\n')
+                    ++newline_end;
+                lexical_error(pos_, newline_end, "string cannot cross a source newline");
+            }
+            // 普通内容最大连续片段；BOM、NUL 与另一侧引号都作为普通字节复制。
+            std::size_t run_end = pos_;
+            while (run_end < bytes_.size()) {
+                const unsigned char byte = static_cast<unsigned char>(bytes_[run_end]);
+                if (byte == '\\' || byte == static_cast<unsigned char>(quote) ||
+                    byte == '\r' || byte == '\n')
+                    break;
+                ++run_end;
+            }
+            decoded.append(bytes_.data() + pos_, run_end - pos_);
+            pos_ = run_end;
+        }
+    } catch (const std::bad_alloc &) {
+        fail({failure_, span(begin, pos_)}, FailureDomain::Resource, ReasonCode::Allocation,
+             "lexer string text allocation failed");
+    }
+}
+std::optional<TokenKind> Lexer::scan_operator() {
+    const std::size_t begin = pos_;
+    const auto matches = [this](std::string_view text) {
+        return bytes_.size() - pos_ >= text.size() &&
+               bytes_.compare(pos_, text.size(), text) == 0;
+    };
+    // 三字节 "//=" 先于两字节的整除和复合赋值。
+    if (matches("//="))
+        lexical_error(begin, begin + 3, "unsupported operator");
+    if (bytes_.size() - pos_ >= 2) {
+        const auto first = static_cast<unsigned char>(bytes_[pos_]);
+        const auto second = static_cast<unsigned char>(bytes_[pos_ + 1]);
+        if (is_unsupported_pair(first, second))
+            lexical_error(begin, begin + 2, "unsupported operator");
+        if (const auto kind = two_byte_operator(first, second)) {
+            pos_ += 2;
+            return kind;
+        }
+    }
+    if (const auto kind = one_byte_operator(static_cast<unsigned char>(bytes_[pos_]))) {
+        ++pos_;
+        return kind;
+    }
+    return std::nullopt;
+}
+Token Lexer::next() {
+    if (finished_)
+        return end_of_file();
+    for (;;) {
+        skip_trivia();
+        if (pos_ >= bytes_.size()) {
+            finished_ = true;
+            return end_of_file();
+        }
+        const unsigned char current = static_cast<unsigned char>(bytes_[pos_]);
+        if (is_identifier_start(current))
+            return scan_identifier();
+        if (is_digit(current))
+            return scan_number();
+        if (current == '"' || current == '\'')
+            return scan_string(static_cast<char>(current));
+        const std::size_t begin = pos_;
+        if (const auto kind = scan_operator())
+            return make_token(*kind, span(begin, pos_), {});
+        // 其余字节按完整 UTF-8 码点报告非法源字符，不截断多字节字符。
+        std::size_t width = utf8_sequence_size(current);
+        if (width > bytes_.size() - pos_)
+            width = bytes_.size() - pos_;
+        lexical_error(begin, begin + width, "invalid source character");
+    }
+}
+} // namespace myb
