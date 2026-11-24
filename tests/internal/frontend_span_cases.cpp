@@ -629,6 +629,19 @@ MYB_TEST(frontend_span_empty_forms) {
         require_range("trailing call", call.span(), id, 0, 3);
         REQUIRE(call.args().empty());
     }
+    // 前导空白、注释与 BOM 不移动程序节点起点：空 items 归约固定在字节 0。
+    {
+        auto program = parse_text("leading_trivia", "  # c\r\n\t x;", id);
+        require_range("leading trivia program", program->span(), id, 0, 11);
+        const auto &statement = dynamic_cast<const ExprStmt &>(program->items()[0]);
+        require_range("leading trivia statement", statement.span(), id, 9, 11);
+    }
+    {
+        auto program = parse_text("leading_bom", "\xEF\xBB\xBFx;", id);
+        require_range("leading bom program", program->span(), id, 0, 5);
+        const auto &statement = dynamic_cast<const ExprStmt &>(program->items()[0]);
+        require_range("leading bom statement", statement.span(), id, 3, 5);
+    }
 }
 
 // 现有 frontend_edges、checker_cases 已断言的精确错误范围，集中到一张表。

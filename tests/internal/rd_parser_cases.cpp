@@ -306,6 +306,14 @@ MYB_TEST(rd_parser_empty_forms) {
 
     ParseResult range = parse_source(sources, factory, "for(let x in []){}");
     REQUIRE(as<ForStmt>(single_item(*range.tree)).body().statements().empty());
+
+    // 前导 trivia 不移动程序节点起点，末项终点决定范围终点。
+    ParseResult leading = parse_source(sources, factory, "  # c\r\n\t x;");
+    require_span(leading.tree->span(), leading.source, 0, 11);
+    require_span(as<ExprStmt>(single_item(*leading.tree)).span(), leading.source, 9, 11);
+    ParseResult leading_bom = parse_source(sources, factory, "\xEF\xBB\xBFx;");
+    require_span(leading_bom.tree->span(), leading_bom.source, 0, 5);
+    require_span(as<ExprStmt>(single_item(*leading_bom.tree)).span(), leading_bom.source, 3, 5);
 }
 
 MYB_TEST(rd_parser_statement_spans) {
@@ -808,6 +816,11 @@ MYB_TEST(rd_parser_syntax_errors) {
         {"a = ", 4, 4},
         {"1 +", 3, 3},
         {"{", 1, 1},
+        // 逗号后的词法错误经由 match 读取下一 token，必须传播 FrontendFailure 而不是终止进程。
+        {"f(1, @);", 5, 6},
+        {"[1, 1e];", 4, 6},
+        {"fn g(a, 1.);", 8, 10},
+        {"S{a:1, 01.};", 7, 10},
     };
     for (const SyntaxErrorCase &item : cases)
         check_syntax_error(sources, factory, item);

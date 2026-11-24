@@ -56,7 +56,7 @@ void RdParser::advance() {
 bool RdParser::check(TokenKind kind) const noexcept {
     return current_.kind == kind;
 }
-bool RdParser::match(TokenKind kind) noexcept {
+bool RdParser::match(TokenKind kind) {
     if (!check(kind))
         return false;
     advance();
@@ -87,10 +87,11 @@ std::unique_ptr<AstProgram> RdParser::parse_program() {
     std::vector<std::unique_ptr<TopItem>> items;
     while (!check(TokenKind::EndOfFile))
         items.push_back(parse_top_item());
-    // 空程序沿用零长度初始范围；非空程序取首项起点到末项终点。
+    // 与旧文法一致：空 items 归约在源码起点，非空程序沿用该零点作为起点，
+    // 因此前导 trivia 也落在程序节点范围内；末项终点决定范围终点。
     SourceSpan span{source_, 0, 0};
     if (!items.empty())
-        span = cover(items.front()->span(), items.back()->span());
+        span = SourceSpan{source_, 0, items.back()->span().end};
     return factory_.make<AstProgram>(span, std::move(items));
 }
 std::unique_ptr<TopItem> RdParser::parse_top_item() {

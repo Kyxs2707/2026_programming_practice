@@ -63,7 +63,7 @@ class RdParser {
     /** @brief 判断当前向前看单元是否为指定类别。 */
     bool check(TokenKind kind) const noexcept;
     /** @brief 当前向前看单元为指定类别时前进一次，否则不动。 */
-    bool match(TokenKind kind) noexcept;
+    bool match(TokenKind kind);
     /** @brief 移出当前向前看单元并前进一次。 */
     Token take();
     /** @brief 要求当前向前看单元为指定类别，否则按当前位置失败；匹配后前进。 */
