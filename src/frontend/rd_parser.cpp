@@ -59,10 +59,12 @@ bool RdParser::check(TokenKind kind) const noexcept {
 bool RdParser::match(TokenKind kind) {
     if (!check(kind))
         return false;
+    // 匹配成功后读取下一词法单元；词法错误经此传播，因此本函数不声明 noexcept。
     advance();
     return true;
 }
 Token RdParser::take() {
+    // 先移出当前单元再读取下一单元，调用方可在移动前取得节点范围。
     Token token = std::move(current_);
     advance();
     return token;
@@ -95,6 +97,7 @@ std::unique_ptr<AstProgram> RdParser::parse_program() {
     return factory_.make<AstProgram>(span, std::move(items));
 }
 std::unique_ptr<TopItem> RdParser::parse_top_item() {
+    // 只有文件顶层识别声明；其余情况按语句解析，块内声明由 parse_statement 拒绝。
     switch (current_.kind) {
     case TokenKind::Fn:
         return parse_function();
@@ -105,6 +108,7 @@ std::unique_ptr<TopItem> RdParser::parse_top_item() {
     }
 }
 std::unique_ptr<FunctionDecl> RdParser::parse_function() {
+    // 名称文本与名称位置先取出再转移所有权；节点范围从 fn 关键字到函数体右花括号。
     const Token keyword = expect_token(TokenKind::Fn, "expected 'fn'");
     Token name = expect_token(TokenKind::Identifier, "expected function name");
     const SourceSpan name_span = name.span;
@@ -118,6 +122,7 @@ std::unique_ptr<FunctionDecl> RdParser::parse_function() {
                                       name_span, std::move(parameters), std::move(body));
 }
 std::unique_ptr<StructDecl> RdParser::parse_struct() {
+    // 字段记录按源码顺序保存；节点范围从 struct 关键字到右花括号。
     const Token keyword = expect_token(TokenKind::Struct, "expected 'struct'");
     Token name = expect_token(TokenKind::Identifier, "expected struct name");
     const SourceSpan name_span = name.span;
@@ -129,6 +134,7 @@ std::unique_ptr<StructDecl> RdParser::parse_struct() {
                                      name_span, std::move(fields));
 }
 std::vector<Parameter> RdParser::parse_parameters() {
+    // 空参数列表合法；逗号后必须继续出现参数名，尾随逗号在右圆括号处按当前单元报错。
     std::vector<Parameter> parameters;
     if (check(TokenKind::RParen))
         return parameters;
@@ -142,6 +148,8 @@ std::vector<Parameter> RdParser::parse_parameters() {
     return parameters;
 }
 std::vector<FieldDecl> RdParser::parse_field_declarations() {
+    // 字段以分号分隔，直到右花括号或 EOF；缺失右花括号由调用方在 expect 处报告，
+    // 因此循环遇到 EOF 也先返回已解析字段。
     std::vector<FieldDecl> fields;
     while (!check(TokenKind::RBrace) && !check(TokenKind::EndOfFile)) {
         Token name = expect_token(TokenKind::Identifier, "expected field name");
@@ -169,6 +177,7 @@ TypeRef RdParser::parse_type_ref() {
     return type;
 }
 std::unique_ptr<BlockStmt> RdParser::parse_block() {
+    // 块体会递归包含语句，进入前限制解析深度；范围保留左花括号起点到右花括号终点。
     DepthGuard guard(*this);
     const Token lbrace = expect_token(TokenKind::LBrace, "expected '{'");
     std::vector<std::unique_ptr<Stmt>> statements;
@@ -191,6 +200,7 @@ std::unique_ptr<Stmt> RdParser::parse_statement() {
         if (check(TokenKind::Assign)) {
             advance();
             initializer = parse_expression();
+            // 初始化表达式后直接遇到第二个 '=' 时报告链式赋值，避免解析成两次声明。
             if (check(TokenKind::Assign))
                 syntax_error("assignment cannot be chained");
         }
@@ -258,8 +268,10 @@ std::unique_ptr<Stmt> RdParser::parse_statement() {
     std::unique_ptr<Expr> expression = parse_expression();
     const SourceSpan expression_span = expression->span();
     if (check(TokenKind::Assign)) {
+        // 语句先解析表达式再判断赋值符；左侧目标合法性留给结构检查阶段。
         const Token assign = take();
         std::unique_ptr<Expr> value = parse_expression();
+        // 右侧表达式后再次出现 '=' 即为链式赋值，按当前 token 位置报错。
         if (check(TokenKind::Assign))
             syntax_error("assignment cannot be chained");
         const Token semicolon = expect_token(TokenKind::Semicolon, "expected ';' after assignment");
@@ -270,6 +282,7 @@ std::unique_ptr<Stmt> RdParser::parse_statement() {
     return factory_.make<ExprStmt>(cover(expression_span, semicolon.span), std::move(expression));
 }
 std::unique_ptr<IfStmt> RdParser::parse_if() {
+    // 节点范围终点取 else 分支或 then 块末单元；嵌套 else-if 由 parse_else_body 递归返回。
     DepthGuard guard(*this);
     const Token keyword = expect_token(TokenKind::If, "expected 'if'");
     expect(TokenKind::LParen, "expected '(' after 'if'");
@@ -282,6 +295,7 @@ std::unique_ptr<IfStmt> RdParser::parse_if() {
                                  std::move(then_body), std::move(else_body));
 }
 std::unique_ptr<Stmt> RdParser::parse_else_body() {
+    // else-if 链会再次进入 parse_if，因此本入口也纳入深度保护。
     DepthGuard guard(*this);
     if (!check(TokenKind::Else))
         return nullptr;
@@ -293,6 +307,8 @@ std::unique_ptr<Stmt> RdParser::parse_else_body() {
     syntax_error("expected '{' or 'if' after 'else'");
 }
 std::unique_ptr<Expr> RdParser::parse_expression() {
+    // 表达式按优先级分层：|| → && → 比较（至多一个）→ 加减 → 乘除整除取余
+    // → 一元 → 后缀 → primary；算术与逻辑层用循环折叠左结合，一元用递归实现右结合。
     DepthGuard guard(*this);
     return parse_logical_or();
 }
@@ -406,6 +422,7 @@ std::unique_ptr<Expr> RdParser::parse_postfix() {
                                                   std::move(name_text), name_span, access.span);
         } else if (check(TokenKind::LBracket)) {
             const Token access = take();
+            // 先解析可选起点：随后遇到冒号即为切片，否则必须是非空下标表达式。
             std::unique_ptr<Expr> first = parse_optional_expression();
             if (check(TokenKind::Colon)) {
                 advance();
@@ -467,6 +484,7 @@ std::unique_ptr<Expr> RdParser::parse_primary() {
         Token name = take();
         const SourceSpan name_span = name.span;
         std::string name_text = std::move(name.text);
+        // 标识符后接 '(' 或 '{' 时分别按命名调用与命名构造处理，否则是名称引用。
         if (check(TokenKind::LParen)) {
             advance();
             std::vector<std::unique_ptr<Expr>> arguments = parse_arguments(TokenKind::RParen);
@@ -502,6 +520,7 @@ std::unique_ptr<Expr> RdParser::parse_primary() {
     }
 }
 std::vector<std::unique_ptr<Expr>> RdParser::parse_arguments(TokenKind close) {
+    // 空列表由结束符直接识别；尾随逗号不会被吞掉，下一轮在结束符处按表达式缺失报错。
     std::vector<std::unique_ptr<Expr>> arguments;
     if (check(close))
         return arguments;
@@ -513,6 +532,7 @@ std::vector<std::unique_ptr<Expr>> RdParser::parse_arguments(TokenKind close) {
     return arguments;
 }
 std::vector<FieldInit> RdParser::parse_fields() {
+    // 空字段由右花括号直接识别；尾随逗号在下一轮要求字段名时按当前单元报错。
     std::vector<FieldInit> fields;
     if (check(TokenKind::RBrace))
         return fields;

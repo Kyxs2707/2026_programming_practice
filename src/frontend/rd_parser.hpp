@@ -62,7 +62,11 @@ class RdParser {
     void advance();
     /** @brief 判断当前向前看单元是否为指定类别。 */
     bool check(TokenKind kind) const noexcept;
-    /** @brief 当前向前看单元为指定类别时前进一次，否则不动。 */
+    /**
+     * @brief 当前向前看单元为指定类别时前进一次，否则不动。
+     * @throws FrontendFailure 前进读取下一单元时发生词法错误。
+     * @throws HostFailure 前进读取下一单元时发生受控宿主故障。
+     */
     bool match(TokenKind kind);
     /** @brief 移出当前向前看单元并前进一次。 */
     Token take();

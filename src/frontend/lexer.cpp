@@ -36,6 +36,7 @@ bool is_number_tail(unsigned char c) noexcept {
 bool is_hex_digit(unsigned char c) noexcept {
     return is_digit(c) || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
 }
+/** @brief 把已确认的十六进制字符转为数值。 */
 std::uint32_t hex_digit_value(unsigned char c) noexcept {
     if (c <= '9')
         return static_cast<std::uint32_t>(c - '0');
@@ -47,6 +48,7 @@ std::uint32_t hex_digit_value(unsigned char c) noexcept {
 bool is_simple_escape(unsigned char c) noexcept {
     return c == '\\' || c == '"' || c == '\'' || c == 'n' || c == 'r' || c == 't';
 }
+/** @brief 返回简单转义对应的字节；调用前已确认属于该集合。 */
 char simple_escape_value(unsigned char c) noexcept {
     switch (c) {
     case 'n':
@@ -94,6 +96,7 @@ void append_code_point(std::string &target, std::uint32_t cp) {
         target.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
     }
 }
+/** @brief 单字符运算符与标点映射；未列入的字节返回空值。 */
 std::optional<TokenKind> one_byte_operator(unsigned char c) noexcept {
     switch (c) {
     case '+':
@@ -140,6 +143,7 @@ std::optional<TokenKind> one_byte_operator(unsigned char c) noexcept {
         return std::nullopt;
     }
 }
+/** @brief 双字符运算符映射；调用前已排除整体拒绝的组合。 */
 std::optional<TokenKind> two_byte_operator(unsigned char first, unsigned char second) noexcept {
     if (first == '<' && second == '=')
         return TokenKind::LessEqual;
@@ -221,6 +225,8 @@ void Lexer::skip_trivia() {
     }
 }
 Token Lexer::scan_identifier() {
+    // 先完整扫描 ASCII 标识符再查关键字表：整段相等才命中关键字，
+    // letter、truex 等前缀相同的名称仍按标识符交付。
     const std::size_t begin = pos_;
     ++pos_;
     while (pos_ < bytes_.size() &&
@@ -233,6 +239,8 @@ Token Lexer::scan_identifier() {
     return make_token(TokenKind::Identifier, span(begin, pos_), text);
 }
 Token Lexer::scan_number() {
+    // 复刻旧词法规则的四路最长匹配：合法浮点、整数、两条非法数字规则；
+    // 非法片段只报告完整范围，不在词法阶段折叠数值。
     const std::size_t begin = pos_;
     const std::size_t size = bytes_.size();
     const auto digits_from = [this, size](std::size_t at) {
@@ -285,6 +293,7 @@ Token Lexer::scan_number() {
                           bytes_.substr(begin, float_length));
     }
     if (integer_length >= invalid_length) {
+        // 整数保留原文，超出 INT64_MAX 的正幅值由检查器判定，词法阶段不拒绝。
         pos_ = begin + integer_length;
         return make_token(TokenKind::Int, span(begin, pos_),
                           bytes_.substr(begin, integer_length));
@@ -292,6 +301,8 @@ Token Lexer::scan_number() {
     lexical_error(begin, begin + invalid_length, "invalid number token");
 }
 Token Lexer::scan_string(char quote) {
+    // 等价于旧词法规则的单/双引号状态：普通片段整段复制，转义在词法阶段解码。
+    // 字符串内的 BOM、NUL 与另一侧引号都按普通字节处理；换行与 EOF 直接报错。
     const std::size_t begin = pos_;
     ++pos_;
     std::string decoded;
@@ -371,6 +382,8 @@ Token Lexer::scan_string(char quote) {
     }
 }
 std::optional<TokenKind> Lexer::scan_operator() {
+    // 按三字节、双字节、单字节顺序尝试最长匹配；未支持组合整体拒绝，
+    // 避免把 ++、+= 等拆成两个合法单字符而绕过文法限制。
     const std::size_t begin = pos_;
     const auto matches = [this](std::string_view text) {
         return bytes_.size() - pos_ >= text.size() &&
@@ -398,6 +411,8 @@ std::optional<TokenKind> Lexer::scan_operator() {
 Token Lexer::next() {
     if (finished_)
         return end_of_file();
+    // 每个词法单元都从跳过 trivia 后的当前位置重新分派；
+    // EOF 之后固定返回同一空范围，不重复报错。
     for (;;) {
         skip_trivia();
         if (pos_ >= bytes_.size()) {
