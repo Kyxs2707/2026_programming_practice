@@ -1,4 +1,4 @@
-// 前端程序级 AST 位置与错误范围测试：固定切换前 Flex/Bison 前端的可观察行为。
+// 前端程序级 AST 位置与错误范围测试：固定前端重写前的可观察行为。
 // 所有偏移都是原始 UTF-8 源码中的半开字节范围 [begin, end)，来源编号取 SourceId。
 #include "frontend/driver.hpp"
 #include "source/source.hpp"

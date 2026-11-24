@@ -9,7 +9,5 @@ execute_process(COMMAND "${CMAKE_MAKE_PROGRAM}" --version
 if(NOT MYB_NINJA_RESULT EQUAL 0 OR MYB_NINJA_VERSION VERSION_LESS 1.11)
     message(FATAL_ERROR "MYB requires Ninja 1.11 or newer")
 endif()
-find_package(BISON 3.8.2 REQUIRED)
-find_package(FLEX 2.6.4 REQUIRED)
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
-message(STATUS "MYB tools: Ninja ${MYB_NINJA_VERSION}; Python ${Python3_VERSION}; Flex ${FLEX_VERSION}; Bison ${BISON_VERSION}")
+message(STATUS "MYB tools: Ninja ${MYB_NINJA_VERSION}; Python ${Python3_VERSION}")
