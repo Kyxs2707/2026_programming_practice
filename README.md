@@ -2,7 +2,7 @@
 
 BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 字节码解释器，首版面向 Windows。
 
-当前实现已完成 **M4 解释器验收**：UTF-8 源码 → Flex/Bison → AST → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、用户函数和递归、数组与命名结构、深复制、统一显示及全部 21 个内置。Windows 文件、管道和真实 Win32 控制台自动检查通过；Windows Terminal 与传统控制台的 936/65001 四组人工输入、长输出及完整显示验收均已完成。
+当前实现已完成 **M4 解释器验收**：UTF-8 源码 → 手写 Lexer → 递归下降 Parser/AST → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、用户函数和递归、数组与命名结构、深复制、统一显示及全部 21 个内置。Windows 文件、管道和真实 Win32 控制台自动检查通过；Windows Terminal 与传统控制台的 936/65001 四组人工输入、长输出及完整显示验收均已完成。
 
 ```powershell
 & .\build\debug\myb.exe .\examples\hello.myb
@@ -22,7 +22,7 @@ M1–M3 综合自检见 [m1_m3_comprehensive.myb](examples/m1_m3_comprehensive.m
 
 输入一行标签后按 Enter，空行或 EOF 使用默认值。断言全部通过后输出 `M1-M3 ALL PASS`；报告写入 `build/m1_m3_report.txt`，其中含换行与 NUL 的读写检查内容。
 
-默认黑盒入口（372 个用例）：
+默认黑盒入口（374 个用例）：
 
 ```powershell
 python tools/run_blackbox.py --interpreter build/debug/myb.exe
