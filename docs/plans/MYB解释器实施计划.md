@@ -4,9 +4,9 @@
 
 **Goal:** 实现 Windows 首版 MYB 解释器、21 个已确认内置及一键黑盒测试，并接入 GitHub PR 自动构建、回归与合并检查，使完整语言规范有可重复执行的验证证据。
 
-**Architecture:** Flex/Bison 构建独占所有权 AST，完成全文件结构检查后，由独立模块生成固定字段栈式字节码。VM 使用统一 Value 数组和显式帧；Heap 通过精确根进行非移动标记—清除，平台 I/O 通过 HostIO 隔离。
+**Architecture:** 手写词法分析器与递归下降解析器构造独占所有权 AST，完成全文件结构检查后，由独立模块生成固定字段栈式字节码。VM 使用统一 Value 数组和显式帧；Heap 通过精确根进行非移动标记—清除，平台 I/O 通过 HostIO 隔离。
 
-**Tech Stack:** C++20、UCRT64 GCC 15.2.0、Flex 2.6.4、Bison 3.8.2、CMake 3.24+、Ninja 1.11+、Python 3.10+；fast_float v8.3.2、Ryu `59661c3` 的 C99 依赖闭包。
+**Tech Stack:** C++20、UCRT64 GCC 15.2.0、CMake 3.24+、Ninja 1.11+、Python 3.10+；fast_float v8.3.2、Ryu `59661c3` 的 C99 依赖闭包。
 
 **Spec:** [MYB 解释器设计](../specs/MYB解释器设计.md)；语言行为以 [MYB 语言规范](../specs/MYB语言规范.md) v0.2（含 2026-10-22 D63 澄清）为准；完整课程交付顺序见 [项目实施步骤](../superpowers/plans/2026-10-11-myb-implementation.md)。
 
@@ -14,14 +14,16 @@
 
 状态：用户于 2026-10-22 明确要求“好，你先完成M1吧”，已授权任务 01–06。**M1 已于 2026-10-23 完成实现与验收；用户同日授权完成 M2，任务 07–11 已通过本地 Debug/Release 验收与独立审查，见 [M2 测试报告](../reports/M2测试报告.md)。M3 任务 12–16 的运行时实现和自动化验收于 2026-10-26 完成，见 [M3 测试报告](../reports/M3测试报告.md)；M4 任务 17–18 已于 2026-10-27 完成实现、自动回归、构建矩阵、独立审查和四组真实终端人工验收。** 2026-10-23 按用户要求在 M1 与 M2 之间新增 CI-01/CI-02 两项工程任务，用户已授权实施；CI-01 的本地脚本、远端两 job 正常→失败→恢复和独立仅文档 PR 触发均已验收；用户随后将仓库改为 public 并授权完成 CI-02，强制合并条件已配置并完成失败/恢复验收；整个 CI 工程阶段完成。 独立构建、源码前端与堆模块并行实施，由根代理集成并安排一次独立整体审查。实测命令、范围与调整见 [构建与测试](../guides/构建与测试.md) 和 [测试报告](../reports/测试报告_v0.1.md)。
 
+2026-11-24，用户要求前端改为手写词法分析器与递归下降解析器，替换 Flex/Bison 并删除生成器依赖。决定见[解释器设计讨论记录](../specs/discussions/MYB解释器设计讨论记录.md) §4.29，实施见 [MYB 前端递归下降重写计划](MYB前端递归下降重写计划.md)。M1 任务 05、M2 任务 07 与 CI-01 的完成记录保留原文，其中记录的 Flex/Bison 前端与生成器安装已由本次重写替换。
+
 ## Global Constraints（全局约束）
 
 - 所有改动位于 dev 或从 dev 创建的派生分支；开始执行时再建立隔离分支/工作区，默认分支名为 `codex/myb-interpreter`；main 只能 PR 合并。
-- Windows 首版；核心与平台分离。核心/生成代码为 C++20，Ryu 独立 C99；不更换已确认的工具链。
+- Windows 首版；核心与平台分离。核心为 C++20，Ryu 独立 C99；不更换已确认的工具链。
 - 固定版本源码先核验完整提交号、逐文件 SHA-256、文件清单、许可与契约；configure 不联网下载、不安装工具。版本未核实时保留待核验状态，不改用 master。
 - 用户直接执行源文件；必须完成全文件解析、结构检查、全部字节码生成/核验后才运行。未声明、未初始化、动态类型、调用数量和构造字段集合等保持既定运行时检查时序。
 - 变量/参数动态改绑，数组混合类型；对象 Value 复制共享，普通切片浅拷贝，deep_copy 保留图中共享/循环；字段按声明类型/可空规则检查。
-- Flex reentrant C 后端按 C++20 编译，Bison `lalr1.cc`＋variant＋完整 symbol；只读 Visitor、unique_ptr 树形所有权；AST 高度最多 256，超限受控资源错误 3。
+- 手写词法分析器与递归下降解析器按 C++20 编译；只读 Visitor、unique_ptr 树形所有权；AST 高度最多 256，超限受控资源错误 3；解析深度上限 1024，超限 Resource/Capacity。
 - SourceSpan 使用 SourceId:uint32、原 UTF-8 字节半开范围:uint64；1 基码点行列；LF/CRLF/单 CR，CRLF 一次；BOM 不占列，Tab 一列。U+2028/U+2029 不作源码换行。
 - 指令为 Op:uint16＋a/b:uint32，单元内编号独立；初始化状态为 Dormant/Uninitialized/Initialized。VM 值区按需至少 64 个 Value，帧/遍历按需至少 16 项；不足时取 required 与旧容量加一半的较大值。
 - 从首次受管分配开始接入根和可执行 GC；输出先由稳定根接管。GC 初始/最小 1 MiB、存活容量倍数 2、不重入；bad_alloc 不自动重试。标记失败不 sweep；不追踪预留空位。
@@ -48,14 +50,14 @@
 
 | 文件/组 | 单一职责与初次落地任务 |
 |---|---|
-| CMakeLists.txt、cmake/FindMybTools.cmake、third_party/manifest.json | 工具发现、固定版本源码与目标/生成依赖；01/05 |
+| CMakeLists.txt、cmake/FindMybTools.cmake、third_party/manifest.json | 工具发现、固定版本源码、目标与头文件依赖；01/05 |
 | src/source/span.hpp、utf8.hpp/.cpp、source.hpp/.cpp | 编码、原字节与位置；02 |
 | src/diagnostic/failure.hpp/.cpp、diagnostic.hpp/.cpp | 无分配首错、异常分类；02；完整报告17 |
 | src/platform/utf8_sink.hpp、host_io.hpp、windows_io.cpp | 纯字节/文本/路径 I/O；02；完整读写16 |
 | src/runtime/decimal_codec.hpp/.cpp | 严格数字文本和 D72 浮点排版；03 |
 | src/runtime/value.hpp、schema.hpp、object.hpp、roots.hpp/.cpp、heap.hpp/.cpp、text_builder.hpp/.cpp | 值、对象、根、受控分配/增长；04 |
 | src/ast/node.hpp、nodes.hpp/.cpp、visitor.hpp、factory.hpp | 全部节点、只读分派、构造高度；05 |
-| src/frontend/lexer.l、parser.y、scanner.hpp/.cpp、flex_allocations.hpp、driver.hpp/.cpp | 扫描/解析与清理；05；完整文法07 |
+| src/frontend/lexer.hpp/.cpp、rd_parser.hpp/.cpp、driver.hpp/.cpp | 手写词法分析与递归下降解析，构造 AST；05；完整文法07 |
 | src/semantic/checked_ast.hpp、checker.hpp/.cpp | 声明索引、字面量侧表和结构检查；05/07 |
 | src/bytecode/instruction.hpp、program.hpp/.cpp、compiler.hpp/.cpp、binding_layout.hpp/.cpp、verify.hpp/.cpp | 编译产物、生成、修补与容量核验；06/08 |
 | src/vm/vm.hpp/.cpp、frame.hpp、value_store.hpp/.cpp、globals.hpp/.cpp、call.hpp/.cpp、iteration.hpp/.cpp | 调度/执行状态；06/10/11/13 |
@@ -77,7 +79,9 @@
 - `Utf8Sink::append(span<const char>)`；HostIO 提供 `read_entry(string_view)->EntryBytes{path_utf8,bytes}`、`read_line(Utf8Sink&)->LineStatus{Line,End}`、`read_text(string_view,Utf8Sink&)`、`write_text(string_view,string_view)`、`write_stdout(string_view,bool append_lf)`、`write_stderr(string_view)`，不接收 Value。WindowsHostIO 为正式后端，MemoryHostIO 只在测试中模拟同一边界。
 - `VmFixture::compile(string_view)->const CompiledProgram&` 与 `run(string_view)->TestRun`；TestRun 拥有 exit_code、stdout_bytes、stderr_bytes、可选 FailureHeader、调用名列表；fixture 内部管理 AST/Program/Heap 寿命，不与产品公开 API 混用。
 - 内部程序支持 `--case <name>`，无参数运行所有已登记 case。使用最小 `MYB_TEST(name)`/`REQUIRE(condition)`，断言失败退出非零且 Release 不消失；不引入测试框架。TestHooks 仅测试构建可用：`force_gc(bool)`、`fail_next(FaultPoint)`、`clear_fault()`、`heap_counts(const Heap&)->HeapCounts{live,marked,collecting,active_arrays}`、`active_iteration_count(const VM&)->size_t`，后一个方法在13接入。
-- FaultPoint 按真实失败位置区分 HeapObject、HeapRegistry、Payload、MarkWorklist、ProgramConstants、NativeWorkspace、VmValues、VmStates、VmFrames、IterationRecords、FlexAllocation、DiagnosticSnapshot、OsRead、OsWrite、OsClose；各模块在所属任务接入，绝不暴露为 MYB 内置/CLI/环境选项。
+- FaultPoint 按真实失败位置区分 HeapObject、HeapRegistry、Payload、MarkWorklist、ProgramConstants、NativeWorkspace、VmValues、VmStates、VmFrames、IterationRecords、FrontendAllocation、DiagnosticSnapshot、OsRead、OsWrite、OsClose；各模块在所属任务接入，绝不暴露为 MYB 内置/CLI/环境选项。
+
+2026-11-24 说明：历史任务 05 记录的 Flex/Bison 前端与 `FlexAllocation` 已由手写词法与递归下降解析重写替换，本节统一接口按现行实现使用 `FrontendAllocation`。
 
 ## 里程碑与执行命令
 
@@ -94,7 +98,7 @@
 下列命令为构建复现示例。CMake 将可执行文件输出到对应构建目录根，以下全使用 Windows PowerShell：
 
 ```powershell
-cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=D:/msys64/ucrt64/bin/g++.exe -DCMAKE_C_COMPILER=D:/msys64/ucrt64/bin/gcc.exe -DFLEX_EXECUTABLE=D:/msys64/usr/bin/flex.exe -DBISON_EXECUTABLE=D:/msys64/usr/bin/bison.exe -DMYB_BUILD_INTERNAL_TESTS=ON
+cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=D:/msys64/ucrt64/bin/g++.exe -DCMAKE_C_COMPILER=D:/msys64/ucrt64/bin/gcc.exe -DMYB_BUILD_INTERNAL_TESTS=ON
 cmake --build build/debug --parallel
 & .\build\debug\myb_internal_tests.exe --case source_positions
 python tools/run_blackbox.py --interpreter build/debug/myb.exe --manifest tests/blackbox/smoke/manifest.json
@@ -530,7 +534,7 @@ print("after");
 | 设计要求 | 主要任务 | 必须保留的证据 |
 |---|---|---|
 | 源文件执行、阶段顺序、CLI/--check | 02/06/07/08/17 | 入口2、前端/结构1、检查无副作用、动态错误仍可检查通过 |
-| 源码/位置、Q01、Bison/Flex接入与fatal | 02/05/07 | 原字节偏移、Unicode列、EOF、失败后重解析、分配清理 |
+| 源码/位置、Q01、前端接入与分配故障 | 02/05/07 | 原字节偏移、Unicode列、EOF、失败后重解析、分配清理 |
 | AST所有权/高度、只读Visitor | 05/07 | 基类析构、256边界、无默认漏节点、Group与省略信息 |
 | 结构检查/声明点/未初始化 | 07/08/10 | 不可达结构错无输出、读取外层/自己、未初始化不同于null |
 | 单元/常量/指令/容量分析 | 06/08 | 单元独立编号、完整栈效应、跳转与汇合、编译根和释放AST |

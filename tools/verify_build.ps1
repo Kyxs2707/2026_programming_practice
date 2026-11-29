@@ -81,7 +81,7 @@ function Configure-VerifyBuild {
     param([string]$Source, [string]$Build, [string]$Configuration, [string]$Internal)
     Invoke-VerifyCommand $cmake @('-S', $Source, '-B', $Build, '-G', 'Ninja',
         "-DCMAKE_BUILD_TYPE=$Configuration", "-DCMAKE_C_COMPILER=$gcc", "-DCMAKE_CXX_COMPILER=$gxx",
-        "-DCMAKE_MAKE_PROGRAM=$ninja", "-DFLEX_EXECUTABLE=$flex", "-DBISON_EXECUTABLE=$bison",
+        "-DCMAKE_MAKE_PROGRAM=$ninja",
         "-DPython3_EXECUTABLE=$python", "-DMYB_BUILD_INTERNAL_TESTS=$Internal")
     Invoke-VerifyCommand $cmake @('--build', $Build, '--parallel', "$Parallel")
 }
@@ -115,19 +115,16 @@ try {
     $env:TMP = $temporary
     $msysRoot = (Resolve-Path -LiteralPath $Msys2Root).Path
     $ucrt = Join-Path $msysRoot 'ucrt64/bin'
-    $usr = Join-Path $msysRoot 'usr/bin'
-    $env:PATH = "$ucrt;$usr;" + $savedEnvironment.PATH
+    $env:PATH = "$ucrt;" + $savedEnvironment.PATH
     $gcc = Find-VerifyTool 'gcc' $ucrt ''
     $gxx = Find-VerifyTool 'g++' $ucrt ''
     $python = Find-VerifyTool 'python' $ucrt ''
     $cmake = Find-VerifyTool 'cmake' $ucrt (Join-Path $projectRoot 'build/hosttools/cmake/data/bin/cmake.exe')
     $ninja = Find-VerifyTool 'ninja' $ucrt (Join-Path $projectRoot 'build/hosttools/bin/ninja.exe')
-    $flex = Find-VerifyTool 'flex' $usr ''
-    $bison = Find-VerifyTool 'bison' $usr ''
     $script:caseLog = Join-Path $outputRoot 'environment.log'
     Set-Content -LiteralPath $script:caseLog -Value "MYB 构建验收 $(Get-Date -Format o)" -Encoding utf8
     Invoke-VerifyCommand 'git' @('-C', $projectRoot, 'rev-parse', 'HEAD')
-    foreach ($tool in @($gcc, $gxx, $python, $cmake, $ninja, $flex, $bison)) {
+    foreach ($tool in @($gcc, $gxx, $python, $cmake, $ninja)) {
         Invoke-VerifyCommand $tool @('--version')
     }
     $sourceCopy = Join-Path $outputRoot 'source'
@@ -153,10 +150,9 @@ try {
                         throw '先执行 clean-debug，再执行 incremental'
                     }
                     $checks = @(
-                        @{ source = 'src/frontend/lexer.l'; outputs = @('generated/lexer.cpp') },
-                        @{ source = 'src/frontend/parser.y'; outputs = @('generated/parser.cpp', 'generated/parser.hpp') },
-                        @{ source = 'src/frontend/scanner.hpp'; outputs = @('CMakeFiles/myb_generated.dir/generated/lexer.cpp.obj') },
-                        @{ source = 'src/frontend/driver.hpp'; outputs = @('CMakeFiles/myb_generated.dir/generated/parser.cpp.obj') }
+                        @{ source = 'src/frontend/lexer.hpp'; outputs = @('CMakeFiles/myb_core.dir/src/frontend/rd_parser.cpp.obj') },
+                        @{ source = 'src/frontend/rd_parser.hpp'; outputs = @('CMakeFiles/myb_core.dir/src/frontend/driver.cpp.obj') },
+                        @{ source = 'src/frontend/driver.hpp'; outputs = @('CMakeFiles/myb_core.dir/src/frontend/driver.cpp.obj') }
                     )
                     foreach ($check in $checks) {
                         $inputFile = Join-Path $sourceCopy $check.source
@@ -167,7 +163,7 @@ try {
                             $before[$relative] = (Get-Item -LiteralPath (Join-Path $debugBuild $relative)).LastWriteTimeUtc
                         }
                         try {
-                            # 只改变副本的时间，保持文法和接口内容一致。
+                            # 只改变副本的时间，保持源码内容一致。
                             (Get-Item -LiteralPath $inputFile).LastWriteTimeUtc = [DateTime]::UtcNow
                             Invoke-VerifyCommand $cmake @('--build', $debugBuild, '--parallel', "$Parallel", '--verbose')
                             foreach ($relative in $check.outputs) {

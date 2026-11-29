@@ -38,18 +38,6 @@ target_include_directories(myb_fast_float SYSTEM INTERFACE "${CMAKE_CURRENT_SOUR
 add_library(myb_decimal_ryu STATIC third_party/ryu/ryu/d2s.c)
 target_include_directories(myb_decimal_ryu SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ryu")
 
-set(MYB_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-file(MAKE_DIRECTORY "${MYB_GENERATED_DIR}")
-BISON_TARGET(MybParser src/frontend/parser.y "${MYB_GENERATED_DIR}/parser.cpp"
-    DEFINES_FILE "${MYB_GENERATED_DIR}/parser.hpp")
-FLEX_TARGET(MybScanner src/frontend/lexer.l "${MYB_GENERATED_DIR}/lexer.cpp")
-ADD_FLEX_BISON_DEPENDENCY(MybScanner MybParser)
-add_custom_target(myb_frontend_generated DEPENDS ${BISON_MybParser_OUTPUTS} ${FLEX_MybScanner_OUTPUTS})
-# Generated warnings are isolated from handwritten target warning policy.
-add_library(myb_generated OBJECT ${BISON_MybParser_OUTPUTS} ${FLEX_MybScanner_OUTPUTS})
-target_include_directories(myb_generated PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${MYB_GENERATED_DIR}")
-target_compile_options(myb_generated PRIVATE -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
-
 add_library(myb_core STATIC
     src/runtime/toolchain_contract.cpp
     src/runtime/decimal_codec.cpp
@@ -66,8 +54,8 @@ add_library(myb_core STATIC
     src/runtime/graph_copy.cpp
     src/runtime/display.cpp
     src/ast/nodes.cpp
-    src/frontend/flex_allocations.cpp
-    src/frontend/scanner.cpp
+    src/frontend/lexer.cpp
+    src/frontend/rd_parser.cpp
     src/frontend/driver.cpp
     src/semantic/checker.cpp
     src/bytecode/program.cpp
@@ -87,10 +75,8 @@ add_library(myb_core STATIC
     src/vm/iteration.cpp
     src/cli/options.cpp
     src/cli/session.cpp
-    $<TARGET_OBJECTS:myb_generated>
 )
-add_dependencies(myb_core myb_frontend_generated)
-target_include_directories(myb_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src" PRIVATE "${MYB_GENERATED_DIR}")
+target_include_directories(myb_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(myb_core PRIVATE myb_fast_float myb_decimal_ryu)
 target_compile_options(myb_core PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
 
@@ -119,8 +105,6 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif()
 
 if(MYB_BUILD_INTERNAL_TESTS)
-    target_compile_definitions(myb_generated PRIVATE MYB_TEST_HOOKS)
-    target_include_directories(myb_generated PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal")
     target_compile_definitions(myb_core PRIVATE MYB_TEST_HOOKS)
     target_include_directories(myb_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal")
     target_sources(myb PRIVATE tests/internal/test_hooks.cpp)
@@ -137,6 +121,9 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/diagnostic_cases.cpp
         tests/internal/heap_cases.cpp
         tests/internal/frontend_cases.cpp
+        tests/internal/frontend_span_cases.cpp
+        tests/internal/lexer_cases.cpp
+        tests/internal/rd_parser_cases.cpp
         tests/internal/value_ops_cases.cpp
         tests/internal/bytecode_smoke_cases.cpp
         tests/internal/fixtures.cpp
@@ -155,7 +142,7 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/vm_iteration_cases.cpp
     )
     target_compile_definitions(myb_internal_tests PRIVATE MYB_TEST_HOOKS)
-    target_include_directories(myb_internal_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal" "${MYB_GENERATED_DIR}")
+    target_include_directories(myb_internal_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal")
     target_link_libraries(myb_internal_tests PRIVATE myb_core myb_fast_float myb_decimal_ryu)
     target_compile_options(myb_internal_tests PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
     if(TARGET myb_runtime_files)

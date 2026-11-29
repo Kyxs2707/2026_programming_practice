@@ -1,6 +1,5 @@
 #include "bytecode/compiler.hpp"
 #include "frontend/driver.hpp"
-#include "frontend/flex_allocations.hpp"
 #include "runtime/decimal_codec.hpp"
 #include "runtime/display.hpp"
 #include "runtime/graph_copy.hpp"
@@ -256,8 +255,8 @@ MYB_TEST(failure_integration) {
     for (std::size_t occurrence : {std::size_t{1}, std::size_t{2}, std::size_t{3}}) {
         EmergencyFailure first;
         SourceManager sources(first);
-        const auto id = sources.add("partial-scanner.myb", "let a=[1,2];");
-        TestHooks::fail_next(FaultPoint::FlexAllocation, occurrence);
+        const auto id = sources.add("partial-frontend.myb", "let a=[1,2];");
+        TestHooks::fail_next(FaultPoint::FrontendAllocation, occurrence);
         bool failed = false;
         try {
             Driver(sources, id).parse();
@@ -266,9 +265,11 @@ MYB_TEST(failure_integration) {
                      failure.header().reason == ReasonCode::Allocation;
         }
         REQUIRE(failed);
-        REQUIRE(FlexAllocationLedger::live_total() == 0);
         REQUIRE(first.header().domain == FailureDomain::Resource);
         REQUIRE(exit_code(first.header()) == 3);
+        // 失败解析不交付部分 AST，同一源码仍可重新解析。
+        Driver again(sources, id);
+        REQUIRE(again.parse()->items().size() == 1);
     }
     {
         EmergencyFailure first;

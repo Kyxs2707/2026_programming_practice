@@ -1,5 +1,4 @@
 #include "frontend/driver.hpp"
-#include "frontend/flex_allocations.hpp"
 #include "semantic/checker.hpp"
 #include "test_support.hpp"
 #include <fstream>
@@ -214,10 +213,8 @@ MYB_TEST(frontend_failure_cleanup_and_locations) {
             REQUIRE(failure.header().span->begin == input.begin);
             REQUIRE(failure.header().span->end == input.end);
         }
-        REQUIRE(FlexAllocationLedger::live_total() == 0);
         auto valid = sources.add("valid", "fn f(){return 1;} f();");
         Driver again(sources, valid);
         REQUIRE(again.parse()->items().size() == 2);
-        REQUIRE(FlexAllocationLedger::live_total() == 0);
     }
 }
