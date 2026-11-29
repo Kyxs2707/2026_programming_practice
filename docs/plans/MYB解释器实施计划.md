@@ -31,7 +31,7 @@
 - CLI 为文件入口、--check、--help、--version；支持 -- 终止选项，无 REPL/脚本 argv/stdin 源码。退出 0 成功、1 MYB 错误、2 用法/入口读取、3 受控宿主资源/内部故障。
 - 控制台宽字符桥接，文件/管道 UTF-8 字节；平台不解释 Value/根。Q02 仅控制台单 Ctrl+Z 整行作为 EOF；read_line/split_lines 的单 CR 文本规则保持不变。
 - 仅已有 21 个内置；不引入模块、闭包、用户异常捕获、游戏终端 API、自适应指令、磁盘字节码、C++ 第三方测试框架或 CTest。
-- Debug/Release 分目录；生成物和 build 不入 Git；Release 禁用 fast-math，使用 `-ffp-contract=off`。不设未确认的总内存、MYB 递归深度或执行时限。
+- Debug/Release 分目录；生成物和 build 不入 Git，临时、可销毁文件放仓库根 `tmp/` 且不入 Git；Release 禁用 fast-math，使用 `-ffp-contract=off`。不设未确认的总内存、MYB 递归深度或执行时限。
 - 黑盒使用 MYB 脚本、独立进程/工作目录、字节级输出和文件检查；Python 驱动默认超时 5 秒、单例可增加；不自动更新 golden、不归一化换行或替换坏编码。
 
 ## Review Focus（容易遗漏的五类输入）
