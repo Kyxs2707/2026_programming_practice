@@ -28,7 +28,7 @@ M1–M3 综合自检见 [m1_m3_comprehensive.myb](examples/m1_m3_comprehensive.m
 python tools/run_blackbox.py --interpreter build/debug/myb.exe
 ```
 
-开发改动位于 `dev` 或其派生分支；`main` 仅通过 PR 合并。
+开发改动位于 `dev` 或其派生分支；`main` 仅通过 PR 合并。构建产物留在 `build/`，临时、可销毁文件放 `tmp/`，两者都不提交。
 
 CI 使用同一脚本运行 Windows Debug/Release 干净构建与回归：
 

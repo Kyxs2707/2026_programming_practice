@@ -1005,6 +1005,7 @@ tests/blackbox/                      MYB 脚本、JSON manifest、字节 fixture
 tests/internal/                     必要的 C++ 协议测试
 tools/run_blackbox.py
 build/debug/  build/release/         不纳入版本控制的构建产物
+tmp/                                临时、可销毁文件，不纳入版本控制
 ```
 
 本稿已确认的支持版本范围为 CMake 3.24+、Ninja 1.11+、Python 3.10+；宿主固定本机 UCRT64 GCC 15.2.0 的 C++20。版本下限规定本项目的支持范围，具体工具版本仍需执行构建验收。MSYS2 路径只进本机配置；CMake/Ninja 优先使用与 UCRT 配套的原生工具，不把 MSYS 动态库带进 MYB 核心。

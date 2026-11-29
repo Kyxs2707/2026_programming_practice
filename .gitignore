@@ -225,3 +225,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 临时、可销毁文件（不入版本控制）
+/tmp/
