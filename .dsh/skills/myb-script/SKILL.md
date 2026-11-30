@@ -261,6 +261,7 @@ point.x = 7;
 
 - `docs/specs/MYB语言规范.md`：语言行为以它为准。
 - `docs/specs/MYB解释器设计.md`：解释器实现与资源限制。
+- `docs/guides/解释器开发指南.md`：解释器模块、典型改动与当前实现状态入口。
 - `docs/guides/构建与测试.md`：构建、运行、测试命令。
 - `docs/guides/性能测试指南.md`：性能用例格式与对比命令。
 - `AGENTS.md`：本仓库协作与文档规则。

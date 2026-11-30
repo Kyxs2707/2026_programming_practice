@@ -10,11 +10,13 @@
 
 **Spec:** [MYB 解释器设计](../specs/MYB解释器设计.md)；语言行为以 [MYB 语言规范](../specs/MYB语言规范.md) v0.2（含 2026-10-22 D63 澄清）为准；完整课程交付顺序见 [项目实施步骤](../superpowers/plans/2026-10-11-myb-implementation.md)。
 
-2026-10-28，用户要求修复审计确认的三项问题，见 [MYB 解释器缺陷修复计划](MYB解释器缺陷修复计划.md)，并确认 B01、B02 性能回归须在每次 PR 的 CI 中执行，任一失败阻止合并。三项修复及 CI 接入已实施，原工作区 Debug、Release 全量检查通过，远端 PR 验证待授权；实际进度见[缺陷修复验收报告](../reports/MYB缺陷修复验收报告.md)。旧版耗时对照按用户后续确认列为补充证据。M1–M4 原验收记录保持原样。
+2026-10-28，用户要求修复审计确认的三项问题，见 [MYB 解释器缺陷修复计划](MYB解释器缺陷修复计划.md)，并确认 B01、B02 性能回归须在每次 PR 的 CI 中执行，任一失败阻止合并。三项修复及 CI 接入已实施，原工作区 Debug、Release 全量检查通过，已随 PR #14 合入 `dev`；实际进度见[缺陷修复验收报告](../reports/MYB缺陷修复验收报告.md)。旧版耗时对照按用户后续确认列为补充证据。M1–M4 原验收记录保持原样。
 
 状态：用户于 2026-10-22 明确要求“好，你先完成M1吧”，已授权任务 01–06。**M1 已于 2026-10-23 完成实现与验收；用户同日授权完成 M2，任务 07–11 已通过本地 Debug/Release 验收与独立审查，见 [M2 测试报告](../reports/M2测试报告.md)。M3 任务 12–16 的运行时实现和自动化验收于 2026-10-26 完成，见 [M3 测试报告](../reports/M3测试报告.md)；M4 任务 17–18 已于 2026-10-27 完成实现、自动回归、构建矩阵、独立审查和四组真实终端人工验收。** 2026-10-23 按用户要求在 M1 与 M2 之间新增 CI-01/CI-02 两项工程任务，用户已授权实施；CI-01 的本地脚本、远端两 job 正常→失败→恢复和独立仅文档 PR 触发均已验收；用户随后将仓库改为 public 并授权完成 CI-02，强制合并条件已配置并完成失败/恢复验收；整个 CI 工程阶段完成。 独立构建、源码前端与堆模块并行实施，由根代理集成并安排一次独立整体审查。实测命令、范围与调整见 [构建与测试](../guides/构建与测试.md) 和 [测试报告](../reports/测试报告_v0.1.md)。
 
 2026-11-24，用户要求前端改为手写词法分析器与递归下降解析器，替换 Flex/Bison 并删除生成器依赖。决定见[解释器设计讨论记录](../specs/discussions/MYB解释器设计讨论记录.md) §4.29，实施见 [MYB 前端递归下降重写计划](MYB前端递归下降重写计划.md)。M1 任务 05、M2 任务 07 与 CI-01 的完成记录保留原文，其中记录的 Flex/Bison 前端与生成器安装已由本次重写替换。
+
+2026-11-30 后续状态：前端现为手写词法分析器与递归下降解析器；AST 高度上限 1024、解析递归上限 4096、主线程栈 reserve 8 MiB，测量与决定见 [2026-11-30 MYB 语言 AST 增高计划](2026-11-30-MYB语言AST增高计划.md)。远端 `windows-debug`、`windows-release` 与 CodeQL 已实际执行，本待合并 PR 会再次执行；当前构建与测试入口见[构建与测试](../guides/构建与测试.md)。
 
 ## Global Constraints（全局约束）
 
@@ -44,7 +46,7 @@
 
 ## 文件职责与统一接口
 
-所有下列路径相对仓库根；任务 01–06 的 M1 文件已实现，其余文件按所属任务逐步建立。每任务列出的测试源需加入任务 01 的内部目标，blackbox 分组同时滚动聚合进默认 manifest：直接汇总cases并按默认manifest目录换算fixture路径，不增加include/import清单语法。中间版本只验收已实现子集，不把未实现分支的临时行为当作最终 MYB 规则。
+所有下列路径相对仓库根；M1–M4 已按此结构建立全部文件，2026-11-24 前端重写已把生成器前端替换为手写词法与递归下降解析。每任务列出的测试源需加入任务 01 的内部目标，blackbox 分组同时滚动聚合进默认 manifest：直接汇总cases并按默认manifest目录换算fixture路径，不增加include/import清单语法。中间版本只验收已实现子集，不把未实现分支的临时行为当作最终 MYB 规则。
 
 每项红测试附最小代码锚点和精确预期；片段中的first、span、ops、unit等是该测试所需的最小测试数据或测试辅助对象，按本任务接口完成构造，不新增产品辅助API。中文C++源按UTF-8编译，测试期望按显式字节核对，不能依赖编辑器本机编码。
 
@@ -66,8 +68,8 @@
 | src/main.cpp、src/cli/options.hpp/.cpp、session.hpp/.cpp | Unicode 入口、选项、寿命与阶段调度；06 |
 | tests/internal/test_support.hpp、main.cpp、test_hooks.hpp/.cpp、fixtures.hpp/.cpp | 最小注册/断言、内部故障接缝、MemoryHostIO/会话辅助；01/06 |
 | tools/run_blackbox.py、tests/driver/test_run_blackbox.py、tests/blackbox/manifest.json | 字节级外部驱动与其自身测试；01 |
-| .github/workflows/ci.yml、tools/ci.ps1、docs/CI与合并规则.md | PR/push 自动构建、回归与合并检查；CI-01/CI-02 |
-| docs/构建与测试.md、需求覆盖表.md、测试报告.md、README.md | 可复现证据与入口；01/18 |
+| .github/workflows/ci.yml、tools/ci.ps1、docs/rules/CI与合并规则.md | PR/push 自动构建、回归与合并检查；CI-01/CI-02 |
+| docs/guides/构建与测试.md、docs/reports/需求覆盖表.md、docs/reports/测试报告_v0.1.md、README.md | 可复现证据与入口；01/18 |
 
 统一命名，后续任务不另建同义接口：
 
@@ -243,9 +245,9 @@ print(1 + 2);
 
 **Interfaces:** 工作流名 `MYB CI`，两个固定 job ID 与显示名均为 `windows-debug`、`windows-release`；不用动态矩阵后缀改变必需检查名。触发 `pull_request`（目标 `dev`、`main`）、`push`（仅 `dev`）和 `workflow_dispatch`；派生分支通过面向 dev/main 的 PR 验证，不因分支前缀遗漏检查。首版不设置 paths/paths-ignore、跳过文档变更或条件跳过整个必需 job；不启用自动合并、发布、部署或 Linux 矩阵。
 
-采用 GitHub 托管 `windows-2025` runner，通过 `msys2/setup-msys2` 配置 `UCRT64`，每 job 设置 `timeout-minutes: 30`。安装 `mingw-w64-ucrt-x86_64-gcc`、`mingw-w64-ucrt-x86_64-cmake`、`mingw-w64-ucrt-x86_64-ninja`、`mingw-w64-ucrt-x86_64-python` 以及 MSYS 的 `flex`、`bison`；记录实际版本，满足现有 CMake/语言版本要求。runner 标签固定并不固定其镜像或滚动软件包版本，日志须保留实际环境。checkout、MSYS2 setup、日志上传 action 在实施时核验并固定完整提交 SHA，登记来源版本；首版不缓存 build 或生成物。Windows runner 的用途与 MSYS2 UCRT64 接口见 [runner 官方清单](https://github.com/actions/runner-images)、[MSYS2 CI 文档](https://www.msys2.org/docs/ci/)和 [setup-msys2](https://github.com/msys2/setup-msys2)。
+采用 GitHub 托管 `windows-2025` runner，通过 `msys2/setup-msys2` 配置 `UCRT64`，每 job 设置 `timeout-minutes: 30`。安装 `mingw-w64-ucrt-x86_64-gcc`、`mingw-w64-ucrt-x86_64-cmake`、`mingw-w64-ucrt-x86_64-ninja`、`mingw-w64-ucrt-x86_64-python`；记录实际版本，满足现有 CMake/语言版本要求。runner 标签固定并不固定其镜像或滚动软件包版本，日志须保留实际环境。checkout、MSYS2 setup、日志上传 action 在实施时核验并固定完整提交 SHA，登记来源版本；首版不缓存 build 或生成物。Windows runner 的用途与 MSYS2 UCRT64 接口见 [runner 官方清单](https://github.com/actions/runner-images)、[MSYS2 CI 文档](https://www.msys2.org/docs/ci/)和 [setup-msys2](https://github.com/msys2/setup-msys2)。
 
-`tools/ci.ps1 -Configuration <Debug|Release> -Msys2Root <实际安装根目录>` 从脚本位置确定项目根，解析原生 CMake/Ninja、UCRT64 gcc/g++/Python 和 usr/bin 下 Flex/Bison；为整个构建/测试进程设置以 UCRT64 bin 优先、usr/bin 随后的 PATH，使运行库和生成器子工具可发现，不硬编码本机 D:/msys64。配置时显式传入同一 Python 的 `Python3_EXECUTABLE`。脚本成功退出 0，工具缺失、配置/构建/测试失败、零用例或超时均退出非零，且保留首个失败退出码；PowerShell 每条原生命令后立即检查 `$LASTEXITCODE`，不能只依赖 ErrorActionPreference，也不能让后续成功覆盖前次失败。
+`tools/ci.ps1 -Configuration <Debug|Release> -Msys2Root <实际安装根目录>` 从脚本位置确定项目根，解析原生 CMake/Ninja 与 UCRT64 gcc/g++/Python；为整个构建/测试进程设置以 UCRT64 bin 优先的 PATH，使运行库可发现，不硬编码本机 D:/msys64。配置时显式传入同一 Python 的 `Python3_EXECUTABLE`。脚本成功退出 0，工具缺失、配置/构建/测试失败、零用例或超时均退出非零，且保留首个失败退出码；PowerShell 每条原生命令后立即检查 `$LASTEXITCODE`，不能只依赖 ErrorActionPreference，也不能让后续成功覆盖前次失败。
 
 | job | 全新检出后的配置 | 必须执行的验证 |
 |---|---|---|
