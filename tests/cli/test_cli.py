@@ -25,8 +25,19 @@ class CliTests(unittest.TestCase):
                          (0, b"myb 0.1.0 (language 0.2)\n", b""))
         help_result = self.invoke("--help")
         self.assertEqual(help_result.returncode, 0)
-        self.assertIn(b"Usage:", help_result.stdout)
         self.assertEqual(help_result.stderr, b"")
+        expected_help = (
+            "Usage: myb [--check] [--] <file>\n"
+            "       myb --help\n"
+            "       myb --version\n"
+            "Language: expressions, variables, control flow, functions, "
+            "structs, arrays, 21 built-ins, and file/text I/O.\n"
+        ).encode("utf-8")
+        self.assertEqual(help_result.stdout, expected_help)
+        for fragment in (b"expressions", b"variables", b"control flow", b"functions",
+                         b"structs", b"arrays", b"21 built-ins", b"file/text I/O"):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, help_result.stdout)
         for args in ((), ("--bogus",), ("--check",), ("--help", "x"),
                      ("a", "b"), ("a", "--check"), ("--check", "--check", "x")):
             with self.subTest(args=args):
