@@ -1,10 +1,10 @@
 #include "ast/factory.hpp"
 #include "frontend/driver.hpp"
-#include "frontend/flex_allocations.hpp"
 #include "semantic/checker.hpp"
 #include "source/source.hpp"
 #include "test_hooks.hpp"
 #include "test_support.hpp"
+#include <cstdint>
 #include <type_traits>
 using namespace myb;
 static_assert(std::has_virtual_destructor_v<Node>);
@@ -15,16 +15,16 @@ MYB_TEST(ast_contract) {
     SourceSpan span{0, 0, 1};
     std::unique_ptr<Expr> e = f.make<IntExpr>(span, std::string("1"));
     REQUIRE(e->height() == 1);
-    for (int i = 1; i < 256; ++i)
+    for (std::uint32_t i = 1; i < kMaxAstHeight; ++i)
         e = f.make<GroupExpr>(span, std::move(e));
-    REQUIRE(e->height() == 256);
+    REQUIRE(e->height() == kMaxAstHeight);
     try {
         e = f.make<GroupExpr>(span, std::move(e));
         REQUIRE(false);
     } catch (const HostFailure &h) {
         REQUIRE(h.header().reason == ReasonCode::Capacity);
     }
-    REQUIRE(e->height() == 256);
+    REQUIRE(e->height() == kMaxAstHeight);
 }
 MYB_TEST(frontend_smoke) {
     EmergencyFailure first;
@@ -57,16 +57,18 @@ MYB_TEST(frontend_smoke) {
     }
     Driver again(sources, id);
     REQUIRE(again.parse()->items().size() == 1);
-    TestHooks::fail_next(FaultPoint::FlexAllocation);
+    TestHooks::fail_next(FaultPoint::FrontendAllocation);
     try {
         Driver injected(sources, id);
         injected.parse();
         REQUIRE(false);
     } catch (const HostFailure &h) {
         REQUIRE(h.header().domain == FailureDomain::Resource);
+        REQUIRE(h.header().reason == ReasonCode::Allocation);
     }
-    REQUIRE(FlexAllocationLedger::live_total() == 0);
     TestHooks::clear_fault();
+    Driver after_fault(sources, id);
+    REQUIRE(after_fault.parse()->items().size() == 1);
 }
 
 MYB_TEST(frontend_edges) {
@@ -121,7 +123,6 @@ MYB_TEST(frontend_edges) {
         REQUIRE(f.header().span->begin == 0);
         REQUIRE(f.header().span->end == 4);
     }
-    REQUIRE(FlexAllocationLedger::live_total() == 0);
 }
 
 MYB_TEST(ast_dispatch_and_cleanup) {
@@ -163,79 +164,12 @@ MYB_TEST(ast_dispatch_and_cleanup) {
     }
     REQUIRE(destroyed == 1);
     std::unique_ptr<Expr> expression = f.make<IntExpr>(s, std::string("1"));
-    for (int i = 1; i < 254; ++i)
+    for (std::uint32_t i = 1; i < kMaxAstHeight - 2; ++i)
         expression = f.make<GroupExpr>(s, std::move(expression));
     std::vector<std::unique_ptr<TopItem>> items;
     items.push_back(f.make<ExprStmt>(s, std::move(expression)));
     auto root = f.make<AstProgram>(s, std::move(items));
-    REQUIRE(root->height() == 256);
+    REQUIRE(root->height() == kMaxAstHeight);
     auto *one = static_cast<const ReadOnlyNodes<TopItem> *>(&root->items());
     static_assert(std::is_same_v<decltype((*one)[0]), const TopItem &>);
-}
-MYB_TEST(flex_ledger_failure) {
-    EmergencyFailure first;
-    REQUIRE(FlexAllocationLedger::live_total() == 0);
-    {
-        FlexAllocationLedger ledger(first);
-        auto *allocation = static_cast<char *>(ledger.allocate(16));
-        allocation[0] = 'x';
-        REQUIRE(FlexAllocationLedger::live_total() == 1);
-        TestHooks::fail_next(FaultPoint::FlexAllocation);
-        try {
-            ledger.reallocate(allocation, 32);
-            REQUIRE(false);
-        } catch (const HostFailure &h) {
-            REQUIRE(h.header().domain == FailureDomain::Resource);
-        }
-        REQUIRE(allocation[0] == 'x');
-        REQUIRE(FlexAllocationLedger::live_total() == 1);
-        TestHooks::clear_fault();
-        auto *larger = static_cast<char *>(ledger.reallocate(allocation, 32));
-        REQUIRE(larger[0] == 'x');
-        REQUIRE(FlexAllocationLedger::live_total() == 1);
-        ledger.release(larger);
-    }
-    REQUIRE(FlexAllocationLedger::live_total() == 0);
-}
-#include "frontend/scanner.hpp"
-int yylex_init_extra(myb::ScannerContext *, yyscan_t *);
-int yylex_destroy(yyscan_t);
-yy_buffer_state *yy_scan_buffer(char *, std::size_t, yyscan_t);
-MYB_TEST(flex_fatal_classification) {
-    for (auto message : {"out of dynamic memory in scanner", "scanner buffer overflow",
-                         "fatal scanner internal error"}) {
-        EmergencyFailure first;
-        ScannerContext context(0, first);
-        yyscan_t handle{};
-        REQUIRE(yylex_init_extra(&context, &handle) == 0);
-        try {
-            flex_fatal(message, handle);
-            REQUIRE(false);
-        } catch (const HostFailure &f) {
-            auto text = std::string_view(message);
-            REQUIRE(f.header().domain == (text.find("internal") != text.npos
-                                              ? FailureDomain::Internal
-                                              : FailureDomain::Resource));
-            REQUIRE(f.header().reason == (text.find("internal") != text.npos ? ReasonCode::Invariant
-                                          : text.find("overflow") != text.npos
-                                              ? ReasonCode::Capacity
-                                              : ReasonCode::Allocation));
-        }
-        REQUIRE(yylex_destroy(handle) == 0);
-        REQUIRE(FlexAllocationLedger::live_total() == 0);
-    }
-    EmergencyFailure first;
-    ScannerContext context(0, first);
-    yyscan_t handle{};
-    REQUIRE(yylex_init_extra(&context, &handle) == 0);
-    char bytes[] = {'1', ';', 0, 0};
-    TestHooks::fail_next(FaultPoint::FlexAllocation);
-    try {
-        yy_scan_buffer(bytes, sizeof bytes, handle);
-        REQUIRE(false);
-    } catch (const HostFailure &) {
-    }
-    REQUIRE(yylex_destroy(handle) == 0);
-    REQUIRE(FlexAllocationLedger::live_total() == 0);
-    TestHooks::clear_fault();
 }

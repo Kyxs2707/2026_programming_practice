@@ -1,16 +1,20 @@
 # MYB 解释器设计
 
-日期：2026-10-22。状态：**用户已整体批准的解释器设计，尚未实现或执行验收**。
+日期：2026-10-22。当日状态：**用户已整体批准的解释器设计，尚未实现或执行验收**。
 
 用户于 2026-10-22 明确回复“我批准这个计划”，并要求将文件直接放入 docs 后重新命名，现采用本文件路径。此次批准包含具体接口、资源默认值、数值依赖及 Q01/Q02；正文中的“建议/推荐”表示本次采用的设计安排，不再表示等待逐项批准。实施时仍须完成文中尚未实测的项目及固定版本依赖的核验。
 
 2026-10-26，用户确认将错误调用链改为按内到外输出：先列最内层用户函数，再逐层列出调用者。确认经过见[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.28。
 
+2026-10-28，同步缺陷修复中的执行索引归属、构造匹配预计算及入口路径缓存。批准日期和语言语义保持原记录；本轮实现与验证进展见[需求覆盖表](../reports/需求覆盖表.md)“2026-10-28 缺陷修复回归”。
+
+2026-11-24，前端由 Flex/Bison 改为手写词法分析器与递归下降解析器；AST、结构检查、字节码生成和 VM 不变。决定见[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.29，实施计划见 [MYB 前端递归下降重写计划](../plans/MYB前端递归下降重写计划.md)。
+
 ## 设计依据与审阅范围
 
-本稿把已讨论的架构落实为可据以编写实施计划的接口、数据结构和算法。语言行为以 [MYB 语言规范 v0.2](MYB语言规范.md) 的 D01–D72 为准，课程目标见 [原始需求](../requirements/原始需求文档.md)。[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.1–4.26 保存用户逐轮确认的路线及参考依据；语言讨论历史仍单独保存。
+本稿把已讨论的架构落实为可据以编写实施计划的接口、数据结构和算法。语言行为以 [MYB 语言规范 v0.2](MYB语言规范.md) 的 D01–D72 为准，课程目标见 [原始需求](../requirements/原始需求文档.md)。[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.1–4.29 保存用户逐轮确认的路线及参考依据；语言讨论历史仍单独保存。
 
-MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服务于数据处理与终端交互应用，先支持 Windows，平台能力与语言核心分离。宿主使用 C++20，前端 Flex/Bison 构造 AST，全文件结构检查后由独立生成器生成栈式字节码，再由 VM 执行。普通变量动态改绑，结构字段写入受约束；不增加全局静态类型系统。
+MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服务于数据处理与终端交互应用，先支持 Windows，平台能力与语言核心分离。宿主使用 C++20，手写词法分析器与递归下降解析器构造 AST，全文件结构检查后由独立生成器生成栈式字节码，再由 VM 执行。普通变量动态改绑，结构字段写入受约束；不增加全局静态类型系统。
 
 本次整体批准包含以下具体安排；后续以这些安排为实施依据，必要修订同步本文件与相关记录。
 
@@ -20,10 +24,10 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 | Q01：源码换行补足 | CRLF/LF 外接纳单独 CR，U+2028/U+2029 不作为源码换行；已同步语言规范的 D63 澄清 |
 | Q02：控制台 EOF | 行输入中仅含 Ctrl+Z 的一整行按 EOF 处理，管道/文件 0x1A 仍为数据；须实测终端组合 |
 | 数值实现依赖 | fast_float 解析、Ryu 最短显示，封装在 DecimalCodec；Ryu 小型 C99 目标与 C++20 核心一起构建 |
-| 资源默认值 | AST 高度最多 256；GC 初始/最小阈值 1 MiB、存活量倍数 2；值区等宿主向量按 1.5 倍增长；不另设固定 MYB 递归层数或总内存配额 |
+| 资源默认值 | AST 高度最多 1024；解析递归上限 4096；主线程栈 reserve 8 MiB；GC 初始/最小阈值 1 MiB、存活量倍数 2；值区等宿主向量按 1.5 倍增长；不另设固定 MYB 递归层数或总内存配额 |
 | 工程接入 | CMake 3.24+、Ninja 1.11+、Python 3.10+ 为已确认的支持版本范围；构建目标、CLI 解析及 JSON 黑盒 manifest 具体格式 |
 
-本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导，当前没有 MYB 解释器可执行证据。编译器/Flex/Bison 的既有最小兼容性测试不能代替本稿的实现验收。
+本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导，当前没有 MYB 解释器可执行证据。既有的最小兼容性测试不能代替本稿的实现验收。
 
 首版不增加 REPL、模块导入、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。随机数、计时、非阻塞按键及终端绘制仍是后续独立语言能力讨论；本稿不替它们决定游戏实现。
 
@@ -33,7 +37,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 |---|---|---|
 | 入口与驱动 | Unicode argv → 运行模式、退出状态 | CLI、Session 寿命、阶段切换；不解析 MYB 语法 |
 | 源码与诊断 | 原始字节/SourceSpan → 源码记录/文本诊断 | 严格 UTF-8、行索引、首错；不执行用户代码 |
-| 前端与 AST | SourceId → unique_ptr<AstProgram> | reentrant Flex、Bison、树形所有权；借用 SourceManager |
+| 前端与 AST | SourceId → unique_ptr<AstProgram> | 手写词法分析器、递归下降解析器、树形所有权；借用 SourceManager |
 | 结构检查与绑定布局 | AST → CheckedAst、声明/字面量侧表 | 全文件结构合法性、声明点解析、槽位分配；不推断运行值 |
 | 字节码生成 | CheckedAst → CompiledProgram | 指令、副表、位置、容量分析；借用受保护 Heap 建常量 |
 | VM | CompiledProgram → 程序副作用或首错 | 动态运算、统一值区、显式帧、遍历及清理 |
@@ -43,7 +47,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 ```mermaid
 flowchart LR
     A[Unicode 命令行与原始源文件] --> B[SourceManager / UTF-8 验证]
-    B --> C[Flex + Bison / AST]
+    B --> C[手写 Lexer + 递归下降 Parser / AST]
     C --> D[全文件结构检查 / CheckedAst]
     D --> E[独立字节码生成 / 容量核验]
     E --> F{模式}
@@ -55,7 +59,7 @@ flowchart LR
     I -. 临时根 .-> J
 ```
 
-执行链必须是读取 → 编码验证 → 全文件扫描解析 → 全文件结构检查 → 所有单元字节码生成与内部核验 → 执行。任一执行前阶段失败，连文件前部的 print 都不得执行。`--check` 在生成和内部核验成功后释放产物，不进入 VM、不读取程序 stdin、不调用内置、不写出字节码。
+执行链必须是读取 → 编码验证 → 全文件词法与语法解析 → 全文件结构检查 → 所有单元字节码生成与内部核验 → 执行。任一执行前阶段失败，连文件前部的 print 都不得执行。`--check` 在生成和内部核验成功后释放产物，不进入 VM、不读取程序 stdin、不调用内置、不写出字节码。
 
 阶段接口推荐为 `Driver::parse()`、`Checker::check(const AstProgram&)`、`BytecodeCompiler::compile(const CheckedAst&, CompiledProgram&)`、`VM::execute(const CompiledProgram&)`。编译器写入 Session 内地址稳定的 CompiledProgram，避免生成期根提供者指向一个随后移动的返回值。失败通过下文的专用故障对象传播，不返回可执行的半成品。
 
@@ -69,7 +73,7 @@ Value 的普通赋值、参数和返回都复制值表示，对象引用保留�
 
 ## 源码、位置与前端产物
 
-本部分沿用已确认的 Flex/Bison→AST→全文件结构检查流程。下列 C++ 名称、字段、256 层 AST 限制及单独 CR 处理已随整份设计获批，不表示已经实现或通过工具链验证。
+本部分沿用已确认的源码→AST→全文件结构检查流程。下列 C++ 名称、字段、1024 层 AST 限制及单独 CR 处理已随整份设计获批，不表示已经实现或通过工具链验证。
 
 ### 源码与位置接口
 
@@ -98,51 +102,55 @@ public:
 };
 ```
 
-`add` 先保存记录，再严格验证 UTF-8、建立行索引，成功后才允许扫描。非法序列定位其起始字节，行列由之前的合法前缀计算；不替换错误字节后继续。输入尺寸须能同时表示为 `size_t` 和 `uint64_t`，偏移加法、缓冲区额外两字节及容器上限都在分配前检查。源码路径是已完成 Windows 宽字符桥接的 UTF-8 文本，不将 ANSI 窄字符串解释为 UTF-8。
+`add` 先保存记录，再严格验证 UTF-8、建立行索引，成功后才允许解析。非法序列定位其起始字节，行列由之前的合法前缀计算；不替换错误字节后继续。输入尺寸须能同时表示为 `size_t` 和 `uint64_t`，偏移加法、缓冲区额外两字节及容器上限都在分配前检查。源码路径是已完成 Windows 宽字符桥接的 UTF-8 文本，不将 ANSI 窄字符串解释为 UTF-8。
 
 行列从 1 开始，列是从当前行起点到目标位置之前的 Unicode 码点数加一；Tab、组合字符各计一个码点，不以终端格宽计列。开头一个 BOM 保留字节但不计显示列，故 BOM 后第一个字符为 1:1；其他位置的 BOM 不作特殊跳过。CRLF 算一次换行。**已确认 Q01：单独 CR 也作为源码换行；LF、CRLF、CR 都记录下一行起点，U+2028/U+2029 不自动成为源码换行。** 字符串转义按源文件实际字符定位，运行时字符串的码点数不参与源码定位。
 
-`locate` 先以行起点二分找行，再扫描该行合法 UTF-8 前缀；第一版不为每个字符建立索引。指向 CRLF 内部的内部错误位置归前一行行尾，扫描器不在两字节中间生成正常 token 边界。EOF 为 `[bytes.size(), bytes.size())`，空文件也具有合法的 1:1 EOF。`SourceSpan` 的合并要求同一 `SourceId`；源码越界、跨文件合并属于宿主不变量错误，不伪装成 MYB 语法错误。
+`locate` 先以行起点二分找行，再扫描该行合法 UTF-8 前缀；第一版不为每个字符建立索引。指向 CRLF 内部的内部错误位置归前一行行尾，词法分析器不在两字节中间生成正常 token 边界。EOF 为 `[bytes.size(), bytes.size())`，空文件也具有合法的 1:1 EOF。`SourceSpan` 的合并要求同一 `SourceId`；源码越界、跨文件合并属于宿主不变量错误，不伪装成 MYB 语法错误。
 
-### 扫描器、Driver 与 Bison 适配
+### 手写词法分析器、递归下降解析器与 Driver
 
-`Driver` 是一次解析的协调对象，借用 `SourceManager`、保存本次 `SourceId`，独占 `Scanner` 及待交付的 `unique_ptr<AstProgram>`。`parse()` 成功返回整棵树；任何异常都不交付部分结果。解析器、扫描器不创建全局运行时变量、不调用 MYB 内置，也不创建运行时 Array/Struct 对象。
+`Driver` 是一次解析的协调对象，借用 `SourceManager`、保存本次 `SourceId`，并提供本次解析的 `AstFactory`。`parse()` 每次新建 `Lexer` 与 `RdParser`，成功返回整棵树；任何异常都不交付部分结果。词法分析器和解析器不创建全局运行时变量、不调用 MYB 内置，也不创建运行时 Array/Struct 对象。
 
 ```cpp
-struct IntLexeme { std::string digits; };
-struct FloatLexeme { std::string text; };
-struct ScannerContext {
-    SourceId source;
-    std::uint64_t consumed;
-    SourceSpan matched;
-    std::uint64_t string_begin;
-    std::string decoded_string;
-    FlexAllocationLedger allocations;
+enum class TokenKind : std::uint8_t { /* 关键字、名称、字面量、运算符与标点、EndOfFile */ };
+struct Token {
+    TokenKind kind{};
+    SourceSpan span{};   // 词素在原字节中的半开范围；EOF 为空范围。
+    std::string text{};  // 名称、数字原文或已解码字符串；关键字与标点为空。
 };
-// Scanner 私有持有句柄、YY_BUFFER_STATE、可写输入副本及上述上下文。
-// Scanner 不可复制、不可移动；析构 noexcept。
-Parser::symbol_type raw_lex(yyscan_t scanner);
-Parser::symbol_type yylex(Driver& driver); // 调用该 Driver 的 Scanner::next()
+class Lexer {
+  public:
+    Lexer(std::string_view bytes, SourceId source, EmergencyFailure &failure);
+    Token next();
+};
+class RdParser {
+  public:
+    RdParser(Lexer &lexer, AstFactory &factory, EmergencyFailure &failure, SourceId source);
+    std::unique_ptr<AstProgram> parse_program();
+};
 std::unique_ptr<AstProgram> Driver::parse();
 ```
 
-Bison 使用 `%skeleton "lalr1.cc"`、`%define api.value.type variant`、`%define api.token.constructor`、`%locations` 和 `%define api.location.type {myb::SourceSpan}`。`%parse-param` 与 `%lex-param` 均显式传入 `Driver&`；解析器调用上面的 `yylex(Driver&)`。词法入口返回完整 `Parser::symbol_type`，例如 `make_IDENTIFIER(owned_name, span)`、`make_INT(IntLexeme, span)`；不启用 `bison-bridge`、`bison-locations`，不分传 `yylval/yylloc`。自定义 `YYLLOC_DEFAULT` 将非空产生式的位置合并为首符号起点至末符号终点，空产生式使用前一个符号末尾的空范围；通过 `%initial-action` 将初始位置设为该 SourceId 的源码起点。
+`TokenKind` 区分关键字、名称、整数字面量、浮点字面量、字符串字面量、运算符与标点及 `EndOfFile`。`Token` 拥有文本，不借用词法缓冲或 `yytext`；解析器把文本移入 AST 节点。`Lexer` 在已校验的 UTF-8 原字节上按最长匹配切分：关键字优先于名称，浮点优先于整数，双字符运算符优先于单字符，未支持的多字符组合整体拒绝。
 
-Flex 使用 reentrant C 后端，以 C++20 编译；句柄私有，不泄露到 AST 或编译产物。用 `yyextra` 保存 `ScannerContext*`，不依赖可变全局。使用 `yy_scan_buffer`，输入为 `Scanner` 拥有的原字节副本加两个 NUL 哨兵；缓冲区存在期间不移动或扩容。原文件内部 NUL 仍是输入字符，不是 EOF。这里选择副本换取清楚的尺寸与所有权，不借用或修改 `SourceManager` 的不可变字符串；避免 `yy_scan_bytes` 的入口长度窄化与 `yy_scan_string` 的 NUL 截断。M1 核验 Flex 2.6.4 生成源码后确认，`yy_scan_buffer` 内部仍将字节长度保存为 int；因此复制前显式核验源码不超过 INT_MAX 字节，超限为 Resource/Capacity（退出 3），不因接口参数是 size_t 而承诺超出生成后端的容量。
+`Lexer::next()` 跳过 trivia：空格、Tab、LF、CRLF、单独 CR、`#` 单行注释，以及位于字节 0 的开头 BOM；顶层其他位置的 BOM 报词法错误，字符串内容与注释内的 BOM 按普通内容处理。EOF 返回 `{source, bytes.size(), bytes.size()}` 的空范围；到达 EOF 后再次调用仍返回同一空范围，不重复报错。源码中的内部 NUL 按单字节非法源字符报错，不当作 EOF 截断源码。
 
-`YY_USER_ACTION` 按当前规则实际匹配的 `yyleng` 字节建立 `matched` 并推进 `consumed`；预读、缓冲填充不改变源码位置。规则不使用 `REJECT`、`yymore`、`yyless`、`unput`，因此位置只前进一次；开启 `noinput nounput noyywrap nodefault`。跳过空白、注释和开头 BOM 的规则同样推进。字符串使用独立扫描状态，记录开引号偏移，各片段都更新消费位置，闭引号返回涵盖整个字面量的范围。源 UTF-8 已验证；转义解码仍检查未知转义、1–6 位 `\u{HEX}`、标量上限及代理区，字符串不能直接跨任何获接纳的源码换行。
+数字按合法浮点、合法整数、非法数字三条最长匹配规则扫描，同长度依次按浮点、整数、非法数字裁决；非法片段的错误范围覆盖完整匹配，例如 `1e`、`1e+`、`1.`、`1..2`、`1.2.3`、`12abc`、`0x12`、`1_000`。整数只携带十进制原文，不在词法阶段拒绝超过 `INT64_MAX` 的正幅值；最小负整数例外仍由检查器处理。浮点遵循 `DIGIT+.DIGIT+` 可选指数或 `DIGIT+EXP` 文法，不接受 `.5` 为浮点。字符串在词法阶段完成转义解码，支持 `\n \r \t \\ \" \'` 与 1–6 位十六进制的 `\u{...}`，检查标量上限与代理区，不能跨 LF、CRLF、CR 或到达 EOF；字符串 token 携带拥有存储的解码 UTF-8 文本。`++`、`--`、`+=`、`-=`、`*= /= %= //=` 整体拒绝，不能拆成多个单字符 token 绕过规则。非法字符按完整 UTF-8 码点报告，错误范围不截断多字节字符。
 
-标识符、数字词素在返回 token 前复制为拥有存储的字符串；字符串 token 携带已解码 UTF-8。任何长期对象不保存 `yytext` 指针。整数先携带十进制词素，不在扫描阶段将所有超过 `INT64_MAX` 的幅值一律拒绝，以保留最小负整数例外。数字规则还拒绝 `12abc`、不完整指数及不支持的进制；合法浮点必须满足规范文法。连续的 `++`、`--`、`+=` 等不支持运算符由专门规则拒绝，不能拆成多个单字符 token 绕过规则；合法的分隔运算符仍按文法处理。
+词法错误固定为 `FrontendFailure(Frontend, Syntax)`，直接抛出，不返回错误 token；token 文本分配失败转换为 `HostFailure(Resource, Allocation)`，退出 3。
 
-正常 `<<EOF>>` 显式返回 `make_YYEOF(eof_span)`，并适配默认 `yyterminate`，不让完整 symbol 接口落入整数返回。字符串状态遇 EOF 报未闭合字符串，非法字符由 catch-all 规则报词法错误；对已验证 UTF-8 中不合法的非 ASCII 源码字符一次消费完整码点，避免把诊断范围截在多字节字符内部，不使用默认 ECHO。`Parser::error` 和词法错误抛出保存 `SourceSpan` 的 `FrontendFailure`，不做恢复；解析器栈上的 variant/`unique_ptr` 自动释放。
+`RdParser` 只向前看一个 token，构造时读取第一个 token。声明与语句用递归下降逐层解析；表达式按优先级分层：`||`、`&&`、比较（最多一个操作符）、加减、乘除整除取余、一元、后缀访问与 primary。每个 AST 节点先构造子节点，再经未改动的 `AstFactory` 构造父节点，不创建临时合成节点。节点范围从首 token 起点到末 token 终点；空程序使用 `{source,0,0}`；空块与空数组节点的范围包含其分隔符；省略的初始化、else、返回表达式、切片端点及空参数/实参/字段列表不生成节点；名称、操作符、字段/下标/切片访问符号的位置分别记录。语法错误在当前 token 的范围报告 `FrontendFailure(Frontend, Syntax)`；解析不恢复、不收集第二个错误，异常展开时已构造的子树由 `unique_ptr` 清理。
 
-`YY_FATAL_ERROR` 改为抛出宿主故障，禁止 `exit/abort/longjmp`：分配/容量 fatal 为 `HostFailure(Resource, Allocation/Capacity)`，scanner jam 或内部状态 fatal 为 `HostFailure(Internal, Invariant)`，均退出 3，不套用用户词法错误的 FrontendFailure/1。Flex 的 `yyalloc/yyrealloc/yyfree` 使用本扫描器的私有分配登记：正常释放撤销登记，初始化或 fatal 中尚未挂入生成器结构的分配仍由登记兜底释放。登记失败先释放新块，再传播资源不足；`realloc` 失败保留原块登记。先销毁已初始化扫描状态，再清扫剩余登记，最后释放输入副本；这些清理不抛异常。实现阶段必须核对本机 Flex 2.6.4 生成路径，避免仅凭 `yylex_destroy` 假定部分初始化绝无遗漏。
+每个可能递归的入口（表达式、一元、语句、块、if 等）使用 RAII 深度计数，上限 4096。合法程序的 AST 高度最多 1024；嵌套结构每层约消耗 2–4 层解析递归，2026-11-30 实测在 4096 上限下嵌套分组与嵌套调用均可达到 AST 1024，不再先于 AST 上限被拒绝。超过上限时按当前位置报 `HostFailure(Resource, Capacity)`，退出 3，不等 AST 工厂先失败，也不让宿主调用栈先溢出。删除 Flex 生成后端原有的 `INT_MAX` 词法缓冲上限；手写实现使用 `size_t`/`uint64_t` 偏移，超大源码仍由容器和内存边界按 Resource 故障处理。
+
+`Driver::parse()` 失败后，同一 `SourceManager` 可继续解析；失败的 `Lexer`/`RdParser` 为局部对象，随异常展开销毁，不留下全局词法状态。`Driver` 不可复制、不可移动；`SourceManager` 与 `EmergencyFailure` 的寿命约束不变。
 
 ## AST 节点与只读访问协议
 
 ### 所有权与节点字段
 
-`AstProgram` 持有源码顺序的顶层项目。`Stmt` 也是 `TopItem`，因此顶层可以混排声明与语句；块只持有 `Stmt`，文法层面阻止嵌套函数/结构。所有节点拥有 `SourceSpan`、构造时确定的 `uint16_t height`，以及必要的操作符/名称位置；父节点用 `unique_ptr` 独占子节点，序列用 `vector<unique_ptr<...>>`。Node 明确提供 `virtual ~Node() noexcept = default`，派生析构不抛异常，确保经基类指针删除时完整清理子树。名称、字面量载荷拥有存储，不借用扫描缓冲。
+`AstProgram` 持有源码顺序的顶层项目。`Stmt` 也是 `TopItem`，因此顶层可以混排声明与语句；块只持有 `Stmt`，文法层面阻止嵌套函数/结构。所有节点拥有 `SourceSpan`、构造时确定的 `uint16_t height`，以及必要的操作符/名称位置；父节点用 `unique_ptr` 独占子节点，序列用 `vector<unique_ptr<...>>`。Node 明确提供 `virtual ~Node() noexcept = default`，派生析构不抛异常，确保经基类指针删除时完整清理子树。名称、字面量载荷拥有存储，不借用词法缓冲。
 
 | 具体节点 | 拥有的语义字段 |
 |---|---|
@@ -173,13 +181,13 @@ Flex 使用 reentrant C 后端，以 C++20 编译；句柄私有，不泄露到 
 
 表达式保留 `GroupExpr`，直到结构检查完成也不删除。赋值目标由检查器只剥去最外层分组，然后确认最终节点属于 `NameExpr`、`FieldExpr` 或 `IndexExpr`；生成器使用“写入位置”入口，不对最终目标先做普通读操作。中间接收表达式仍正常求值，故 `(make_array()[0]) = value;` 可按索引写入，`a[:] = value;`、计算结果、调用结果本身不可赋值。
 
-所有节点通过工厂构造，`height = 1 + max(直接子节点.height)`，叶为 1，空程序/空块同为 1，兄弟节点数量不累加。**本次建议 AST 根到叶最多 256 个节点**，计入 `AstProgram`、声明、块、分组等真实节点，不额外把参数/字段值记录当节点；工厂在把子树连接为新父节点之前检查，超限按宿主资源边界拒绝，退出 3，而非改变语法。Bison 的自动归约不视为新增 AST 层；本稿不创建无用途的合成 AST 节点。每个已构造子树都满足上限，使失败清理、只读访问及递归析构不会先处理一个未经限制的深树。256 是待实现验证的默认资源值，没有性能或栈容量实测。
+所有节点通过工厂构造，`height = 1 + max(直接子节点.height)`，叶为 1，空程序/空块同为 1，兄弟节点数量不累加。**AST 根到叶最多 1024 个节点**，计入 `AstProgram`、声明、块、分组等真实节点，不额外把参数/字段值记录当节点；工厂在把子树连接为新父节点之前检查，超限按宿主资源边界拒绝，退出 3，而非改变语法。解析步骤不视为新增 AST 层；本稿不创建无用途的合成 AST 节点。每个已构造子树都满足上限，使失败清理、只读访问及递归析构不会先处理一个未经限制的深树。1024 为 2026-11-30 实验测定的默认资源值；该实验同时测得主线程栈 8 MiB 下的栈峰值与崩溃边界，记录见 [2026-11-30 MYB 语言 AST 增高计划](../plans/2026-11-30-MYB语言AST增高计划.md)。
 
 ### Visitor 返回协议与阶段状态
 
 `AstVisitor` 提供虚 noexcept 析构，并对每个具体节点声明一个纯虚 `void visit(const ConcreteNode&)`；`Node::accept(AstVisitor&) const` 只进行类型分派，不递归。程序、声明、表达式和语句均有对应入口，不提供默认空实现或 catch-all 成功分支；新增节点时检查器和生成器都必须补齐处理，否则无法实例化对应 Visitor。
 
-所有孩子通过 `const Expr&`、`const Stmt&` 及只读序列访问，不公开可以从 `const unique_ptr<T>` 取得可变 `T*` 的容器接口。语法动作在构造期移动所有权，解析完成后树只读。节点无检查器/生成器状态，也不持有运行时帧、变量 Value 或堆对象。
+所有孩子通过 `const Expr&`、`const Stmt&` 及只读序列访问，不公开可以从 `const unique_ptr<T>` 取得可变 `T*` 的容器接口。构造节点时移动所有权，解析完成后树只读。节点无检查器/生成器状态，也不持有运行时帧、变量 Value 或堆对象。
 
 检查器返回协议为 `CheckedAst = {borrowed AstProgram, owned DeclarationIndex, owned LiteralTable}`；失败抛 `FrontendFailure`，不返回“带错误但可执行”的部分结果。字节码生成器的 `visit` 同样返回 void，通过独立的当前代码单元、标签、栈效应与作用域状态输出；`emit_expr(const Expr&)` 保证成功后压一个值，`emit_stmt(const Stmt&)` 保证正常落出栈深不变，赋值目标另走 `emit_store_target`。不以一套全局“上次表达式结果”变量模拟返回，也不让 Node 固定递归顺序。
 
@@ -201,7 +209,7 @@ Flex 使用 reentrant C 后端，以 C++20 编译；句柄私有，不泄露到 
 
 `LiteralTable` 以节点地址保存 `variant<int64_t,double,std::string>` 的宿主字面量数据；这不是运行时 `Value`、不含受管对象引用。整数幅值用逐位检查且限制到 `2^63` 的无符号解析，不先使用有符号取负；累计幅值超过 `2^63` 即报告字面量越界，前导零不因词素长度单独触发越界。普通 `IntExpr` 最大为 `INT64_MAX`。
 
-`visit(UnaryExpr Minus)` 只有在**直接孩子本身为 `IntExpr`**且幅值恰好 `2^63` 时，在该 Unary 节点记录 `INT64_MIN` 规范化常量，并不再作为独立正整数访问孩子；正常空白/注释已由扫描器分隔，不影响这项判定。若孩子为 `GroupExpr` 或任何访问表达式，就走普通遍历并拒绝其中超范围正整数。生成器只对这项已记录的特殊 Unary 直接压 MIN 常量，不生成不存在的正幅值再取负；其他一元运算照常生成动态指令。
+`visit(UnaryExpr Minus)` 只有在**直接孩子本身为 `IntExpr`**且幅值恰好 `2^63` 时，在该 Unary 节点记录 `INT64_MIN` 规范化常量，并不再作为独立正整数访问孩子；正常空白/注释已由词法分析器分隔，不影响这项判定。若孩子为 `GroupExpr` 或任何访问表达式，就走普通遍历并拒绝其中超范围正整数。生成器只对这项已记录的特殊 Unary 直接压 MIN 常量，不生成不存在的正幅值再取负；其他一元运算照常生成动态指令。
 
 因此 `- 9223372036854775808`、`(-9223372036854775808)` 合法；`-(9223372036854775808)` 执行前失败；`-(-9223372036854775808)` 保留外层运行时取负，在实际执行处报告溢出。前导零仍十进制；这项规范化不是任意常量折叠，不把 `1/0`、MIN 再取负等运行错误提前执行。
 
@@ -235,7 +243,7 @@ show();
 
 语法与结构检查通过，`missing` 不因位于未执行分支而导致整文件拒绝。运行 `show` 时第一次读 x 取得全局 3；执行局部 let 时先建立未初始化的新 x，故初始化表达式读取它时报错。前端登记与槽位预分配都不能把第一次读取改为局部未初始化，也不能使第二次读取回退到全局。
 
-本部分风险集中在：自定义位置类型的 Bison 空归约适配、Flex 部分初始化/fatal 的可清理性、直接负最小值不被 Group/访问节点误折叠、以及全文件名称收集不越过动态错误阶段。实现验证应围绕这些边界开展，不将本稿接口示意视为可直接编译的产品代码。
+本部分风险集中在：手写前端的空形式位置与错误范围、解析递归深度、直接负最小值不被 Group/访问节点误折叠、以及全文件名称收集不越过动态错误阶段。实现验证应围绕这些边界开展，不将本稿接口示意视为可直接编译的产品代码。
 
 ## 字节码生成、绑定与 VM 执行
 
@@ -259,7 +267,11 @@ show();
 | `ConstructionPlan` | 类型名称编号、按源码顺序排列的字段名称编号 |
 | `IterationSite` | 循环变量局部槽位编号；循环清理范围留在生成期信息中 |
 
-名称池建议用 `vector<string>` 与 `unordered_map<string, NameId>`，编号取得后只按编号访问，不借用可增长容器元素地址。结构表是 `vector<unique_ptr<StructSchema>>`，保证 Schema 地址稳定；函数/单元表为各自的 vector。执行前形成只读的名称到用户函数/内置目标表和名称到 Schema 表，目标记录携带类别及对应编号，执行期间不注册新名称。每单元副表同样用 vector，构造方案字段不去重，以保留运行时重复字段检查。
+名称池建议用 `vector<string>` 与 `unordered_map<string, NameId>`，编号取得后只按编号访问，不借用可增长容器元素地址。结构表是 `vector<unique_ptr<StructSchema>>`，保证 Schema 地址稳定；函数/单元表为各自的 vector。每单元副表同样用 vector，构造方案字段不去重，以保留运行时重复字段检查。
+
+执行索引由 VM 的 `ExecutionIndex` 持有。每次 `execute` 在发布首帧前，使用本次实际 `BuiltinRegistry` 与 `CompiledProgram` 建立只读调用目标、Schema、字段及构造方案记录；`--check` 完成生成与核验后直接返回，不进入这一步。用户函数按精确 NameId 登记，内置使用实际登记表的描述；目标记录携带类别及对应编号。执行期间程序元数据与实际内置描述表保持不变，不注册新名称。
+
+索引拥有辅助文本、编号和槽映射，借用的 Program、Schema、内置描述及名称须覆盖本次执行。索引不持有受管 Value、不新增 GC 根，有效查询不分配或触发回收。准备先在临时索引内完成，全部成功后以无异常交换发布；容量或分配失败交统一宿主故障边界处理。每次执行重新准备，退出时在撤销 `program_` 前清除索引，旧查询引用随之失效；失败诊断所需位置与调用链先按原规则保存。
 
 程序内名称、函数、结构、单元及单元内指令、常量、副表、槽位编号使用 `uint32_t`。
 编号的归属是接口的一部分：常量、副表及跳转均由当前代码单元解释，名称属于程序。
@@ -400,11 +412,16 @@ PRECALL 成功后实参从左到右全部求值；内置值类型检查只能发
 
 CHECK_STRUCT 在任何初始化表达式之前检查类型存在、可构造及字段集合恰好匹配。
 ConstructionPlan 保留原字段名及源码顺序，重复/未知/缺失字段均在此处报运行错误。
+`ExecutionIndex` 在准备时为每个 Schema 建立字段名称到声明槽的索引，并按代码单元号、构造方案号保存 `PreparedConstruction`。其中记录 UnknownType、NotConstructible、FieldSetMismatch 或 Ready；Ready 另存 SchemaId 和按构造源码顺序排列的声明槽编号。准备只记录动态无效状态，CHECK_STRUCT 实际执行时才报告对应 Name/Type 错误；未执行分支和 `--check` 保持原动态错误阶段。
+
 随后每求完一个字段，立即 CHECK_FIELD，检查失败不执行后续字段。
 Float64 字段需要的 Int64 提升在 CHECK_FIELD 中完成，栈顶换成已检查值。
-最后 BUILD_STRUCT 按模式声明顺序安放这些值；构造表达式顺序仍是源码顺序。
+CHECK_FIELD 复用准备的槽编号，字段动态值的类型检查及提升仍逐次执行。
+最后 BUILD_STRUCT 按槽映射将这些值安放到声明位置；构造表达式顺序仍是源码顺序。
 字段值在操作数区保持根，创建前无需暴露未完成的实例或额外构造记录栈。
 零字段结构同样执行预检并每次新建实例；结构字段或数组元素仍按共享规则保存。
+
+准备的平均工作量随名称、声明、代码单元及构造字段总量线性增长，另计文本处理。有效构造的 CHECK_STRUCT 和单次 CHECK_FIELD 按编号直接访问，BUILD_STRUCT 按字段数完成写入。普通字段读写使用同一 Schema 的字段索引，先验证 Schema 属于当前程序；字段表查询为平均常数成本。准备及执行期计数分别验收，字段解析的执行成本不随无关 Schema 数量线性增加。
 
 ### 9. 标签、跳转修补与容量分析
 
@@ -628,7 +645,7 @@ String 长度和 Array 元素数必须可表示为 Int64，增长入口先检查
 
 StructSchema 建议由 CompiledProgram 的稳定独立对象持有，SchemaId 只用于程序内编号。
 Schema 包含结构名称、按声明顺序的字段名称及类型/可空约束，编译后不变。
-字段类型引用使用稳定类型编号或 Schema 指针，不借用 AST 节点或扫描器字符内存。
+字段类型引用使用稳定类型编号或 Schema 指针，不借用 AST 节点或词法 token 文本内存。
 StructObject 的 schema 是非拥有借用；会话必须保证依赖对象销毁后才销毁 Schema。
 建议所有 Schema 完成后再执行 VM，执行期间不搬移或修改 Schema 对象。
 结构显示沿声明顺序读取 fields，构造求值仍按源码填写顺序，不能混为一谈。
@@ -851,7 +868,7 @@ Float64 → Int64 转换先检查 `-0x1p63 <= d && d < 0x1p63`，再作安全的
 
 **已确认设计**：将十进制到 binary64 的解析封装为 `DecimalCodec::parse_float(text, mode)`，使用 fast_float；最短十进制生成使用 Ryu，经同一封装按 D72 排版。接入时标明两份依赖的来源与许可，并验证精确舍入和极小数等数值边界。
 
-已确认纳入仓库的固定版本源码为 fast_float v8.3.2、Ryu 上游提交 `59661c3` 的 `d2s` 依赖闭包；Ryu 的 C 源作为单独 C99 目标，主解释器和生成代码仍为 C++20。实现前核对依赖的完整 SHA、文件清单与 SHA-256，记录在 `third_party/manifest.json`，保留各自原许可和版权。配置构建不得联网自动拉取。设计批准时只核对了上游 README/源码契约，尚未导入和编译固定版本源码。M1 已将 fast_float v8.3.2 核验为完整提交 `42f254836ee416ffcf2f4e6576260003ac33d48c`，Ryu 核验为 `59661c3f883dfd39cef6dc8eaf2fcbaae53597e8`，保留原许可并记录归档/逐文件 SHA-256；离线配置核验和本机 C++20/C99 构建及数值边界测试通过，证据见 [测试报告](../reports/测试报告_v0.1.md)。若依赖未通过上述核验与测试，修订具体依赖安排后再接入；接入仍须满足 D72。
+已确认纳入仓库的固定版本源码为 fast_float v8.3.2、Ryu 上游提交 `59661c3` 的 `d2s` 依赖闭包；Ryu 的 C 源作为单独 C99 目标，MYB 手写核心源码仍为 C++20。实现前核对依赖的完整 SHA、文件清单与 SHA-256，记录在 `third_party/manifest.json`，保留各自原许可和版权。配置构建不得联网自动拉取。设计批准时只核对了上游 README/源码契约，尚未导入和编译固定版本源码。M1 已将 fast_float v8.3.2 核验为完整提交 `42f254836ee416ffcf2f4e6576260003ac33d48c`，Ryu 核验为 `59661c3f883dfd39cef6dc8eaf2fcbaae53597e8`，保留原许可并记录归档/逐文件 SHA-256；离线配置核验和本机 C++20/C99 构建及数值边界测试通过，证据见 [测试报告](../reports/测试报告_v0.1.md)。若依赖未通过上述核验与测试，修订具体依赖安排后再接入；接入仍须满足 D72。
 
 MYB 自己先验证完整数字文法，源码模式不允许符号/首尾空白；转换模式只裁去 ASCII 9–13/32 空白，可带一个正负号，并额外接受十进制整数文本。`.5`、`1.`、`+.5`、十六进制、分隔下划线、NaN/Inf、尾随垃圾均拒绝。前导 `+` 在检查后去除，再传给库；负号保留。检查返回 ptr 恰为末尾，只接受 ec 成功且结果有限，或 ec 为 result_out_of_range 且结果确为正/负零；后者是规范允许的下溢。不能泛写“有限就成功”，也不能把库的全部范围错误都当作溢出。源码失败是前端错误 1，float 失败是运行错误 1，try_float 的受控内容/范围失败返回 null；资源故障仍为 3。[fast_float 上游契约](https://github.com/fastfloat/fast_float)
 
@@ -890,6 +907,8 @@ HostIO 为单会话对象，保存启动工作目录和标准流状态；VM、�
 Utf8Sink 的接口仅为按长度 `append(std::span<const char>)`，允许传播故障；内置桥接用 TextBuilder 实现它，故输入增长仍经受控入口，可能 GC。平台层只保持 OS/编码状态完整，不借用 VM 槽位。read_line 得到 Line 或 read_text 成功后，由内置桥接调用 `Heap::make_string(..., out)`；End 由桥接写 null。HostIO 抛含错误种类/OS 代码的宿主 IoFailure，不自身决定 MYB 退出状态；入口读源将打开/读取失败映射为 2，内置将操作失败映射为 1，容量/实际分配失败仍交统一边界映射为 3。
 
 Windows 入口使用 `wmain` 与 UCRT GCC 的 `-municode`，在宽参数仍完整时严格转 UTF-8；文件系统操作使用宽路径 CreateFileW 等。相对路径按启动工作目录解析，不主动改变进程 cwd。文本 U+0000 按长度保留，路径包含 NUL 时拒绝；不经过 ANSI 代码页，不用窄 fopen 解释中文路径。非法 UTF-16 argv 是用法故障 2；程序传入的不可用路径是运行 I/O 故障 1。
+
+`read_entry` 在打开源文件前完成 GetFullPathNameW 解析与严格 UTF-16→UTF-8 转换，将绝对路径文本保存到本次读取拥有的缓存；成功时把缓存转交 EntryBytes。打开、读取或关闭产生 IoFailure 时，先保存 EntryIO 首错及原 OS 代码，再复用缓存构造消息；路径解析或编码转换尚未完成时使用原参数，由诊断通路统一转义控制字符。首次宿主分配或容量失败为 3；已记录入口故障后，消息分配失败仍保留退出 2。入口失败不构造源码行列或用户调用链。
 
 分别对 stdin/stdout/stderr 使用 GetConsoleMode 识别真实控制台；识别成功走 ReadConsoleW/WriteConsoleW，并严格转换 UTF-16/UTF-8。重定向文件和管道走 ReadFile/WriteFile，字节解释固定 UTF-8。流按实际操作时验证，不因没有使用的 stdin/stdout 无效就阻止 --check 通过，也不为探测而消费输入。普通文件同样采用二进制字节通路；不修改控制台代码页，不经 CRT 文本模式转换 CRLF，也不把字节 0x1A 当管道/文件 EOF。[Windows 控制台接口依据](https://learn.microsoft.com/en-us/windows/console/writeconsole)、[CPython 相近的 Windows 桥接思路](https://peps.python.org/pep-0528/)
 
@@ -947,11 +966,13 @@ VM::execute 只在最外层执行边界捕获运行/宿主故障，此时显式�
 
 ## 宿主资源与容量策略
 
-以下具体值是本稿推荐，未经本机完整实现测量。资源限制不是 MYB 静态类型规则，不将容量失败改判为前端语法或普通数值错误。
+以下具体值为当前实现默认值。AST 高度、解析深度与主线程栈数值由 2026-11-30 实验测量确定，记录见 [2026-11-30 MYB 语言 AST 增高计划](../plans/2026-11-30-MYB语言AST增高计划.md)。资源限制不是 MYB 静态类型规则，不将容量失败改判为前端语法或普通数值错误。
 
-| 资源 | 建议默认与检测位置 | 失败 |
+| 资源 | 默认值与检测位置 | 失败 |
 |---|---|---|
-| AST | 根到叶最多 256 个真实节点，构造新父节点前检查；Visitor 与 unique_ptr 析构深度随之受限 | Resource/Capacity，3 |
+| AST | 根到叶最多 1024 个真实节点，构造新父节点前检查；Visitor 与 unique_ptr 析构深度随之受限 | Resource/Capacity，3 |
+| 解析递归 | 可递归入口深度最多 4096；超限在宿主调用栈耗尽前拒绝 | Resource/Capacity，3 |
+| 主线程栈 | Windows 可执行文件 reserve 8 MiB（MinGW `-Wl,--stack,8388608`）；仅测量构建可记录峰值 | 栈溢出是宿主崩溃（`0xC00000FD`），不是 MYB 退出码 |
 | 字节码编号 | 程序名称/单元、单元内各表/槽位/最大栈深均 uint32；写入前检查可表示上界 | Resource/Capacity，3 |
 | 源码/宿主容器 | 不设另一个固定文件或总内存配额；检查 size_t/uint64、max_size、额外哨兵及所有加乘 | Resource/Capacity 或 Allocation，3 |
 | VM 调用 | 不设固定层数；显式帧/值区按实际容量和内存增长，无 MYB 递归对应的宿主递归 | Resource，3 |
@@ -969,12 +990,13 @@ VM 值区初始建议按需至少 64 个 Value，帧/遍历记录按需至少 16
 
 ```text
 CMakeLists.txt
-cmake/                              发现工具、生成依赖和本地配置辅助
+cmake/                              发现工具与本地配置辅助
 src/main.cpp                        Windows 宽参数入口，调用 CLI/Session
 src/cli/                            参数与会话驱动
 src/source/  src/diagnostic/         UTF-8、源码位置、故障载荷与报告
-src/frontend/lexer.l  parser.y       Flex/Bison 源规则
-src/frontend/                       Scanner/Driver/生成器适配
+src/frontend/lexer.hpp/.cpp          手写词法分析器与 Token
+src/frontend/rd_parser.hpp/.cpp      递归下降解析器，构造 AST
+src/frontend/driver.hpp/.cpp         一次解析的协调与生命周期
 src/ast/  src/semantic/              节点、Visitor、结构检查与侧表
 src/bytecode/                       单元、生成器、容量分析与内部核验
 src/vm/                             调度、统一值区、帧和清理
@@ -984,18 +1006,19 @@ third_party/                        固定版本数值源码、许可、manifest
 tests/blackbox/                      MYB 脚本、JSON manifest、字节 fixtures
 tests/internal/                     必要的 C++ 协议测试
 tools/run_blackbox.py
-build/debug/  build/release/         不纳入版本控制的生成与构建产物
+build/debug/  build/release/         不纳入版本控制的构建产物
+tmp/                                临时、可销毁文件，不纳入版本控制
 ```
 
-本稿已确认的支持版本范围为 CMake 3.24+、Ninja 1.11+、Python 3.10+；生成器固定先验收本机 Flex 2.6.4/Bison 3.8.2，宿主固定本机 UCRT64 GCC 15.2.0 的 C++20。版本下限规定本项目的支持范围，具体工具版本仍需执行构建验收。MSYS2 路径只进本机配置；CMake/Ninja 优先使用与 UCRT 配套的原生工具，不把 MSYS 动态库带进 MYB 核心。
+本稿已确认的支持版本范围为 CMake 3.24+、Ninja 1.11+、Python 3.10+；宿主固定本机 UCRT64 GCC 15.2.0 的 C++20。版本下限规定本项目的支持范围，具体工具版本仍需执行构建验收。MSYS2 路径只进本机配置；CMake/Ninja 优先使用与 UCRT 配套的原生工具，不把 MSYS 动态库带进 MYB 核心。
 
 建议 `myb_core` 为内部静态库，`myb` 是 CLI 可执行目标，`myb_decimal_ryu` 为 C99 算法静态目标；测试开关 `MYB_BUILD_INTERNAL_TESTS` 默认 OFF，开启时构建 `myb_internal_tests` 普通可执行文件。Python 驱动不链接核心。首版不承诺公共嵌入 API，不引入 C++ 测试框架或 CTest。数值头文件只进入相应 target 的 include 路径，避免污染全局编译选项。
 
-使用 CMake FindBISON/FindFLEX 或等价 custom command 显式列出生成文件，将结果输出到当前构建树 `generated/`。解析器生成头是包含者的编译依赖，扫描器生成和编译的依赖按实际文件引用表达，不能只依赖首次构建顺序；运行 Flex/Bison 的路径/输入用独立命令参数传递，不拼接有空格路径的 shell 命令。生成文件不手改、不提交。[CMake Flex/Bison 依赖支持](https://cmake.org/cmake/help/latest/module/FindFLEX.html)
+前端手写源文件与其他 C++ 源一起编译，不生成中间代码，构建树没有 `generated/` 目录。头文件依赖由构建系统按实际包含关系推导：`lexer.hpp` 影响 `rd_parser.cpp`，`rd_parser.hpp` 与 `driver.hpp` 影响 `driver.cpp`；增量构建验收核对这些目标文件的更新时间。构建不发现、不调用 Flex/Bison 或等价生成器，也不向配置传入生成器路径。
 
-手写 C++ 目标启用 `-Wall -Wextra -Wpedantic`，生成/第三方源码单独设必要警告，不因其警告屏蔽全部核心诊断；Release 禁用 fast-math，浮点收缩设为 off。Debug/Release 分别配置到 build/debug 与 build/release，用 `cmake --build <dir> --parallel` 构建。未来搭建说明提供参数列表形式的 PowerShell 命令及工具发现方式；configure 不安装工具、不启动包管理器、不联网下载依赖。当前没有安装/构建证据，CMake 与 Ninja 仍需定位或补齐。
+手写 C++ 目标启用 `-Wall -Wextra -Wpedantic`，第三方固定版本源码单独设必要警告，不因其警告屏蔽全部核心诊断；Release 禁用 fast-math，浮点收缩设为 off。Debug/Release 分别配置到 build/debug 与 build/release，用 `cmake --build <dir> --parallel` 构建。未来搭建说明提供参数列表形式的 PowerShell 命令及工具发现方式；configure 不安装工具、不启动包管理器、不联网下载依赖。当前没有安装/构建证据，CMake 与 Ninja 仍需定位或补齐。
 
-构建验收包括干净检出、并行初建、仅改 .l/.y 的增量重生成、修改相关头后的重编译、含空格/中文路径，以及 Debug/Release 的产物隔离；不能用“这次串行通过”替代生成头依赖验证。构建产物不进 Git，源规则和第三方固定版本源码/许可进 Git；项目改动只在 dev 及其派生分支，main 仅 PR 合并。
+构建验收包括干净检出、并行初建、修改前端头文件后的增量重编、含空格/中文路径，以及 Debug/Release 的产物隔离；不能用“这次串行通过”替代头文件依赖验证。构建产物不进 Git，源规则和第三方固定版本源码/许可进 Git；项目改动只在 dev 及其派生分支，main 仅 PR 合并。
 
 ## 黑盒接入与设计验收
 
@@ -1026,7 +1049,7 @@ build/debug/  build/release/         不纳入版本控制的生成与构建产�
 
 | 主题 | 需证明的行为 |
 |---|---|
-| 词法/结构 | 全文错误阻止先前输出；Unicode/BOM/CRLF/EOF/字面量边界；合法最小整数与错误正幅值；文法冲突无未解释项 |
+| 词法/结构 | 全文错误阻止先前输出；Unicode/BOM/CRLF/EOF/字面量边界；合法最小整数与错误正幅值；全部产生式可解析且首错终止 |
 | 动态阶段 | 未执行路径未知名可检查通过；声明前读外层、自己初始化报错；受保护赋值先 RHS；已发生副作用保留 |
 | 求值/对象 | 调用预检先于实参；构造集合与逐字段检查时序；RHS/索引副作用；共享、浅切片、深图复制、混合数值比较 |
 | VM 与清理 | 递归参数隔离、父临时值、扩容后索引、准备失败栈、每轮局部、break/continue/return/错误解除各自遍历 |
@@ -1034,7 +1057,7 @@ build/debug/  build/release/         不纳入版本控制的生成与构建产�
 | 数值显示 | D72 精确文本、负零、最短/中点/阈值；下溢允许、溢出拒绝、MIN 整除/余数及 2^53 两侧比较 |
 | I/O/CLI | 文件与管道字节、中文路径、BOM/换行/EOF/NUL/坏编码、写入/关闭失败、--check 无执行/无 stdin 消费、0/1/2/3 |
 | 宿主故障 | 可控分配失败、根/帧/遍历登记失败、诊断分配与 stderr 失败；首错优先、不二次异常、不泄漏禁改状态 |
-| 构建 | 干净/增量/并行重生成、工具与路径、Debug/Release、一条命令运行所有黑盒 |
+| 构建 | 干净/增量/并行构建、前端头文件依赖、工具与路径、Debug/Release、一条命令运行所有黑盒 |
 
 真实控制台测试单独记录 Windows Terminal 与传统控制台的中文/emoji、代理对边界、CRLF 和 Ctrl+Z/Enter；管道测试不能替代控制台验证。原始需求中的不少于 200 行 Agent 应用、开发指南、真实记录与 Python 同功能性能对比仍按路线图后续完成，不在解释器稿里冒充已经交付。性能使用 Release、相同算法和输入、结果先校验、统一计时边界并保存重复测量原始值。
 
@@ -1074,7 +1097,7 @@ print(saved);
 
 ## 风险、参考与后续入口
 
-关键实现风险集中在 Flex partial-init/fatal 清理、Bison 自定义位置和移动所有权、声明点解析、分配发布/根交接、VM 多向量增长的提交，以及数值文本依赖的精确契约。每项都已对应可观察行为或内部协议验收；1 MiB、256、1.5 倍等是可修订的工程默认值，不是测量结论。
+关键实现风险集中在手写前端的空形式位置与错误范围、解析递归深度、声明点解析、分配发布/根交接、VM 多向量增长的提交，以及数值文本依赖的精确契约。每项都已对应可观察行为或内部协议验收；1 MiB、1024、8 MiB、1.5 倍等是当前工程默认值，可随测量结果修订。
 
 本稿不重新给所有已批准架构投票。主流实现的逐项比较与原始链接保留在讨论记录：CPython 的代码/常量、源码和 Windows 通路，JVM 逻辑帧/容量故障契约，以及 V8 的根与构建组织各有不同适用范围。相近思想不等于完整采用同一实现；MYB 的具体接口与阈值是本项目建议，不能归因于那些实现。新增数值资料仅用于核验算法契约，不据此扩展用户指定的解释器比较范围。
 

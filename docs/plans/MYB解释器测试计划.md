@@ -8,6 +8,8 @@
 
 2026-10-26 更新：用户已确认错误调用链按内到外输出，现有实现与调用测试采用相同顺序；决定见[解释器讨论](../specs/discussions/MYB解释器设计讨论记录.md) §4.28。
 
+2026-11-24 更新：前端改为手写词法分析器与递归下降解析器，工具前提不再包含 Flex/Bison，故障位置改名 `FrontendAllocation`，前端位置与错误范围测试归入 `frontend_span_cases`、`lexer_cases`、`rd_parser_cases`；决定见[解释器讨论](../specs/discussions/MYB解释器设计讨论记录.md) §4.29。第一至七节保留写作时的阶段计数与证据，现行计数与验收结果见[前端重写验收报告](../reports/MYB前端重写验收报告.md)，构建命令见[构建文档](../guides/构建与测试.md)。
+
 ## 一、读取范围与状态依据
 
 ### 实际读取的仓库材料
@@ -107,7 +109,7 @@
 
 `tests/internal/test_hooks.hpp/.cpp` 提供 `TestHooks::force_gc(bool)`、`fail_next(point)`、`clear_fault()`、`heap_counts(heap)`。`fail_next` 在下一次匹配 `hit` 时仅抛一次 `std::bad_alloc` 并清除设置；强制 GC 开关为进程共享，测试结束必须恢复。
 
-- 已接入产品源的 10 类位置：HeapObject、HeapRegistry、Payload、MarkWorklist、ProgramConstants、VmValues、VmStates、VmFrames、FlexAllocation，以及诊断记录分配位置。
+- 已接入产品源的 10 类位置：HeapObject、HeapRegistry、Payload、MarkWorklist、ProgramConstants、VmValues、VmStates、VmFrames、FrontendAllocation，以及诊断记录分配位置。
 - NativeWorkspace、IterationRecords、OsRead、OsWrite、OsClose 目前只有枚举声明；`active_iteration_count(const VM&)` 也仅声明。它们须在相应任务中接入并证明命中，才能计为测试能力。
 - `HeapCounts` 已有 live、marked、collecting、active_arrays。需要根或句柄的额外统计时，先在所属任务设计内部观测方式，不写成现有字段。
 - 资源分配失败与 OS I/O 错误分开：单次 `bad_alloc` 不能模拟部分写入、零进度、broken pipe 或关闭失败。任务 16 的内部适配测试需提供实际 OS 结果控制并保持公开 HostIO 契约。
@@ -121,8 +123,8 @@
 
 | 模块与风险 | 方法、具体判定 | 已有证据与补充范围 | 原任务 |
 |---|---|---|---|
-| 源码、词法与位置：坏 UTF-8 被替换、CRLF 双计行、扫描器残留状态 | 原字节表驱动；BOM 后不占列，Tab 一个码点；`ok\n\xFF` 的坏字节偏移 3；空文件 EOF 为 1:1。拒绝 `.5`、`1.`、`1e+`、`12abc`；正常→失败→正常解析后状态独立，扫描分配登记归零 | 已有 source/frontend/checker 内部测试及 frontend 黑盒；补充生成的截断与跨块字节组合 | 02、05、07；跨块 I/O 16 |
-| 语法/AST：结合性、Group 丢失、节点未访问、所有权错误 | 检查 29 类节点、Visitor 纯虚与虚析构、只读访问；accept 只分派当前节点。高度上限 256 包括程序根，超限 Resource/Capacity、3；省略端点与显式 null 分开 | 已有 frontend/checker；生成器须记录产生式分类，不能把“解析成功”当作 AST 形状正确 | 05、07 |
+| 源码、词法与位置：坏 UTF-8 被替换、CRLF 双计行、词法分析器残留状态 | 原字节表驱动；BOM 后不占列，Tab 一个码点；`ok\n\xFF` 的坏字节偏移 3；空文件 EOF 为 1:1。拒绝 `.5`、`1.`、`1e+`、`12abc`；正常→失败→正常解析后状态独立，token 分配故障后不留部分 AST | 已有 source/checker 内部测试、`frontend_span_cases`、`lexer_cases`、`rd_parser_cases` 及 frontend 黑盒；补充生成的截断与跨块字节组合 | 02、05、07；跨块 I/O 16 |
+| 语法/AST：结合性、Group 丢失、节点未访问、所有权错误 | 检查 29 类节点、Visitor 纯虚与虚析构、只读访问；accept 只分派当前节点。高度上限 256 包括程序根，超限 Resource/Capacity、3；省略端点与显式 null 分开 | 已有 frontend/checker；语法感知生成器须记录产生式分类，不能把“解析成功”当作 AST 形状正确 | 05、07 |
 | 全文件结构：死分支漏查、运行错误被提前检查 | `print("before");if(false){break;}` 退出 1、stdout 空；未知名和错误调用数量在 `--check` 可成功。直接负 MIN 合法，括号内超范围正幅值执行前拒绝；合法 MIN 再取负为运行 Arithmetic/1 | 已有 checker、frontend、检查模式测试；补充每条结构规则在顶层/未调用函数/未执行分支的成组变异 | 07、08 |
 | 字节码生成/验证：坏跳转、索引越界、汇合深度错、死代码漏查 | 独立构造损坏产物，逐次只破坏一个条件；验证阶段 Internal/Invariant、3，VM 不执行。`CONST(1), CONST(2), BINARY(Add), DROP, HALT` 的最大操作数深度为 2；不可达片段也核对结构、调用配对、构造及遍历顺序 | 已有 bytecode_cases 的合法操作码与负例；释放 AST 后常量仍由程序根保活。补充新生成样本与验证器结构变异，保持动态值检查在运行时 | 06、08、18 |
 | Value/数值：Int64 溢出、混合比较损精度、浮点排版被默认库替代 | `-7//3=-3`、`-7%3=2`、`7%-3=-2`；MIN%-1 为 0，MIN//-1 报 Arithmetic/1；`9007199254740993 == 9007199254740992.0` 为 false。D72 精确文本包括 `1e+16`、`0.0001`、`1e-5`、`-0.0`，有限值回读按位相同 | 已有 decimal/value_ops、scalar；随机回读补充独立中点与最短文本判定，不能替代它们；完整 str/转换待后续回调 | 03、09、14、15 |
@@ -149,7 +151,7 @@
 | 真实控制台：把文件测试当作宽字符桥接、代理对被拆、EOF 行规则错 | Windows Terminal 与传统控制台分别记录中文/emoji、跨缓冲区代理对、CRLF、Ctrl+Z/Enter。只有整行单个 U+001A 为交互 EOF；中间字符保留。每个标准流独立识别 | 当前完整组合未验收；任务 16 单列真实终端记录。显示检查不以终端截图代替文件字节断言 | 16、18 |
 | 部分 I/O、关闭失败与 stderr：短写漏尾、零进度循环、错误被回报失败覆盖 | 在 OS 适配内部控制短写/零进度/关闭错误，核对写尽或失败类别及已产生字节。读端正常 broken pipe 为 EOF，写端为 I/O 错；关闭失败不能返回成功；stderr 失败最多报告一次 | 基础 stdout/stderr 失败已有；OS 专项控制与文件/行输入失败路径计划新增，不能用 bad_alloc 冒充 Win32 I/O 失败 | 02、16、17 |
 | CLI、诊断与低资源：检查模式执行用户语句、伪帧、首错丢失 | `--check` 两流空、0、stdin_reads=0、native_calls=0；非法用法/入口读取为 2，MYB 错为 1，宿主故障为 3。关键 Type 示例位置 2:14，链内到外且无 native 帧；已有首错后诊断再失败仍保留原状态 | 基础 CLI/首错/帧故障已有；现有调用链按内到外排列。任务 17 补所有跨模块故障、固定最小消息、清理后仍持有数组时遍历计数归零 | 02、06、11、13、17 |
-| 工具链/构建/CI：生成依赖缺失、Release 带测试能力、失败被后续成功覆盖 | 干净/增量/并行构建核对 .l/.y 生成依赖，Debug/Release 分目录；Release OFF 无内部程序/测试钩子/测试目录依赖。每条原生命令失败立即返回；两固定 job 都真实运行 | 现有 CI 与 M2 本地构建已有；完整路径/增量/并行矩阵及交付复现待任务 18；job 超时为 30 分钟 | 01、05、CI-01/CI-02、18 |
+| 工具链/构建/CI：头文件依赖缺失、Release 带测试能力、失败被后续成功覆盖 | 干净/增量/并行构建核对 `lexer.hpp`→`rd_parser.cpp`、`rd_parser.hpp`/`driver.hpp`→`driver.cpp` 的增量重编，Debug/Release 分目录；Release OFF 无内部程序/测试钩子/测试目录依赖。每条原生命令失败立即返回；两固定 job 都真实运行 | 现有 CI 与 M2 本地构建已有；完整路径/增量/并行矩阵及交付复现待任务 18；job 超时为 30 分钟 | 01、05、CI-01/CI-02、18 |
 
 ## 五、精确 GC 与故障验证程序的安排
 
@@ -166,7 +168,7 @@
 
 ### 现在可执行的入口
 
-前提是 Windows、PowerShell 7+、UCRT64 GCC/Python、usr 下 Flex/Bison 与 Windows 原生 CMake/Ninja 已可发现。使用 `build/hosttools` 时先按[构建文档](../guides/构建与测试.md)设置 PATH；以下从仓库根执行。CI 脚本会重建本配置目录，该目录只存放可重新生成的文件。
+前提是 Windows、PowerShell 7+、UCRT64 GCC/Python 与 Windows 原生 CMake/Ninja 已可发现。使用 `build/hosttools` 时先按[构建文档](../guides/构建与测试.md)设置 PATH；以下从仓库根执行。CI 脚本会重建本配置目录，该目录只存放可重新生成的文件。
 
 本地针对性循环（已有对应 Debug 构建时）：
 
@@ -226,7 +228,7 @@ python tools/run_blackbox.py --interpreter build/debug/myb.exe
 | 任务 18 | 默认入口聚合全部正式组，复核各模块覆盖关系与未执行项，完成干净/增量/并行/Release 与路径矩阵；根据测量决定生成/差分的持续编排 |
 | 项目步骤 10–13 | 用户/Agent 指南、至少 200 行应用与真实开发记录、同功能 Python 性能和最终交付分别验收；性能用 Release、同算法和输入，先校验结果，再统一计时边界并保留重复测量原始数据 |
 
-任务 18 的构建记录分开判定：干净构建可生成全部前端并链接；无修改的再次构建无不必要重编；分别修改 `.l`、`.y` 后重新生成且依赖正确；并行构建不缺生成头；中文/空格构建路径与普通路径完成相同适用测试。生成器失败须使构建非零。Release 编译命令数量随源码变化，判定对象是无测试依赖，不固定为当前 31 条。
+任务 18 的构建记录分开判定：干净构建可编译全部前端并链接；无修改的再次构建无不必要重编；分别修改 `src/frontend/lexer.hpp`、`src/frontend/rd_parser.hpp`、`src/frontend/driver.hpp` 后仅重编依赖目标；并行构建完整；中文/空格构建路径与普通路径完成相同适用测试。构建失败须使构建非零。Release 编译命令数量随源码变化，判定对象是无测试依赖，不固定为当前条数。
 
 每条新增测试记录至少包含：语言规范章节/决定号、实施任务、模块、风险、输入或故障位置、预期阶段/类别/退出码/字节/计数、现有测试 ID 或未来待实施状态、实际运行命令、提交、日志与结果。以一个风险能指向至少一个可判定断言为覆盖依据；用例数量和源码行覆盖率不单独证明语义覆盖。
 

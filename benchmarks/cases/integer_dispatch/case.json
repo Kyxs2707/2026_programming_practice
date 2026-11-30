@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "name": "integer_dispatch",
+  "module": "dispatch_arithmetic",
+  "description": "整数循环：字节码分派、局部槽、加法乘法与溢出检查",
+  "myb_script": "integer_dispatch.myb",
+  "python_script": "integer_dispatch.py",
+  "timeout_seconds": 120,
+  "startup": {
+    "stdin": "0\n",
+    "expect_stdout": "0\n0\n"
+  },
+  "inputs": [
+    {
+      "label": "n_1m",
+      "stdin": "1000000\n",
+      "expect_stdout": "499999500000\n333332833333500000\n",
+      "work": 1000000
+    },
+    {
+      "label": "n_2m",
+      "stdin": "2000000\n",
+      "expect_stdout": "1999999000000\n2666664666667000000\n",
+      "work": 2000000
+    },
+    {
+      "label": "n_3m",
+      "stdin": "3000000\n",
+      "expect_stdout": "4499998500000\n8999995500000500000\n",
+      "work": 3000000
+    }
+  ],
+  "boundary_inputs": [
+    {
+      "label": "n_0",
+      "stdin": "0\n",
+      "expect_stdout": "0\n0\n"
+    },
+    {
+      "label": "n_1",
+      "stdin": "1\n",
+      "expect_stdout": "0\n0\n"
+    },
+    {
+      "label": "n_2",
+      "stdin": "2\n",
+      "expect_stdout": "1\n1\n"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "stdin": ""
+    },
+    {
+      "stdin": "abc\n"
+    },
+    {
+      "stdin": "1.5\n"
+    },
+    {
+      "stdin": "12abc\n"
+    }
+  ]
+}

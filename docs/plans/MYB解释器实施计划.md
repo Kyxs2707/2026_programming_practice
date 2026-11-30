@@ -4,22 +4,26 @@
 
 **Goal:** 实现 Windows 首版 MYB 解释器、21 个已确认内置及一键黑盒测试，并接入 GitHub PR 自动构建、回归与合并检查，使完整语言规范有可重复执行的验证证据。
 
-**Architecture:** Flex/Bison 构建独占所有权 AST，完成全文件结构检查后，由独立模块生成固定字段栈式字节码。VM 使用统一 Value 数组和显式帧；Heap 通过精确根进行非移动标记—清除，平台 I/O 通过 HostIO 隔离。
+**Architecture:** 手写词法分析器与递归下降解析器构造独占所有权 AST，完成全文件结构检查后，由独立模块生成固定字段栈式字节码。VM 使用统一 Value 数组和显式帧；Heap 通过精确根进行非移动标记—清除，平台 I/O 通过 HostIO 隔离。
 
-**Tech Stack:** C++20、UCRT64 GCC 15.2.0、Flex 2.6.4、Bison 3.8.2、CMake 3.24+、Ninja 1.11+、Python 3.10+；fast_float v8.3.2、Ryu `59661c3` 的 C99 依赖闭包。
+**Tech Stack:** C++20、UCRT64 GCC 15.2.0、CMake 3.24+、Ninja 1.11+、Python 3.10+；fast_float v8.3.2、Ryu `59661c3` 的 C99 依赖闭包。
 
 **Spec:** [MYB 解释器设计](../specs/MYB解释器设计.md)；语言行为以 [MYB 语言规范](../specs/MYB语言规范.md) v0.2（含 2026-10-22 D63 澄清）为准；完整课程交付顺序见 [项目实施步骤](../superpowers/plans/2026-10-11-myb-implementation.md)。
 
-状态：用户于 2026-10-22 明确要求“好，你先完成M1吧”，已授权任务 01–06。**M1 已于 2026-10-23 完成实现与验收；用户同日授权完成 M2，任务 07–11 已通过本地 Debug/Release 验收与独立审查，见 [M2 测试报告](../reports/M2测试报告.md)。M3 任务 12–16 的运行时实现和自动化验收于 2026-10-26 完成，见 [M3 测试报告](../reports/M3测试报告.md)；真实控制台人工验收未完成，M4 未启动。** 2026-10-23 按用户要求在 M1 与 M2 之间新增 CI-01/CI-02 两项工程任务，用户已授权实施；CI-01 的本地脚本、远端两 job 正常→失败→恢复和独立仅文档 PR 触发均已验收；用户随后将仓库改为 public 并授权完成 CI-02，强制合并条件已配置并完成失败/恢复验收；整个 CI 工程阶段完成。 独立构建、源码前端与堆模块并行实施，由根代理集成并安排一次独立整体审查。实测命令、范围与调整见 [构建与测试](../guides/构建与测试.md) 和 [测试报告](../reports/测试报告_v0.1.md)。
+2026-10-28，用户要求修复审计确认的三项问题，见 [MYB 解释器缺陷修复计划](MYB解释器缺陷修复计划.md)，并确认 B01、B02 性能回归须在每次 PR 的 CI 中执行，任一失败阻止合并。三项修复及 CI 接入已实施，原工作区 Debug、Release 全量检查通过，远端 PR 验证待授权；实际进度见[缺陷修复验收报告](../reports/MYB缺陷修复验收报告.md)。旧版耗时对照按用户后续确认列为补充证据。M1–M4 原验收记录保持原样。
+
+状态：用户于 2026-10-22 明确要求“好，你先完成M1吧”，已授权任务 01–06。**M1 已于 2026-10-23 完成实现与验收；用户同日授权完成 M2，任务 07–11 已通过本地 Debug/Release 验收与独立审查，见 [M2 测试报告](../reports/M2测试报告.md)。M3 任务 12–16 的运行时实现和自动化验收于 2026-10-26 完成，见 [M3 测试报告](../reports/M3测试报告.md)；M4 任务 17–18 已于 2026-10-27 完成实现、自动回归、构建矩阵、独立审查和四组真实终端人工验收。** 2026-10-23 按用户要求在 M1 与 M2 之间新增 CI-01/CI-02 两项工程任务，用户已授权实施；CI-01 的本地脚本、远端两 job 正常→失败→恢复和独立仅文档 PR 触发均已验收；用户随后将仓库改为 public 并授权完成 CI-02，强制合并条件已配置并完成失败/恢复验收；整个 CI 工程阶段完成。 独立构建、源码前端与堆模块并行实施，由根代理集成并安排一次独立整体审查。实测命令、范围与调整见 [构建与测试](../guides/构建与测试.md) 和 [测试报告](../reports/测试报告_v0.1.md)。
+
+2026-11-24，用户要求前端改为手写词法分析器与递归下降解析器，替换 Flex/Bison 并删除生成器依赖。决定见[解释器设计讨论记录](../specs/discussions/MYB解释器设计讨论记录.md) §4.29，实施见 [MYB 前端递归下降重写计划](MYB前端递归下降重写计划.md)。M1 任务 05、M2 任务 07 与 CI-01 的完成记录保留原文，其中记录的 Flex/Bison 前端与生成器安装已由本次重写替换。
 
 ## Global Constraints（全局约束）
 
 - 所有改动位于 dev 或从 dev 创建的派生分支；开始执行时再建立隔离分支/工作区，默认分支名为 `codex/myb-interpreter`；main 只能 PR 合并。
-- Windows 首版；核心与平台分离。核心/生成代码为 C++20，Ryu 独立 C99；不更换已确认的工具链。
+- Windows 首版；核心与平台分离。核心为 C++20，Ryu 独立 C99；不更换已确认的工具链。
 - 固定版本源码先核验完整提交号、逐文件 SHA-256、文件清单、许可与契约；configure 不联网下载、不安装工具。版本未核实时保留待核验状态，不改用 master。
 - 用户直接执行源文件；必须完成全文件解析、结构检查、全部字节码生成/核验后才运行。未声明、未初始化、动态类型、调用数量和构造字段集合等保持既定运行时检查时序。
 - 变量/参数动态改绑，数组混合类型；对象 Value 复制共享，普通切片浅拷贝，deep_copy 保留图中共享/循环；字段按声明类型/可空规则检查。
-- Flex reentrant C 后端按 C++20 编译，Bison `lalr1.cc`＋variant＋完整 symbol；只读 Visitor、unique_ptr 树形所有权；AST 高度最多 256，超限受控资源错误 3。
+- 手写词法分析器与递归下降解析器按 C++20 编译；只读 Visitor、unique_ptr 树形所有权；AST 高度最多 1024，超限受控资源错误 3；解析深度上限 4096，超限 Resource/Capacity。
 - SourceSpan 使用 SourceId:uint32、原 UTF-8 字节半开范围:uint64；1 基码点行列；LF/CRLF/单 CR，CRLF 一次；BOM 不占列，Tab 一列。U+2028/U+2029 不作源码换行。
 - 指令为 Op:uint16＋a/b:uint32，单元内编号独立；初始化状态为 Dormant/Uninitialized/Initialized。VM 值区按需至少 64 个 Value，帧/遍历按需至少 16 项；不足时取 required 与旧容量加一半的较大值。
 - 从首次受管分配开始接入根和可执行 GC；输出先由稳定根接管。GC 初始/最小 1 MiB、存活容量倍数 2、不重入；bad_alloc 不自动重试。标记失败不 sweep；不追踪预留空位。
@@ -27,7 +31,7 @@
 - CLI 为文件入口、--check、--help、--version；支持 -- 终止选项，无 REPL/脚本 argv/stdin 源码。退出 0 成功、1 MYB 错误、2 用法/入口读取、3 受控宿主资源/内部故障。
 - 控制台宽字符桥接，文件/管道 UTF-8 字节；平台不解释 Value/根。Q02 仅控制台单 Ctrl+Z 整行作为 EOF；read_line/split_lines 的单 CR 文本规则保持不变。
 - 仅已有 21 个内置；不引入模块、闭包、用户异常捕获、游戏终端 API、自适应指令、磁盘字节码、C++ 第三方测试框架或 CTest。
-- Debug/Release 分目录；生成物和 build 不入 Git；Release 禁用 fast-math，使用 `-ffp-contract=off`。不设未确认的总内存、MYB 递归深度或执行时限。
+- Debug/Release 分目录；生成物和 build 不入 Git，临时、可销毁文件放仓库根 `tmp/` 且不入 Git；Release 禁用 fast-math，使用 `-ffp-contract=off`。不设未确认的总内存、MYB 递归深度或执行时限。
 - 黑盒使用 MYB 脚本、独立进程/工作目录、字节级输出和文件检查；Python 驱动默认超时 5 秒、单例可增加；不自动更新 golden、不归一化换行或替换坏编码。
 
 ## Review Focus（容易遗漏的五类输入）
@@ -46,14 +50,14 @@
 
 | 文件/组 | 单一职责与初次落地任务 |
 |---|---|
-| CMakeLists.txt、cmake/FindMybTools.cmake、third_party/manifest.json | 工具发现、固定版本源码与目标/生成依赖；01/05 |
+| CMakeLists.txt、cmake/FindMybTools.cmake、third_party/manifest.json | 工具发现、固定版本源码、目标与头文件依赖；01/05 |
 | src/source/span.hpp、utf8.hpp/.cpp、source.hpp/.cpp | 编码、原字节与位置；02 |
 | src/diagnostic/failure.hpp/.cpp、diagnostic.hpp/.cpp | 无分配首错、异常分类；02；完整报告17 |
 | src/platform/utf8_sink.hpp、host_io.hpp、windows_io.cpp | 纯字节/文本/路径 I/O；02；完整读写16 |
 | src/runtime/decimal_codec.hpp/.cpp | 严格数字文本和 D72 浮点排版；03 |
 | src/runtime/value.hpp、schema.hpp、object.hpp、roots.hpp/.cpp、heap.hpp/.cpp、text_builder.hpp/.cpp | 值、对象、根、受控分配/增长；04 |
 | src/ast/node.hpp、nodes.hpp/.cpp、visitor.hpp、factory.hpp | 全部节点、只读分派、构造高度；05 |
-| src/frontend/lexer.l、parser.y、scanner.hpp/.cpp、flex_allocations.hpp、driver.hpp/.cpp | 扫描/解析与清理；05；完整文法07 |
+| src/frontend/lexer.hpp/.cpp、rd_parser.hpp/.cpp、driver.hpp/.cpp | 手写词法分析与递归下降解析，构造 AST；05；完整文法07 |
 | src/semantic/checked_ast.hpp、checker.hpp/.cpp | 声明索引、字面量侧表和结构检查；05/07 |
 | src/bytecode/instruction.hpp、program.hpp/.cpp、compiler.hpp/.cpp、binding_layout.hpp/.cpp、verify.hpp/.cpp | 编译产物、生成、修补与容量核验；06/08 |
 | src/vm/vm.hpp/.cpp、frame.hpp、value_store.hpp/.cpp、globals.hpp/.cpp、call.hpp/.cpp、iteration.hpp/.cpp | 调度/执行状态；06/10/11/13 |
@@ -75,7 +79,9 @@
 - `Utf8Sink::append(span<const char>)`；HostIO 提供 `read_entry(string_view)->EntryBytes{path_utf8,bytes}`、`read_line(Utf8Sink&)->LineStatus{Line,End}`、`read_text(string_view,Utf8Sink&)`、`write_text(string_view,string_view)`、`write_stdout(string_view,bool append_lf)`、`write_stderr(string_view)`，不接收 Value。WindowsHostIO 为正式后端，MemoryHostIO 只在测试中模拟同一边界。
 - `VmFixture::compile(string_view)->const CompiledProgram&` 与 `run(string_view)->TestRun`；TestRun 拥有 exit_code、stdout_bytes、stderr_bytes、可选 FailureHeader、调用名列表；fixture 内部管理 AST/Program/Heap 寿命，不与产品公开 API 混用。
 - 内部程序支持 `--case <name>`，无参数运行所有已登记 case。使用最小 `MYB_TEST(name)`/`REQUIRE(condition)`，断言失败退出非零且 Release 不消失；不引入测试框架。TestHooks 仅测试构建可用：`force_gc(bool)`、`fail_next(FaultPoint)`、`clear_fault()`、`heap_counts(const Heap&)->HeapCounts{live,marked,collecting,active_arrays}`、`active_iteration_count(const VM&)->size_t`，后一个方法在13接入。
-- FaultPoint 按真实失败位置区分 HeapObject、HeapRegistry、Payload、MarkWorklist、ProgramConstants、NativeWorkspace、VmValues、VmStates、VmFrames、IterationRecords、FlexAllocation、DiagnosticSnapshot、OsRead、OsWrite、OsClose；各模块在所属任务接入，绝不暴露为 MYB 内置/CLI/环境选项。
+- FaultPoint 按真实失败位置区分 HeapObject、HeapRegistry、Payload、MarkWorklist、ProgramConstants、NativeWorkspace、VmValues、VmStates、VmFrames、IterationRecords、FrontendAllocation、DiagnosticSnapshot、OsRead、OsWrite、OsClose；各模块在所属任务接入，绝不暴露为 MYB 内置/CLI/环境选项。
+
+2026-11-24 说明：历史任务 05 记录的 Flex/Bison 前端与 `FlexAllocation` 已由手写词法与递归下降解析重写替换，本节统一接口按现行实现使用 `FrontendAllocation`。
 
 ## 里程碑与执行命令
 
@@ -92,7 +98,7 @@
 下列命令为构建复现示例。CMake 将可执行文件输出到对应构建目录根，以下全使用 Windows PowerShell：
 
 ```powershell
-cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=D:/msys64/ucrt64/bin/g++.exe -DCMAKE_C_COMPILER=D:/msys64/ucrt64/bin/gcc.exe -DFLEX_EXECUTABLE=D:/msys64/usr/bin/flex.exe -DBISON_EXECUTABLE=D:/msys64/usr/bin/bison.exe -DMYB_BUILD_INTERNAL_TESTS=ON
+cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=D:/msys64/ucrt64/bin/g++.exe -DCMAKE_C_COMPILER=D:/msys64/ucrt64/bin/gcc.exe -DMYB_BUILD_INTERNAL_TESTS=ON
 cmake --build build/debug --parallel
 & .\build\debug\myb_internal_tests.exe --case source_positions
 python tools/run_blackbox.py --interpreter build/debug/myb.exe --manifest tests/blackbox/smoke/manifest.json
@@ -472,10 +478,10 @@ print(int(-2.9));
 ```
 - [x] **2. 确认红。** 重建运行 `--case host_io` 与 `python tools/run_blackbox.py --interpreter build/debug/myb.exe --manifest tests/blackbox/io/manifest.json`，应在I/O/编码/EOF行为处失败。
 - [x] **3. 实现。** 分标准句柄识别，控制台Read/WriteConsoleW严格桥接，管道/文件Read/WriteFile字节；保留跨块UTF-8/代理对，不因未返回行坏字节提前报错。输入零进度/ERROR_HANDLE_EOF/读端BROKEN_PIPE为EOF，写端broken pipe为失败；部分写入循环、零进度停止、保存原错误码，write_text显式检查close，RAII失败清理不抛。
-- [ ] **4. 验证绿。** 两组为0；中文/空格相对路径按启动cwd，缺失父目录不创建、文件失败1/源入口读取失败2、路径NUL拒绝而文本NUL按长度保留，跨缓冲字符和OsRead/OsWrite/OsClose注入分类正确。分别记录 Windows Terminal/传统控制台的中文emoji、代理边界、LF/CRLF与仅Ctrl+Z整行EOF；管道测试不能充当这份控制台证据。
+- [x] **4. 验证绿。** 两组为0；中文/空格相对路径按启动cwd，缺失父目录不创建、文件失败1/源入口读取失败2、路径NUL拒绝而文本NUL按长度保留，跨缓冲字符和OsRead/OsWrite/OsClose注入分类正确。分别记录 Windows Terminal/传统控制台的中文emoji、代理边界、LF/CRLF与仅Ctrl+Z整行EOF；管道测试不能充当这份控制台证据。
 - [x] **5. 提交。** 聚合io组、逐表核对21内置后提交 `feat: 完成文本输入输出`；未实测的控制台组合在验收文档明确保留未完成，不能标成通过。
 
-任务 12–16 的实现、正式黑盒和故障检查已接入默认测试。Debug 内部 65 项、驱动 10 项、CLI 7 项和黑盒 235 项通过；Release CLI 7 项、黑盒 235 项通过。任务 16 第 4 项的文件、管道与故障注入检查已通过，真实 Windows Terminal/传统控制台组合未实测；状态见 [终端验收](../reports/Windows终端验收.md)。本轮跨模块改动统一提交可构建的 M3，逐项证据见 [M3 测试报告](../reports/M3测试报告.md)。
+任务 12–16 的实现、正式黑盒和故障检查已接入默认测试。Debug 内部 65 项、驱动 10 项、CLI 7 项和黑盒 235 项通过；Release CLI 7 项、黑盒 235 项通过。任务 16 第 4 项的文件、管道与故障注入检查已通过；真实 Windows Terminal/传统控制台的 936/65001 四组人工检查于 2026-10-27 在 M4 中补齐，状态见 [终端验收](../reports/Windows终端验收.md)。本轮跨模块改动统一提交可构建的 M3，逐项证据见 [M3 测试报告](../reports/M3测试报告.md)。
 
 ## M4：故障边界与最终验收
 
@@ -485,7 +491,7 @@ print(int(-2.9));
 
 **Interfaces:** Produces拥有存储的Diagnostic/出错时的实际调用链记录及 `report_failure(const Diagnostic&,HostIO&)`；EmergencyFailure固定记录和无分配最小报告路径保持独立。完成全部FaultPoint接缝；HostIO错误不直接成为语言异常对象，用户不获得catch/栈访问接口。
 
-- [ ] **1. 写红测试。** 设计demo的inner在第2行 `return x + 1;` 失败，首行位置精确2:14，Type/1；实际链inner→outer，print不入用户链。错误参数/入口读取无虚构位置；invalid UTF-8为Frontend1。failure_fallback先登记Runtime/Type，再注入DiagnosticSnapshot/bad_alloc/OsWrite，保持exit1，报告最多一次；没有已有首错的宿主故障为3。
+- [x] **1. 写红测试。** 设计demo的inner在第2行 `return x + 1;` 失败，首行位置精确2:14，Type/1；实际链inner→outer，print不入用户链。错误参数/入口读取无虚构位置；invalid UTF-8为Frontend1。failure_fallback先登记Runtime/Type，再注入DiagnosticSnapshot/bad_alloc/OsWrite，保持exit1，报告最多一次；没有已有首错的宿主故障为3。
 
 ```cpp
 EmergencyFailure first;
@@ -494,12 +500,14 @@ first.record_first({FailureDomain::Resource, ReasonCode::Allocation, {}, {}});
 REQUIRE(first.header().domain == FailureDomain::Runtime);
 REQUIRE(first.header().reason == ReasonCode::Type);
 ```
-- [ ] **2. 确认红。** 重建运行 `--case failure_integration` 和 `python tools/run_blackbox.py --interpreter build/debug/myb.exe --manifest tests/blackbox/errors/manifest.json`，应在排版/链/低资源路径处发现未满足断言。
-- [ ] **3. 实现。** VM顶层边界在帧/源码可用时先保存诊断和实际调用链，再unwind；详细消息失败退固定首错，不为了清理分配/GC。真实executing_ip归失败，用户文本控制字符转义、无源码摘录；stderr失败停止递归。显式注销根幂等，Builder/VM先于Heap清空，Heap先于Schema，Registry最后；未知宿主异常为Internal3，不伪装成MYB错误。
-- [ ] **4. 验证绿。** 两组为0；跨04/08/11/13/14/16枚举故障位置，要求无悬空登记/根、未提交函数不入链、标记失败不sweep、遍历计数在Heap整体清空前已归零。用额外RootedValue保留被遍历数组以证明解除确实发生，不能只因对象已销毁而得到计数零。源码含300层分组的语法合法表达式触发AST Capacity/3而非Syntax/1，补外部资源分类证据。满足Review Focus 3/5；try_*与首错共存、既有stdout/文件副作用不回滚均覆盖。
+- [x] **2. 确认红。** 重建运行 `--case failure_integration` 和 `python tools/run_blackbox.py --interpreter build/debug/myb.exe --manifest tests/blackbox/errors/manifest.json`，应在排版/链/低资源路径处发现未满足断言。
+- [x] **3. 实现。** VM顶层边界在帧/源码可用时先保存诊断和实际调用链，再unwind；详细消息失败退固定首错，不为了清理分配/GC。真实executing_ip归失败，用户文本控制字符转义、无源码摘录；stderr失败停止递归。显式注销根幂等，Builder/VM先于Heap清空，Heap先于Schema，Registry最后；未知宿主异常为Internal3，不伪装成MYB错误。
+- [x] **4. 验证绿。** 两组为0；跨04/08/11/13/14/16枚举故障位置，要求无悬空登记/根、未提交函数不入链、标记失败不sweep、遍历计数在Heap整体清空前已归零。用额外RootedValue保留被遍历数组以证明解除确实发生，不能只因对象已销毁而得到计数零。源码含300层分组的语法合法表达式触发AST Capacity/3而非Syntax/1，补外部资源分类证据。满足Review Focus 3/5；try_*与首错共存、既有stdout/文件副作用不回滚均覆盖。
 
 M3 整体审查建议：为 NativeWorkspace 安排指定命中次数，补齐映射登记后队列增长、多个副本形成后工作区增长、显示已进入多层容器后的栈与路径增长失败；核对原图和旧输出、根注销、对象数及首错。
-- [ ] **5. 提交。** 聚合errors组后提交 `fix: preserve diagnostics and cleanup across host failures`；不将OS强制终止/内存破坏写成受控可恢复测试承诺。
+- [x] **5. 提交。** 聚合errors组后提交 `fix: preserve diagnostics and cleanup across host failures`；不将OS强制终止/内存破坏写成受控可恢复测试承诺。
+
+任务 17 的真实失败与修复、指定命中故障、外部根保活下的遍历解除，以及一次报告验证见 [M4 测试报告](../reports/M4测试报告.md)。
 
 ### 任务 18：全量黑盒、干净/并行/Release 构建与复现材料
 
@@ -507,24 +515,26 @@ M3 整体审查建议：为 NativeWorkspace 安排指定命中次数，补齐映
 
 **Interfaces:** Default manifest聚合所有正式用例（非只含smoke）；一条 `python tools/run_blackbox.py --interpreter <myb.exe>` 运行全部，失败/超时继续统计。覆盖表记录语言规则/内置/设计协议→独立用例→实际结果；测试报告区分自动、内部、真实控制台及未验证平台。
 
-- [ ] **1. 写验收用例。** 补齐D01–D72及D63澄清的正常/边界/错误/组合输入，特别是21内置固定数量和类型、全部操作码正常/清理路径、--check不消费stdin/不执行I/O/不写字节码。把规范12.1–12.3、解释器设计末尾完整例纳入独立golden；应用/性能任务只记录后续入口，不冒充本阶段成果。
+- [x] **1. 写验收用例。** 补齐D01–D72及D63澄清的正常/边界/错误/组合输入，特别是21内置固定数量和类型、全部操作码正常/清理路径、--check不消费stdin/不执行I/O/不写字节码。把规范12.1–12.3、解释器设计末尾完整例纳入独立golden；应用/性能任务只记录后续入口，不冒充本阶段成果。
 
 ```myb
 print("before");
 let result = 10 / 0;
 print("after");
 ```
-- [ ] **2. 验证用例能检出缺口。** 构建后运行全内部测试和默认黑盒；只对新覆盖导致的失败建立修复目标，不破坏已通过实现来机械制造红色。驱动自身“错误golden/死循环”检出能力由01的自测保证。
-- [ ] **3. 修复与复现。** 逐一修复真实差异；新建build/verify-clean进行干净配置/并行初建，修改.l/.y及相关头验证增量重生成，再恢复无语义改动。用含空格/中文路径的检出副本重现；Release单独build/release，MYB_BUILD_INTERNAL_TESTS=OFF，不依赖Debug测试接缝/生成物。记录实际运行所需GCC DLL/PATH，核心不依赖MSYS运行时。
-- [ ] **4. 验证绿。** Debug执行 `& .\build\debug\myb_internal_tests.exe`、默认黑盒和驱动unittest；Release执行 `python tools/run_blackbox.py --interpreter build/release/myb.exe`，全部正式例通过、退出0。记录工具版本、命令、计数、失败修复、控制台证据；真实控制台未完成则本任务仍未完成。README从零指令可复现，git中只有手写源/规则/固定版本依赖源码/测试/文档。
-- [ ] **5. 提交。** 完成全分支独立审查、处理实际问题并复验后提交 `docs: record reproducible MYB interpreter acceptance`；本计划不自动授权推送/合并/main写入。验收成功才将对应checkbox标完成，保存实际证据位置。
+- [x] **2. 验证用例能检出缺口。** 构建后运行全内部测试和默认黑盒；只对新覆盖导致的失败建立修复目标，不破坏已通过实现来机械制造红色。驱动自身“错误golden/死循环”检出能力由01的自测保证。
+- [x] **3. 修复与复现。** 逐一修复真实差异；新建build/verify-clean进行干净配置/并行初建，修改.l/.y及相关头验证增量重生成，再恢复无语义改动。用含空格/中文路径的检出副本重现；Release单独build/release，MYB_BUILD_INTERNAL_TESTS=OFF，不依赖Debug测试接缝/生成物。记录实际运行所需GCC DLL/PATH，核心不依赖MSYS运行时。
+- [x] **4. 验证绿。** Debug执行 `& .\build\debug\myb_internal_tests.exe`、默认黑盒和驱动unittest；Release执行 `python tools/run_blackbox.py --interpreter build/release/myb.exe`，全部正式例通过、退出0。记录工具版本、命令、计数、失败修复、控制台证据；真实控制台未完成则本任务仍未完成。README从零指令可复现，git中只有手写源/规则/固定版本依赖源码/测试/文档。
+- [x] **5. 提交。** 完成全分支独立审查、处理实际问题并复验后提交 `docs: record reproducible MYB interpreter acceptance`；本计划不自动授权推送/合并/main写入。验收成功才将对应checkbox标完成，保存实际证据位置。
+
+默认黑盒已包含 372 项正式用例，覆盖映射见 [需求覆盖表](../reports/需求覆盖表.md)。两配置 CI、五组构建矩阵、16 项真实 Win32 控制台自动检查、独立审查，以及 Windows Terminal/传统控制台的 936/65001 四组人工验收均通过，任务 18 完成。结果分别记录于 [M4 测试报告](../reports/M4测试报告.md) 和 [Windows 终端验收](../reports/Windows终端验收.md)。
 
 ## 设计覆盖与任务归属
 
 | 设计要求 | 主要任务 | 必须保留的证据 |
 |---|---|---|
 | 源文件执行、阶段顺序、CLI/--check | 02/06/07/08/17 | 入口2、前端/结构1、检查无副作用、动态错误仍可检查通过 |
-| 源码/位置、Q01、Bison/Flex接入与fatal | 02/05/07 | 原字节偏移、Unicode列、EOF、失败后重解析、分配清理 |
+| 源码/位置、Q01、前端接入与分配故障 | 02/05/07 | 原字节偏移、Unicode列、EOF、失败后重解析、分配清理 |
 | AST所有权/高度、只读Visitor | 05/07 | 基类析构、256边界、无默认漏节点、Group与省略信息 |
 | 结构检查/声明点/未初始化 | 07/08/10 | 不可达结构错无输出、读取外层/自己、未初始化不同于null |
 | 单元/常量/指令/容量分析 | 06/08 | 单元独立编号、完整栈效应、跳转与汇合、编译根和释放AST |
@@ -541,11 +551,11 @@ print("after");
 
 ## 自审记录与执行交接
 
-- 已按设计逐节对照，解释器、21内置、GC/资源、Windows边界、CLI/诊断及构建/测试均有任务归属；原计划的测试值为预期；M1、M2 与 CI 已有实测证据，见阶段测试报告和 CI 与合并规则；M3 已通过两配置自动化验收，真实控制台组合待人工实测，M4 尚未启动。
+- 已按设计逐节对照，解释器、21内置、GC/资源、Windows边界、CLI/诊断及构建/测试均有任务归属；原计划的测试值为预期；M1、M2 与 CI 已有实测证据，见阶段测试报告和 CI 与合并规则；M3 已通过两配置自动化验收；M4 任务 17–18 与任务 16 遗留的四组人工终端检查均已完成。
 - 前期以内部协议/最小黑盒验收，中期按功能滚动聚合；07解析的新语法由08完整生成接管，11返回数组的对象验证由12/13接管，14完整例依赖15的assert。这些依赖不能被当作提前完成。
 - 正式用户/Agent开发指南、>=200行应用及真实开发记录、Python同功能性能报告属于后续课程交付，继续按原路线图10–13独立安排；本计划不选择应用或新增游戏API。
 - M1、CI-01、CI-02 已实施并验收。CI 工作流、代码/仅文档 PR、错误预期失败、恢复成功及远端强制规则均有实际证据；原 CI-02 验收未修改 main 的既有保护，main 验证 PR 已关闭且未合并。用户后续取消 `Restrict updates` 的现行配置见 [CI 与合并规则](../rules/CI与合并规则.md)；原 JSON 配置记录保留为历史验收证据。
 
 M2 的任务 07–11 已于 2026-10-23 完成：Debug 46 个内部测试、10 个驱动测试、7 个 CLI 测试及 110 个黑盒通过；Release 7 个 CLI 测试及 110 个黑盒通过，31 条编译命令无测试依赖；独立审查通过。具体证据与统一提交的调整见 [M2 测试报告](../reports/M2测试报告.md)。
 
-M3 已完成运行时实现与自动化验收；后续为任务 16 的真实控制台验收及 M4 任务 17–18。M4 尚未启动，继续按用户授权推进。
+M4 已于 2026-10-27 通过完整 Debug/Release 自动回归：Debug 76 项内部、10 项驱动、9 项 CLI 与 372 项黑盒；Release 9 项 CLI 与 372 项黑盒，39 条编译命令无测试依赖。四组真实终端人工验收已补齐，M4 完成，详见 [M4 测试报告](../reports/M4测试报告.md)。

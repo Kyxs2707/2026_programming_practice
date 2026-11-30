@@ -10,6 +10,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(MYB_BUILD_INTERNAL_TESTS "Build MYB internal protocol tests and fault seams" OFF)
+set(MYB_AST_HEIGHT_LIMIT 1024 CACHE STRING "AST root-to-leaf height limit")
+set(MYB_PARSER_MAX_DEPTH 4096 CACHE STRING "Parser recursion depth limit")
+set(MYB_STACK_RESERVE_BYTES 8388608 CACHE STRING "Executable stack reserve in bytes; 0 disables")
+option(MYB_STACK_PROBE "Build stack high-water measurement support (diagnostic only)" OFF)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FindMybTools)
 
@@ -38,25 +42,15 @@ target_include_directories(myb_fast_float SYSTEM INTERFACE "${CMAKE_CURRENT_SOUR
 add_library(myb_decimal_ryu STATIC third_party/ryu/ryu/d2s.c)
 target_include_directories(myb_decimal_ryu SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ryu")
 
-set(MYB_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-file(MAKE_DIRECTORY "${MYB_GENERATED_DIR}")
-BISON_TARGET(MybParser src/frontend/parser.y "${MYB_GENERATED_DIR}/parser.cpp"
-    DEFINES_FILE "${MYB_GENERATED_DIR}/parser.hpp")
-FLEX_TARGET(MybScanner src/frontend/lexer.l "${MYB_GENERATED_DIR}/lexer.cpp")
-ADD_FLEX_BISON_DEPENDENCY(MybScanner MybParser)
-add_custom_target(myb_frontend_generated DEPENDS ${BISON_MybParser_OUTPUTS} ${FLEX_MybScanner_OUTPUTS})
-# Generated warnings are isolated from handwritten target warning policy.
-add_library(myb_generated OBJECT ${BISON_MybParser_OUTPUTS} ${FLEX_MybScanner_OUTPUTS})
-target_include_directories(myb_generated PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${MYB_GENERATED_DIR}")
-target_compile_options(myb_generated PRIVATE -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
-
 add_library(myb_core STATIC
     src/runtime/toolchain_contract.cpp
     src/runtime/decimal_codec.cpp
     src/source/utf8.cpp
     src/source/source.cpp
     src/diagnostic/failure.cpp
+    src/diagnostic/diagnostic.cpp
     src/platform/windows_io.cpp
+    src/platform/stack_probe.cpp
     src/runtime/roots.cpp
     src/runtime/heap.cpp
     src/runtime/text_builder.cpp
@@ -65,8 +59,8 @@ add_library(myb_core STATIC
     src/runtime/graph_copy.cpp
     src/runtime/display.cpp
     src/ast/nodes.cpp
-    src/frontend/flex_allocations.cpp
-    src/frontend/scanner.cpp
+    src/frontend/lexer.cpp
+    src/frontend/rd_parser.cpp
     src/frontend/driver.cpp
     src/semantic/checker.cpp
     src/bytecode/program.cpp
@@ -79,22 +73,35 @@ add_library(myb_core STATIC
     src/builtins/scalar_builtins.cpp
     src/builtins/text_builtins.cpp
     src/vm/vm.cpp
+    src/vm/execution_index.cpp
     src/vm/value_store.cpp
     src/vm/globals.cpp
     src/vm/call.cpp
     src/vm/iteration.cpp
     src/cli/options.cpp
     src/cli/session.cpp
-    $<TARGET_OBJECTS:myb_generated>
 )
-add_dependencies(myb_core myb_frontend_generated)
-target_include_directories(myb_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src" PRIVATE "${MYB_GENERATED_DIR}")
+target_include_directories(myb_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(myb_core PRIVATE myb_fast_float myb_decimal_ryu)
+target_compile_definitions(myb_core PUBLIC
+    MYB_AST_HEIGHT_LIMIT=${MYB_AST_HEIGHT_LIMIT}
+    MYB_PARSER_MAX_DEPTH=${MYB_PARSER_MAX_DEPTH})
+if(MYB_STACK_PROBE)
+    target_compile_definitions(myb_core PUBLIC MYB_STACK_PROBE=1)
+endif()
 target_compile_options(myb_core PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
+
+# 用链接选项设置主线程栈 reserve；0 表示使用工具链默认值。
+function(myb_apply_stack_reserve target)
+    if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND MYB_STACK_RESERVE_BYTES GREATER 0)
+        target_link_options(${target} PRIVATE "-Wl,--stack,${MYB_STACK_RESERVE_BYTES}")
+    endif()
+endfunction()
 
 add_executable(myb src/main.cpp)
 target_link_libraries(myb PRIVATE myb_core)
 target_compile_options(myb PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
+myb_apply_stack_reserve(myb)
 if(WIN32)
     target_link_options(myb PRIVATE -municode)
 endif()
@@ -117,8 +124,6 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif()
 
 if(MYB_BUILD_INTERNAL_TESTS)
-    target_compile_definitions(myb_generated PRIVATE MYB_TEST_HOOKS)
-    target_include_directories(myb_generated PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal")
     target_compile_definitions(myb_core PRIVATE MYB_TEST_HOOKS)
     target_include_directories(myb_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal")
     target_sources(myb PRIVATE tests/internal/test_hooks.cpp)
@@ -131,8 +136,13 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/decimal_cases.cpp
         tests/internal/source_cases.cpp
         tests/internal/failure_cases.cpp
+        tests/internal/failure_integration_cases.cpp
+        tests/internal/diagnostic_cases.cpp
         tests/internal/heap_cases.cpp
         tests/internal/frontend_cases.cpp
+        tests/internal/frontend_span_cases.cpp
+        tests/internal/lexer_cases.cpp
+        tests/internal/rd_parser_cases.cpp
         tests/internal/value_ops_cases.cpp
         tests/internal/bytecode_smoke_cases.cpp
         tests/internal/fixtures.cpp
@@ -140,6 +150,7 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/native_handoff_cases.cpp
         tests/internal/vm_scalar_cases.cpp
         tests/internal/vm_call_cases.cpp
+        tests/internal/execution_index_cases.cpp
         tests/internal/vm_failure_cases.cpp
         tests/internal/checker_cases.cpp
         tests/internal/bytecode_cases.cpp
@@ -150,9 +161,10 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/vm_iteration_cases.cpp
     )
     target_compile_definitions(myb_internal_tests PRIVATE MYB_TEST_HOOKS)
-    target_include_directories(myb_internal_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal" "${MYB_GENERATED_DIR}")
+    target_include_directories(myb_internal_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal")
     target_link_libraries(myb_internal_tests PRIVATE myb_core myb_fast_float myb_decimal_ryu)
     target_compile_options(myb_internal_tests PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
+    myb_apply_stack_reserve(myb_internal_tests)
     if(TARGET myb_runtime_files)
         add_dependencies(myb_internal_tests myb_runtime_files)
     endif()

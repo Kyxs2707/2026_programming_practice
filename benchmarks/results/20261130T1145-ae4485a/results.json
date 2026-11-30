@@ -1,0 +1,2727 @@
+{
+  "schema_version": 1,
+  "tool": "tools/benchmark.py",
+  "started_at": "2026-11-30T11:21:36.180776+00:00",
+  "finished_at": "2026-11-30T11:22:09.777284+00:00",
+  "status": "passed",
+  "settings": {
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "min_median_seconds": 0.1,
+    "max_variation": 0.2,
+    "cases": [
+      "integer_dispatch"
+    ]
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "os_version": "10.0.26300",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpus": 16,
+    "memory_total_bytes": 33599320064,
+    "python": {
+      "path": "D:\\msys64\\ucrt64\\bin\\python.exe",
+      "version": "3.12.12 (main, Oct 10 2025, 12:42:57)  [GCC UCRT 15.2.0 64 bit (AMD64)]",
+      "version_info": [
+        3,
+        12,
+        12
+      ]
+    },
+    "myb": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+      "sha256": "a3f8d427a760dcc724bc1d5574576adc612b5f7464142f6300038f1d8d5b0698",
+      "build_config": {
+        "status": "release",
+        "cache": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\CMakeCache.txt",
+        "value": "Release"
+      },
+      "dlls": [
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libgcc_s_seh-1.dll",
+          "sha256": "a955ab07e75e8773d20821fb94774267f2f5a8773641646c809024b2e298ef31"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libstdc++-6.dll",
+          "sha256": "81836382ea9c84175fbec2a67dcace716bf3db30706a604c7a7f55ee58cb5b4a"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libwinpthread-1.dll",
+          "sha256": "6372a2613b3ac725e24e8a08ac7b081886d53c01728e732f56cefc6551c8409f"
+        }
+      ]
+    },
+    "driver": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\tools\\benchmark.py",
+      "sha256": "39a661589b765926328e6e47d44d2e04a6077bd7fe593534c2c86ce94c021161"
+    },
+    "commit": "ae4485af34e2c5f2ca789d4b99276e4420b516b6",
+    "clock": {
+      "name": "perf_counter",
+      "resolution": 1e-07
+    }
+  },
+  "execution_controls": {
+    "policy_version": 1,
+    "platform": "win32",
+    "status": "restored",
+    "priority_name": "ABOVE_NORMAL_PRIORITY_CLASS",
+    "priority_class": 32768,
+    "scope": "measurement parent and its children",
+    "children": [
+      {
+        "pid": 32452,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32052,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2152,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23792,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 27624,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21316,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32920,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31852,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8380,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32296,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 27464,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2684,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9940,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11520,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32096,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9908,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 20224,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32840,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11556,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 33288,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 30224,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31476,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 33596,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4880,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 29788,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31512,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22112,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25308,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 27004,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3452,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18196,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32032,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22324,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12312,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12032,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12496,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10404,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31444,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31244,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25228,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21632,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26808,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16964,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10000,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25932,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13056,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26132,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 30972,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3004,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 33676,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 28900,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12696,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22876,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11056,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12980,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 30040,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 33456,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9792,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26968,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 20168,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 28684,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1816,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 29868,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 30256,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31276,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9076,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 20120,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31288,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 34040,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10972,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10996,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31364,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 29864,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12632,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21588,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 33652,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 34260,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9336,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16188,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32824,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21924,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11136,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25388,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32508,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 34568,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 28812,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 28312,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26112,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 34032,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3200,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21836,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 30284,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8560,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31752,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31668,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 30468,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26052,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 29264,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 32444,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 30620,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21888,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 31992,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 27492,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22296,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 34436,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 34216,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 33788,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18400,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      }
+    ],
+    "errors": [],
+    "original_parent_mask": 65535,
+    "allowed_mask": 65535,
+    "system_mask": 65535,
+    "selected_cpu": 14,
+    "selected_mask": 16384,
+    "parent_effective_mask": 16384,
+    "restored_parent_mask": 65535
+  },
+  "cases": [
+    {
+      "name": "integer_dispatch",
+      "module": "dispatch_arithmetic",
+      "description": "整数循环：字节码分派、局部槽、加法乘法与溢出检查",
+      "scripts": {
+        "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb",
+        "python": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+      },
+      "status": "passed",
+      "reasons": [],
+      "correctness": {
+        "startup": {
+          "label": "",
+          "ok": true,
+          "myb": {
+            "exit": 0,
+            "stdout_hex": "300a300a",
+            "expected_hex": "300a300a",
+            "stderr_hex": "",
+            "seconds": 0.01603869999962626,
+            "error": null
+          },
+          "python": {
+            "exit": 0,
+            "stdout_hex": "300a300a",
+            "expected_hex": "300a300a",
+            "stderr_hex": "",
+            "seconds": 0.039935000000696164,
+            "error": null
+          }
+        },
+        "inputs": [
+          {
+            "label": "n_1m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+              "expected_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+              "stderr_hex": "",
+              "seconds": 0.23776060000091093,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+              "expected_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+              "stderr_hex": "",
+              "seconds": 0.23488190000352915,
+              "error": null
+            }
+          },
+          {
+            "label": "n_2m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+              "expected_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.48606419999850914,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+              "expected_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.4252883000008296,
+              "error": null
+            }
+          },
+          {
+            "label": "n_3m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+              "expected_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+              "stderr_hex": "",
+              "seconds": 0.6879482000003918,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+              "expected_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+              "stderr_hex": "",
+              "seconds": 0.6030847000001813,
+              "error": null
+            }
+          }
+        ],
+        "boundary": [
+          {
+            "label": "n_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a300a",
+              "expected_hex": "300a300a",
+              "stderr_hex": "",
+              "seconds": 0.014849799998046365,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a300a",
+              "expected_hex": "300a300a",
+              "stderr_hex": "",
+              "seconds": 0.03317330000572838,
+              "error": null
+            }
+          },
+          {
+            "label": "n_1",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a300a",
+              "expected_hex": "300a300a",
+              "stderr_hex": "",
+              "seconds": 0.015827100003662053,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a300a",
+              "expected_hex": "300a300a",
+              "stderr_hex": "",
+              "seconds": 0.03198590000101831,
+              "error": null
+            }
+          },
+          {
+            "label": "n_2",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "310a310a",
+              "expected_hex": "310a310a",
+              "stderr_hex": "",
+              "seconds": 0.013879199999792036,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "310a310a",
+              "expected_hex": "310a310a",
+              "stderr_hex": "",
+              "seconds": 0.03374140000232728,
+              "error": null
+            }
+          }
+        ],
+        "invalid": [
+          {
+            "stdin_hex": "",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "6162630a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "312e350a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "31326162630a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          }
+        ],
+        "invalid_skipped": false
+      },
+      "startup_baseline": {
+        "myb": {
+          "runs": [
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.02076849999866681,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6737920,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.014198400000168476,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6729728,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.020951599995896686,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6733824,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.01562460000423016,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6737920,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.017689599997538608,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6733824,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.013787800002319273,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6737920,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.020754700002726167,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6733824,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.014551000000210479,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6733824,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.020682800000940915,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6729728,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+              ],
+              "seconds": 0.013816400001815055,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6729728,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            }
+          ],
+          "median_seconds": 0.016657100000884384
+        },
+        "python": {
+          "runs": [
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03185050000320189,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11902976,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03351269999984652,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11898880,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03355780000129016,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11898880,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03453050000098301,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11902976,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03235720000520814,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11902976,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03373909999936586,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 11898880,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03238710000005085,
+              "exit": 0,
+              "cpu_user_seconds": 0.03125,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11898880,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.0323147999952198,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 11902976,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.03255949999584118,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11898880,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+              ],
+              "seconds": 0.031841799995163456,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 11898880,
+              "stdout_hex": "300a300a",
+              "stderr_hex": "",
+              "error": null
+            }
+          ],
+          "median_seconds": 0.032473299997946015
+        }
+      },
+      "measurements": [
+        {
+          "label": "n_1m",
+          "work": 1000000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.2352095999958692,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.21875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.23771860000124434,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.21875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.2380182999986573,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.21875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.250145900005009,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.234375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.2394447000042419,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.23497539999516448,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.23801199999434175,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.234375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.2361047000013059,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.24478390000149375,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.24741139999969164,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6737920,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.23801514999649953,
+              "min_seconds": 0.23497539999516448,
+              "max_seconds": 0.250145900005009,
+              "variation": 0.06373753943842506,
+              "median_cpu_seconds": 0.234375,
+              "median_peak_working_set_bytes": 6731776.0,
+              "throughput": 4201413.229429753
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.23422910000226693,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.15625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.2345590999975684,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.23018629999569384,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.1875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.22798579999653157,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.23624630000267643,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.1875,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11898880,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.24010010000347393,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.25464279999869177,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.21875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.2331830999974045,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.2403852999996161,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.23272040000301786,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.21875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.23439409999991767,
+              "min_seconds": 0.22798579999653157,
+              "max_seconds": 0.25464279999869177,
+              "variation": 0.11372726532864763,
+              "median_cpu_seconds": 0.234375,
+              "median_peak_working_set_bytes": 11902976.0,
+              "throughput": 4266318.990112598
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                ],
+                "seconds": 0.23393960000248626,
+                "exit": 0,
+                "cpu_user_seconds": 0.21875,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6733824,
+                "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                ],
+                "seconds": 0.23043109999707667,
+                "exit": 0,
+                "cpu_user_seconds": 0.1875,
+                "cpu_kernel_seconds": 0.046875,
+                "peak_working_set_bytes": 11902976,
+                "stdout_hex": "3439393939393530303030300a3333333333323833333333333530303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 1.0154485543645644,
+            "myb_minus_startup_seconds": 0.22135804999561515,
+            "python_minus_startup_seconds": 0.20192080000197166,
+            "startup_adjusted": 1.096261752100099
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "n_2m",
+          "work": 2000000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.48051590000250144,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.453125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.46324730000196723,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.4375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.4584644000060507,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.40625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.4633118000056129,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.453125,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6754304,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.4647843000057037,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.4375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.46594270000059623,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.4375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6737920,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.4600907999993069,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.421875,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.4601886999953422,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.4375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.45910259999800473,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.4375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.4925726000001305,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.453125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.46327955000379006,
+              "min_seconds": 0.4584644000060507,
+              "max_seconds": 0.4925726000001305,
+              "variation": 0.07362336626730175,
+              "median_cpu_seconds": 0.453125,
+              "median_peak_working_set_bytes": 6733824.0,
+              "throughput": 4317047.88174578
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.4517132999972091,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.4375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11907072,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.4518164000037359,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 11898880,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.42625889999908395,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.40625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.4441173000013805,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.40625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.4337742999996408,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.4344606999948155,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.4344481000007363,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.40625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.42480459999933373,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.44013360000099055,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.421875,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.44365470000047935,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11907072,
+                  "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.43729714999790303,
+              "min_seconds": 0.42480459999933373,
+              "max_seconds": 0.4518164000037359,
+              "variation": 0.061769897207269026,
+              "median_cpu_seconds": 0.421875,
+              "median_peak_working_set_bytes": 11902976.0,
+              "throughput": 4573549.1301729055
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                ],
+                "seconds": 0.4603262000018731,
+                "exit": 0,
+                "cpu_user_seconds": 0.421875,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 6729728,
+                "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                ],
+                "seconds": 0.4622300999981235,
+                "exit": 0,
+                "cpu_user_seconds": 0.40625,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 11902976,
+                "stdout_hex": "313939393939393030303030300a323636363636343636363636373030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 1.0594158914733645,
+            "myb_minus_startup_seconds": 0.4466224500029057,
+            "python_minus_startup_seconds": 0.404823849999957,
+            "startup_adjusted": 1.103251327714395
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "n_3m",
+          "work": 3000000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6824138000010862,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.65625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.7305916000041179,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.703125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.68580070000462,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.65625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6787154999983613,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.65625,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6853727000052459,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.65625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6907254999969155,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.640625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6839687999963644,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.65625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6733824,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6816515999962576,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.671875,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6779040999972494,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.640625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6729728,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                  ],
+                  "seconds": 0.6817387000046438,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.65625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6737920,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.6831912999987253,
+              "min_seconds": 0.6779040999972494,
+              "max_seconds": 0.7305916000041179,
+              "variation": 0.07711968815610915,
+              "median_cpu_seconds": 0.671875,
+              "median_peak_working_set_bytes": 6733824.0,
+              "throughput": 4391156.620415976
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6278449000019464,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.59375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6316546000016388,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.59375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6516960999942967,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11939840,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6389525999984471,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.609375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11907072,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6339697000003071,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.609375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.7136067000028561,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.6875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6533637999964412,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11902976,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6300841000047512,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.578125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11939840,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.7556814999989001,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.734375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11898880,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                  ],
+                  "seconds": 0.6530736000058823,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11907072,
+                  "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.6453243499963719,
+              "min_seconds": 0.6278449000019464,
+              "max_seconds": 0.7556814999989001,
+              "variation": 0.19809666255065758,
+              "median_cpu_seconds": 0.640625,
+              "median_peak_working_set_bytes": 11902976.0,
+              "throughput": 4648825.044362368
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.myb"
+                ],
+                "seconds": 0.6856602000043495,
+                "exit": 0,
+                "cpu_user_seconds": 0.65625,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6725632,
+                "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\integer_dispatch\\integer_dispatch.py"
+                ],
+                "seconds": 0.6355718999984674,
+                "exit": 0,
+                "cpu_user_seconds": 0.625,
+                "cpu_kernel_seconds": 0.0,
+                "peak_working_set_bytes": 11898880,
+                "stdout_hex": "343439393939383530303030300a383939393939353530303030303530303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 1.0586789418415194,
+            "myb_minus_startup_seconds": 0.6665341999978409,
+            "python_minus_startup_seconds": 0.6128510499984259,
+            "startup_adjusted": 1.0875957543020494
+          },
+          "status": "passed",
+          "reasons": []
+        }
+      ]
+    }
+  ],
+  "arguments": {
+    "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+    "python": "D:\\msys64\\ucrt64\\bin\\python.exe",
+    "cases": [
+      "integer_dispatch"
+    ],
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "only_correctness": false,
+    "skip_stress": false
+  }
+}

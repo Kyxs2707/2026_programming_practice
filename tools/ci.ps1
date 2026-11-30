@@ -48,22 +48,19 @@ try {
     Set-Content -LiteralPath $script:logPath -Value "MYB CI $Configuration" -Encoding UTF8
     $msysRoot = (Resolve-Path -LiteralPath $Msys2Root).Path
     $ucrtBin = Join-Path $msysRoot 'ucrt64/bin'
-    $usrBin = Join-Path $msysRoot 'usr/bin'
-    $env:PATH = $ucrtBin + ';' + $usrBin + ';' + $originalPath
+    $env:PATH = $ucrtBin + ';' + $originalPath
     $gcc = Find-CiTool 'gcc' $ucrtBin
     $gxx = Find-CiTool 'g++' $ucrtBin
     $python = Find-CiTool 'python' $ucrtBin
     $cmake = Find-CiTool 'cmake' $ucrtBin
     $ninja = Find-CiTool 'ninja' $ucrtBin
-    $flex = Find-CiTool 'flex' $usrBin
-    $bison = Find-CiTool 'bison' $usrBin
     Push-Location -LiteralPath $projectRoot
     try {
         Invoke-CiCommand 'git' @('rev-parse', 'HEAD')
-        foreach ($tool in @($gcc, $gxx, $python, $cmake, $ninja, $flex, $bison)) {
+        foreach ($tool in @($gcc, $gxx, $python, $cmake, $ninja)) {
             Invoke-CiCommand $tool @('--version')
         }
-        # Only remove the fixed configuration's generated directory, after checking
+        # Only remove the fixed configuration's build directory, after checking
         # its resolved location and rejecting redirected build directories.
         $buildRoot = Join-Path $projectRoot 'build'
         foreach ($directory in @($buildRoot, $buildDirectory)) {
@@ -88,7 +85,6 @@ try {
         Invoke-CiCommand $cmake @('-S', $projectRoot, '-B', $buildDirectory, '-G', 'Ninja',
             "-DCMAKE_BUILD_TYPE=$Configuration", "-DCMAKE_C_COMPILER=$gcc",
             "-DCMAKE_CXX_COMPILER=$gxx", "-DCMAKE_MAKE_PROGRAM=$ninja",
-            "-DFLEX_EXECUTABLE=$flex", "-DBISON_EXECUTABLE=$bison",
             "-DPython3_EXECUTABLE=$python", "-DMYB_BUILD_INTERNAL_TESTS=$internalTests")
         Invoke-CiCommand $cmake @('--build', $buildDirectory, '--parallel')
 
@@ -120,6 +116,14 @@ print(f'Release isolation verified: {len(commands)} compile commands, no test ho
         $env:MYB_INTERPRETER = Join-Path $buildDirectory 'myb.exe'
         Invoke-CiCommand $python @('-c', $discoverAndRun, 'tests/cli')
         Invoke-CiCommand $python @('tools/run_blackbox.py', '--interpreter', $env:MYB_INTERPRETER)
+        if ($Configuration -eq 'Release') {
+            # 每次保存独立结果，重跑 CI 不覆盖先前的性能证据。
+            $performanceRun = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfff') + '-' +
+                [Guid]::NewGuid().ToString('N')
+            $performanceDirectory = Join-Path $logDirectory ('performance/' + $performanceRun)
+            Invoke-CiCommand $python @('tools/check_performance.py',
+                '--interpreter', $env:MYB_INTERPRETER, '--output', $performanceDirectory)
+        }
     } finally {
         Pop-Location
     }
