@@ -6,6 +6,9 @@
 #include <memory>
 #include <string_view>
 #include <vector>
+#ifndef MYB_PARSER_MAX_DEPTH
+#define MYB_PARSER_MAX_DEPTH 4096
+#endif
 namespace myb {
 /**
  * @brief 在词法单元流上执行一次完整文件的递归下降解析。
@@ -37,10 +40,11 @@ class RdParser {
     /**
      * @brief 解析递归入口深度上限。
      *
-     * 合法程序的 AST 高度最多 256 层，最深解析路径约需 507 层；
-     * 上限 1024 高于该值，又能在宿主调用栈耗尽前拒绝超深输入。
+     * 合法程序的 AST 高度最多 kMaxAstHeight 层，嵌套每层约消耗 2–4 层解析递归；
+     * 上限取 4096，使 AST 达到 1024 时不会先被解析器拒绝，同时仍在宿主栈耗尽前
+     * 给出资源故障。测量构建可用编译定义覆盖。
      */
-    static constexpr std::uint32_t kMaxDepth = 1024;
+    static constexpr std::uint32_t kMaxDepth = MYB_PARSER_MAX_DEPTH;
     /**
      * @brief 在可递归入口进出时维护当前深度。
      * @pre 仅能在 RdParser 的成员函数内构造。

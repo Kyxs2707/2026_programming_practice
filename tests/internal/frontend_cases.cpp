@@ -4,6 +4,7 @@
 #include "source/source.hpp"
 #include "test_hooks.hpp"
 #include "test_support.hpp"
+#include <cstdint>
 #include <type_traits>
 using namespace myb;
 static_assert(std::has_virtual_destructor_v<Node>);
@@ -14,16 +15,16 @@ MYB_TEST(ast_contract) {
     SourceSpan span{0, 0, 1};
     std::unique_ptr<Expr> e = f.make<IntExpr>(span, std::string("1"));
     REQUIRE(e->height() == 1);
-    for (int i = 1; i < 256; ++i)
+    for (std::uint32_t i = 1; i < kMaxAstHeight; ++i)
         e = f.make<GroupExpr>(span, std::move(e));
-    REQUIRE(e->height() == 256);
+    REQUIRE(e->height() == kMaxAstHeight);
     try {
         e = f.make<GroupExpr>(span, std::move(e));
         REQUIRE(false);
     } catch (const HostFailure &h) {
         REQUIRE(h.header().reason == ReasonCode::Capacity);
     }
-    REQUIRE(e->height() == 256);
+    REQUIRE(e->height() == kMaxAstHeight);
 }
 MYB_TEST(frontend_smoke) {
     EmergencyFailure first;
@@ -163,12 +164,12 @@ MYB_TEST(ast_dispatch_and_cleanup) {
     }
     REQUIRE(destroyed == 1);
     std::unique_ptr<Expr> expression = f.make<IntExpr>(s, std::string("1"));
-    for (int i = 1; i < 254; ++i)
+    for (std::uint32_t i = 1; i < kMaxAstHeight - 2; ++i)
         expression = f.make<GroupExpr>(s, std::move(expression));
     std::vector<std::unique_ptr<TopItem>> items;
     items.push_back(f.make<ExprStmt>(s, std::move(expression)));
     auto root = f.make<AstProgram>(s, std::move(items));
-    REQUIRE(root->height() == 256);
+    REQUIRE(root->height() == kMaxAstHeight);
     auto *one = static_cast<const ReadOnlyNodes<TopItem> *>(&root->items());
     static_assert(std::is_same_v<decltype((*one)[0]), const TopItem &>);
 }
