@@ -10,6 +10,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(MYB_BUILD_INTERNAL_TESTS "Build MYB internal protocol tests and fault seams" OFF)
+set(MYB_AST_HEIGHT_LIMIT 1024 CACHE STRING "AST root-to-leaf height limit")
+set(MYB_PARSER_MAX_DEPTH 2048 CACHE STRING "Parser recursion depth limit")
+set(MYB_STACK_RESERVE_BYTES 8388608 CACHE STRING "Executable stack reserve in bytes; 0 disables")
+option(MYB_STACK_PROBE "Build stack high-water measurement support (diagnostic only)" OFF)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FindMybTools)
 
@@ -46,6 +50,7 @@ add_library(myb_core STATIC
     src/diagnostic/failure.cpp
     src/diagnostic/diagnostic.cpp
     src/platform/windows_io.cpp
+    src/platform/stack_probe.cpp
     src/runtime/roots.cpp
     src/runtime/heap.cpp
     src/runtime/text_builder.cpp
@@ -78,11 +83,25 @@ add_library(myb_core STATIC
 )
 target_include_directories(myb_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(myb_core PRIVATE myb_fast_float myb_decimal_ryu)
+target_compile_definitions(myb_core PUBLIC
+    MYB_AST_HEIGHT_LIMIT=${MYB_AST_HEIGHT_LIMIT}
+    MYB_PARSER_MAX_DEPTH=${MYB_PARSER_MAX_DEPTH})
+if(MYB_STACK_PROBE)
+    target_compile_definitions(myb_core PUBLIC MYB_STACK_PROBE=1)
+endif()
 target_compile_options(myb_core PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
+
+# 用链接选项设置主线程栈 reserve；0 表示使用工具链默认值。
+function(myb_apply_stack_reserve target)
+    if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND MYB_STACK_RESERVE_BYTES GREATER 0)
+        target_link_options(${target} PRIVATE "-Wl,--stack,${MYB_STACK_RESERVE_BYTES}")
+    endif()
+endfunction()
 
 add_executable(myb src/main.cpp)
 target_link_libraries(myb PRIVATE myb_core)
 target_compile_options(myb PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
+myb_apply_stack_reserve(myb)
 if(WIN32)
     target_link_options(myb PRIVATE -municode)
 endif()
@@ -145,6 +164,7 @@ if(MYB_BUILD_INTERNAL_TESTS)
     target_include_directories(myb_internal_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal")
     target_link_libraries(myb_internal_tests PRIVATE myb_core myb_fast_float myb_decimal_ryu)
     target_compile_options(myb_internal_tests PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
+    myb_apply_stack_reserve(myb_internal_tests)
     if(TARGET myb_runtime_files)
         add_dependencies(myb_internal_tests myb_runtime_files)
     endif()

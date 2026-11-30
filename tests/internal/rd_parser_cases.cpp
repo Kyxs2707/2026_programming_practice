@@ -646,12 +646,20 @@ MYB_TEST(rd_parser_ast_height_limits) {
     EmergencyFailure first;
     SourceManager sources(first);
     AstFactory factory(first);
-    // 253 层分组加整数字面量：表达式 254、语句 255、程序 256，恰好在限制内。
-    std::string exactly = std::string(253, '(') + "1" + std::string(253, ')') + ";";
+    // 表达式链：print(1 + 1 + ...) 有 N 个加号时程序高度为 N + 4。
+    // 取 N = kMaxAstHeight - 4 恰好填满高度，再加一个加号由工厂按容量拒绝。
+    // 左结合链不增加解析递归深度，因此该用例只受 AST 高度限制。
+    const std::uint32_t exact_ops = kMaxAstHeight - 4;
+    std::string exactly = "print(1";
+    for (std::uint32_t i = 0; i < exact_ops; ++i)
+        exactly += " + 1";
+    exactly += ");";
     ParseResult maximal = parse_source(sources, factory, exactly);
-    REQUIRE(maximal.tree->height() == 256);
-    // 再增加一层分组使程序高度为 257，由工厂按容量拒绝。
-    std::string over = std::string(254, '(') + "1" + std::string(254, ')') + ";";
+    REQUIRE(maximal.tree->height() == kMaxAstHeight);
+    std::string over = "print(1";
+    for (std::uint32_t i = 0; i < exact_ops + 1; ++i)
+        over += " + 1";
+    over += ");";
     const SourceId over_source = sources.add("rd_parser_height", over);
     try {
         parse_registered(sources, factory, over_source);
@@ -660,11 +668,12 @@ MYB_TEST(rd_parser_ast_height_limits) {
         REQUIRE(failure.header().domain == FailureDomain::Resource);
         REQUIRE(failure.header().reason == ReasonCode::Capacity);
     }
-    // 255 层嵌套块使程序高度为 256；256 层时高度为 257。
-    std::string exact_blocks = std::string(255, '{') + std::string(255, '}');
+    // 嵌套块：kMaxAstHeight - 1 层恰好填满程序高度，再多一层由工厂拒绝。
+    std::string exact_blocks =
+        std::string(kMaxAstHeight - 1, '{') + std::string(kMaxAstHeight - 1, '}');
     ParseResult block_tree = parse_source(sources, factory, exact_blocks);
-    REQUIRE(block_tree.tree->height() == 256);
-    std::string too_many_blocks = std::string(256, '{') + std::string(256, '}');
+    REQUIRE(block_tree.tree->height() == kMaxAstHeight);
+    std::string too_many_blocks = std::string(kMaxAstHeight, '{') + std::string(kMaxAstHeight, '}');
     const SourceId block_source = sources.add("rd_parser_height", too_many_blocks);
     try {
         parse_registered(sources, factory, block_source);
@@ -673,12 +682,17 @@ MYB_TEST(rd_parser_ast_height_limits) {
         REQUIRE(failure.header().domain == FailureDomain::Resource);
         REQUIRE(failure.header().reason == ReasonCode::Capacity);
     }
-    // 混合形式恰好用满高度：128 层块加 125 层分组，程序高度仍为 256；
-    // 解析调用深度约 507 层，低于解析深度上限。
-    std::string mixed = std::string(128, '{') + std::string(125, '(') + "1" +
-                        std::string(125, ')') + ";" + std::string(128, '}');
+    // 混合形式恰好用满高度：512 层块内放表达式链，总高度仍为 kMaxAstHeight；
+    // 解析递归深度低于解析器上限。
+    const std::uint32_t blocks = 512;
+    const std::uint32_t mixed_ops = kMaxAstHeight - blocks - 4;
+    std::string mixed = std::string(blocks, '{') + "print(1";
+    for (std::uint32_t i = 0; i < mixed_ops; ++i)
+        mixed += " + 1";
+    mixed += ");";
+    mixed += std::string(blocks, '}');
     ParseResult mixed_tree = parse_source(sources, factory, mixed);
-    REQUIRE(mixed_tree.tree->height() == 256);
+    REQUIRE(mixed_tree.tree->height() == kMaxAstHeight);
 }
 
 MYB_TEST(rd_parser_depth_limits) {

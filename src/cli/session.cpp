@@ -2,6 +2,7 @@
 #include "bytecode/compiler.hpp"
 #include "diagnostic/diagnostic.hpp"
 #include "frontend/driver.hpp"
+#include "platform/stack_probe.hpp"
 #include "runtime/decimal_codec.hpp"
 #include "semantic/checker.hpp"
 #include "vm/vm.hpp"
@@ -28,6 +29,8 @@ const CompiledProgram &Session::compile_entry(std::string_view path) {
     return program_;
 }
 int Session::run(const Options &options) noexcept {
+    // 测量构建中记录本会话的栈高水位；正常构建为空操作。
+    [[maybe_unused]] StackProbe stack_probe;
     try {
         if (options.mode == RunMode::Help || options.mode == RunMode::Version) {
             try {
