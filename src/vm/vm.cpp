@@ -362,7 +362,8 @@ void VM::execute(const CompiledProgram &program) {
 #endif
                 const auto slot = plan.slots[ins.b];
                 store_.value(top_index - 1) = ValueOps::check_field_value(
-                    schema.fields[slot].type, store_.value(top_index - 1), site);
+                    schema.fields[slot].type, schema.fields[slot].name,
+                    store_.value(top_index - 1), site);
                 break;
             }
             case Op::BUILD_STRUCT: {
@@ -431,7 +432,8 @@ void VM::execute(const CompiledProgram &program) {
                          "field assignment requires structure");
                 const auto slot = field_slot(*object->ptr->schema, ins.a, site);
                 const auto value = ValueOps::check_field_value(
-                    object->ptr->schema->fields[slot].type, store_.value(top_index - 2), site);
+                    object->ptr->schema->fields[slot].type,
+                    object->ptr->schema->fields[slot].name, store_.value(top_index - 2), site);
                 object->ptr->fields[slot] = value;
                 store_.clear(top_index - 2, top_index);
                 current.sp -= 2;

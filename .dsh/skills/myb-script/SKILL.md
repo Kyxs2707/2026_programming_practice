@@ -205,14 +205,14 @@ point.x = 7;
 |---|---|---|
 | `// 注释` | 被当成整除的运算符 | `# 注释` |
 | `if (count)` | `[Type]: expected Bool` | `if (count != 0)` |
-| `"值：" + number` | `[Type]: numeric operands required` | `"值：" + str(number)` |
+| `"值：" + number` | `[Type]: operator '+' requires numeric operands, got String and Int64` | `"值：" + str(number)` |
 | `a += 1`、`a++` | 词法阶段报错 | `a = a + 1` |
 | `for (let i = 0; i < n; i = i + 1)` | 语法错误，MYB 无 C 风格 for | `let i = 0; while (i < n) { ... i = i + 1; }` |
 | `arr1 + arr2` | 类型错误 | 逐个 `append` 到新数组 |
 | `if (a < b < c)` | 语法错误，比较不能连写 | `if (a < b && b < c)` |
 | `value = append(arr, 1)` | `append` 返回 `null`，赋值后 `value` 为 `null` | 直接调用 `append(arr, 1);`，需要元素时再索引 |
 | `for (let x in arr) { remove_at(arr, i); }` | `[IterationMutation]` | 遍历并写入新数组，或遍历 `arr[:]` 的浅拷贝并按索引改原数组 |
-| 字段写 `1.5` 到 `Int64` 字段 | `[Type]: value does not satisfy field type` | 写整数或 `int(1.5)` |
+| 字段写 `1.5` 到 `Int64` 字段 | `[Type]: field 'x' expects Int64, got Float64` | 写整数或 `int(1.5)` |
 | 构造结构少写或写错字段 | `[Type]: construction fields must match structure declaration exactly`；错误在字段值求值前出现 | 写全所有字段，可空字段写 `null` |
 | 把函数名当变量值 `let f = inc;` | `[Name]: function name 'inc' is not a value; call it instead`（执行到才报） | MYB 没有函数值，直接调用函数或用分支 |
 | `let x = x + 1;` | `[Uninitialized]` | 先 `let x = 0;` 再使用；或换个变量名 |

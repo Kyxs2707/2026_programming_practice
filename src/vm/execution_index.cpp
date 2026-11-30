@@ -229,7 +229,8 @@ std::size_t ExecutionIndex::field_slot(const StructSchema &schema, NameId id,
     const auto &fields = fields_[schema.id];
     if (const auto found = fields.find(program_->names[id]); found != fields.end())
         return found->second;
-    fail(site, FailureDomain::Runtime, ReasonCode::Name, "unknown structure field");
+    fail(site, FailureDomain::Runtime, ReasonCode::Name,
+         "unknown structure field '" + program_->names[id] + "'");
 }
 const PreparedConstruction &ExecutionIndex::construction(std::uint32_t unit, std::uint32_t plan,
                                                          ErrorSite site) const {

@@ -2026,6 +2026,78 @@
       ]
     },
     {
+      "id": "errors-binary-mismatch",
+      "script": "errors/cases/binary-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: operator '\\+' requires numeric operands, got String and Int64\\n"
+    },
+    {
+      "id": "errors-floor-mismatch",
+      "script": "errors/cases/floor-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: operator '//' requires Int64 operands, got Int64 and Float64\\n"
+    },
+    {
+      "id": "errors-compare-mismatch",
+      "script": "errors/cases/compare-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: ordering requires numeric operands or two Strings, got Array and Int64\\n"
+    },
+    {
+      "id": "errors-unary-mismatch",
+      "script": "errors/cases/unary-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: operator '-' requires a numeric operand, got String\\n"
+    },
+    {
+      "id": "errors-convert-unsupported",
+      "script": "errors/cases/convert-unsupported.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: int\\(\\) expects Int64, Float64 or String, got Bool\\n"
+    },
+    {
+      "id": "errors-convert-text",
+      "script": "errors/cases/convert-text.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: int\\(\\) cannot parse String as Int64\\n"
+    },
+    {
+      "id": "errors-try-int-type",
+      "script": "errors/cases/try-int-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: try_int\\(\\) expects String, got Int64\\n"
+    },
+    {
+      "id": "errors-field-write-type",
+      "script": "errors/cases/field-write-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: field 'x' expects Int64, got Float64\\n"
+    },
+    {
+      "id": "errors-field-read-unknown",
+      "script": "errors/cases/field-read-unknown.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: unknown structure field 'z'\\n"
+    },
+    {
       "id": "errors-frontend-invalid-utf8",
       "script": "errors/cases/frontend-invalid-utf8.myb",
       "mode": "run",

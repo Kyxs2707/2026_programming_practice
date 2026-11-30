@@ -1,0 +1,3 @@
+struct Point { x: Int64; }
+let point = Point { x: 1 };
+print(point.z);
