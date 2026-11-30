@@ -29,9 +29,14 @@ enum class ConstructionStatus : std::uint8_t {
     FieldSetMismatch,
     Ready
 };
+/** @brief 区分字段集合不匹配的具体原因；仅在 FieldSetMismatch 时有效。 */
+enum class FieldSetMismatch : std::uint8_t { None, Missing, Unknown, Duplicate };
 /** @brief 按构造源码字段顺序保存声明槽编号，不持有字段动态值或受管对象。 */
 struct PreparedConstruction {
     ConstructionStatus status{ConstructionStatus::UnknownType};
+    FieldSetMismatch mismatch{FieldSetMismatch::None};
+    /** @brief Missing 时为缺失字段的声明槽编号；Unknown/Duplicate 时为构造字段 NameId。 */
+    std::uint32_t mismatch_field{};
     std::optional<SchemaId> schema;
     std::vector<std::uint32_t> slots;
 };

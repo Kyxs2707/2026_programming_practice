@@ -1,0 +1,2 @@
+struct Point { x: Int64; y: String; }
+print(Point { x: 1, y: "a", z: 2 });

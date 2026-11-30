@@ -344,11 +344,37 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             }
             case Op::CHECK_STRUCT: {
-                (void)construction_schema(unit, ins.a, site);
+                const auto &schema = construction_schema(unit, ins.a, site);
                 const auto &plan = execution_index_.construction(current.unit_id, ins.a, site);
-                if (plan.status != ConstructionStatus::Ready)
+                if (plan.status != ConstructionStatus::Ready) {
+                    if (plan.status == ConstructionStatus::FieldSetMismatch) {
+                        std::string message;
+                        switch (plan.mismatch) {
+                        case FieldSetMismatch::Missing:
+                            if (plan.mismatch_field >= schema.fields.size())
+                                invalid();
+                            message = "missing construction field '" +
+                                      schema.fields[plan.mismatch_field].name + "'";
+                            break;
+                        case FieldSetMismatch::Unknown:
+                        case FieldSetMismatch::Duplicate:
+                            if (!program_ || plan.mismatch_field >= program_->names.size())
+                                invalid();
+                            message = plan.mismatch == FieldSetMismatch::Unknown
+                                          ? "unknown construction field '"
+                                          : "duplicate construction field '";
+                            message += program_->names[plan.mismatch_field];
+                            message += "'";
+                            break;
+                        case FieldSetMismatch::None:
+                            break;
+                        }
+                        if (!message.empty())
+                            fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
+                    }
                     fail(site, FailureDomain::Runtime, ReasonCode::Type,
                          "construction fields must match structure declaration exactly");
+                }
                 break;
             }
             case Op::CHECK_FIELD: {

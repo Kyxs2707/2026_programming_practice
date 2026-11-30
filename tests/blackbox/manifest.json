@@ -984,7 +984,7 @@
       "mode": "run",
       "expect_exit": 1,
       "expect_stdout_file": "objects/expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: 'Int64' is not a constructible structure\\n"
     },
     {
       "id": "objects-shallow-slice",
@@ -2096,6 +2096,38 @@
       "expect_exit": 1,
       "expect_stdout_file": "errors/expected/empty.bin",
       "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: unknown structure field 'z'\\n"
+    },
+    {
+      "id": "errors-construct-missing-field",
+      "script": "errors/cases/construct-missing-field.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: missing construction field 'y'\\n"
+    },
+    {
+      "id": "errors-construct-unknown-field",
+      "script": "errors/cases/construct-unknown-field.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: unknown construction field 'z'\\n"
+    },
+    {
+      "id": "errors-construct-duplicate-field",
+      "script": "errors/cases/construct-duplicate-field.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: duplicate construction field 'x'\\n"
+    },
+    {
+      "id": "errors-construct-unknown-type",
+      "script": "errors/cases/construct-unknown-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: unknown structure name 'MissingType'\\n"
     },
     {
       "id": "errors-frontend-invalid-utf8",
