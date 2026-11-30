@@ -1,0 +1,12 @@
+let n = int(read_line());
+
+let i = 0;
+let total = 0;
+let squares = 0;
+while (i < n) {
+    total = total + i;
+    squares = squares + i * i;
+    i = i + 1;
+}
+print(total);
+print(squares);
