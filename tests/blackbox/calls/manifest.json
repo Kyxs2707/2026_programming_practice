@@ -232,7 +232,47 @@
       "mode": "run",
       "expect_exit": 1,
       "expect_stdout_file": "expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: function name 'target' is not a value; call it instead\\n"
+    },
+    {
+      "id": "calls-function-is-not-value-check",
+      "script": "cases/function-is-not-value.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "calls-builtin-is-not-value",
+      "script": "cases/builtin-is-not-value.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: builtin name 'len' is not a value; call it instead\\n"
+    },
+    {
+      "id": "calls-struct-is-not-value",
+      "script": "cases/struct-is-not-value.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: structure name 'Point' is not a value; construct it instead\\n"
+    },
+    {
+      "id": "calls-type-is-not-value",
+      "script": "cases/type-is-not-value.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: type name 'Int64' is not a value\\n"
+    },
+    {
+      "id": "calls-protected-assignment-message",
+      "script": "cases/protected-assignment-message.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: cannot assign to protected name 'len'\\n"
     },
     {
       "id": "calls-return-error-propagates",

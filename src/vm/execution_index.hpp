@@ -14,6 +14,14 @@ struct ResolvedCallTarget {
     std::uint32_t function_index{};
     const BuiltinDescriptor *builtin{};
 };
+/** @brief 按名称在运行时的种类区分诊断消息；不参与调用或构造决策。 */
+enum class ResolvedNameKind : std::uint8_t {
+    Other,
+    UserFunction,
+    Builtin,
+    Structure,
+    BaseType
+};
 /** @brief 保存构造的静态匹配结果，错误状态只在对应操作码执行时报告。 */
 enum class ConstructionStatus : std::uint8_t {
     UnknownType,
@@ -54,6 +62,11 @@ class ExecutionIndex final {
      * @return 借用本索引中的记录，成功重新准备或 clear 后失效。
      */
     const ResolvedCallTarget &call(NameId name, ErrorSite site) const;
+    /**
+     * @brief 按已准备记录返回名称种类；不分配、不执行 MYB，越界报告 Internal。
+     * @return 普通名称、用户函数、内置、结构或基础类型。
+     */
+    ResolvedNameKind kind(NameId name, ErrorSite site) const;
     /**
      * @brief 返回借用的 Schema；未知/不可构造名称分别报告运行时 Name/Type。
      * @return 由程序拥有的定义，程序及定义保持有效期间可借用。

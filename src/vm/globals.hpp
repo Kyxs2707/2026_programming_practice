@@ -17,6 +17,8 @@ class Globals final {
     explicit Globals(RootRegistry &roots) noexcept : roots_(roots, this, trace) {}
     /** @brief 建立未初始化绑定；同名声明重复执行属于内部状态错误。 */
     void declare(NameId name, ErrorSite site);
+    /** @brief 查询全局绑定是否已声明；不分配、不触发 GC。 */
+    bool contains(NameId name) const noexcept;
     /** @brief 读取已初始化值，分别报告缺失名称和未初始化错误。 */
     Value load(NameId name, ErrorSite site) const;
     /** @brief 写入已有绑定并将其初始化，缺失名称报告 Name。 */

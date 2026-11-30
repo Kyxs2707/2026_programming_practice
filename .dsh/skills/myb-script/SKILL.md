@@ -214,7 +214,7 @@ point.x = 7;
 | `for (let x in arr) { remove_at(arr, i); }` | `[IterationMutation]` | 遍历并写入新数组，或遍历 `arr[:]` 的浅拷贝并按索引改原数组 |
 | 字段写 `1.5` 到 `Int64` 字段 | `[Type]: value does not satisfy field type` | 写整数或 `int(1.5)` |
 | 构造结构少写或写错字段 | `[Type]: construction fields must match structure declaration exactly`；错误在字段值求值前出现 | 写全所有字段，可空字段写 `null` |
-| 把函数名当变量值 `let f = inc;` | `[Name]: undeclared variable`（执行到才报） | MYB 没有函数值，直接调用函数或用分支 |
+| 把函数名当变量值 `let f = inc;` | `[Name]: function name 'inc' is not a value; call it instead`（执行到才报） | MYB 没有函数值，直接调用函数或用分支 |
 | `let x = x + 1;` | `[Uninitialized]` | 先 `let x = 0;` 再使用；或换个变量名 |
 | 函数里直接改调用者同名局部变量 | 修改的是共享对象内容或当前绑定，不是调用者绑定 | 用返回值传回结果 |
 | 递归过深或循环过大 | 运行时间或内存持续增长，资源耗尽时退出码 3，或被外部超时终止 | 改写为迭代，降低单次增长，分段处理；脚本必须自己保证终止 |

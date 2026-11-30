@@ -194,6 +194,18 @@ const ResolvedCallTarget &ExecutionIndex::call(NameId id, ErrorSite site) const 
 #endif
     return name(id, site).call;
 }
+ResolvedNameKind ExecutionIndex::kind(NameId id, ErrorSite site) const {
+    const auto &resolved = name(id, site);
+    if (resolved.call.kind == CallTargetKind::User)
+        return ResolvedNameKind::UserFunction;
+    if (resolved.call.kind == CallTargetKind::Builtin)
+        return ResolvedNameKind::Builtin;
+    if (resolved.schema)
+        return ResolvedNameKind::Structure;
+    if (resolved.nonconstructible)
+        return ResolvedNameKind::BaseType;
+    return ResolvedNameKind::Other;
+}
 const StructSchema &ExecutionIndex::schema(NameId id, ErrorSite site) const {
     const auto &resolved = name(id, site);
 #ifdef MYB_TEST_HOOKS
