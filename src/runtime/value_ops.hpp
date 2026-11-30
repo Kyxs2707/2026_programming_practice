@@ -3,10 +3,16 @@
 #include "runtime/operators.hpp"
 #include "runtime/schema.hpp"
 #include "runtime/value.hpp"
+#include <string_view>
 namespace myb {
 class Heap;
 class RootRegistry;
 class RootedValue;
+/**
+ * @brief 返回诊断用的值类别文本；结构返回其定义名称，文本借用 Schema 存储。
+ * @pre 值的对象引用仍有效；调用期间不触发 GC。
+ */
+std::string_view value_kind_name(Value);
 /**
  * @brief 集中实现动态算术、严格 Bool 取反和数值、文本及对象身份比较。
  * 实例借用同一会话的 Heap 与根表；二者寿命须覆盖本对象。
@@ -58,11 +64,13 @@ class ValueOps {
     static Value compare(CompareOp, Value, Value, ErrorSite);
     /**
      * @brief 检查结构字段的类别、可空约束和具名结构身份，按需提升 Int64 至 Float64。
+     * @param[in] field_name 字段声明名，仅用于失败消息，调用期间借用。
      * @return 已通过约束的值；除数值提升外保留原表示和共享关系。
      * @pre 引用对象与其 Schema 仍有效；接口不分配受管对象或触发 GC。
      * @throws MybRuntimeFailure 字段值不符合约束。
      */
-    static Value check_field_value(const FieldConstraint &, Value, ErrorSite);
+    static Value check_field_value(const FieldConstraint &, std::string_view field_name, Value,
+                                   ErrorSite);
 
   private:
     Heap &heap_;

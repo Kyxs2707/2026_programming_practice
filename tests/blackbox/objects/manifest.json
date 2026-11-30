@@ -55,7 +55,7 @@
       "mode": "run",
       "expect_exit": 1,
       "expect_stdout_file": "expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: 'Int64' is not a constructible structure\\n"
     },
     {
       "id": "objects-shallow-slice",

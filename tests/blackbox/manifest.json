@@ -880,7 +880,47 @@
       "mode": "run",
       "expect_exit": 1,
       "expect_stdout_file": "calls/expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: function name 'target' is not a value; call it instead\\n"
+    },
+    {
+      "id": "calls-function-is-not-value-check",
+      "script": "calls/cases/function-is-not-value.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "calls/expected/empty.bin",
+      "expect_stderr_file": "calls/expected/empty.bin"
+    },
+    {
+      "id": "calls-builtin-is-not-value",
+      "script": "calls/cases/builtin-is-not-value.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "calls/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: builtin name 'len' is not a value; call it instead\\n"
+    },
+    {
+      "id": "calls-struct-is-not-value",
+      "script": "calls/cases/struct-is-not-value.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "calls/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: structure name 'Point' is not a value; construct it instead\\n"
+    },
+    {
+      "id": "calls-type-is-not-value",
+      "script": "calls/cases/type-is-not-value.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "calls/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: type name 'Int64' is not a value\\n"
+    },
+    {
+      "id": "calls-protected-assignment-message",
+      "script": "calls/cases/protected-assignment-message.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "calls/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: cannot assign to protected name 'len'\\n"
     },
     {
       "id": "calls-return-error-propagates",
@@ -944,7 +984,7 @@
       "mode": "run",
       "expect_exit": 1,
       "expect_stdout_file": "objects/expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: 'Int64' is not a constructible structure\\n"
     },
     {
       "id": "objects-shallow-slice",
@@ -1984,6 +2024,110 @@
           "absent": true
         }
       ]
+    },
+    {
+      "id": "errors-binary-mismatch",
+      "script": "errors/cases/binary-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: operator '\\+' requires numeric operands, got String and Int64\\n"
+    },
+    {
+      "id": "errors-floor-mismatch",
+      "script": "errors/cases/floor-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: operator '//' requires Int64 operands, got Int64 and Float64\\n"
+    },
+    {
+      "id": "errors-compare-mismatch",
+      "script": "errors/cases/compare-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: ordering requires numeric operands or two Strings, got Array and Int64\\n"
+    },
+    {
+      "id": "errors-unary-mismatch",
+      "script": "errors/cases/unary-mismatch.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: operator '-' requires a numeric operand, got String\\n"
+    },
+    {
+      "id": "errors-convert-unsupported",
+      "script": "errors/cases/convert-unsupported.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: int\\(\\) expects Int64, Float64 or String, got Bool\\n"
+    },
+    {
+      "id": "errors-convert-text",
+      "script": "errors/cases/convert-text.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: int\\(\\) cannot parse String as Int64\\n"
+    },
+    {
+      "id": "errors-try-int-type",
+      "script": "errors/cases/try-int-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: try_int\\(\\) expects String, got Int64\\n"
+    },
+    {
+      "id": "errors-field-write-type",
+      "script": "errors/cases/field-write-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: field 'x' expects Int64, got Float64\\n"
+    },
+    {
+      "id": "errors-field-read-unknown",
+      "script": "errors/cases/field-read-unknown.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: unknown structure field 'z'\\n"
+    },
+    {
+      "id": "errors-construct-missing-field",
+      "script": "errors/cases/construct-missing-field.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: missing construction field 'y'\\n"
+    },
+    {
+      "id": "errors-construct-unknown-field",
+      "script": "errors/cases/construct-unknown-field.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: unknown construction field 'z'\\n"
+    },
+    {
+      "id": "errors-construct-duplicate-field",
+      "script": "errors/cases/construct-duplicate-field.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: duplicate construction field 'x'\\n"
+    },
+    {
+      "id": "errors-construct-unknown-type",
+      "script": "errors/cases/construct-unknown-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "errors/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: unknown structure name 'MissingType'\\n"
     },
     {
       "id": "errors-frontend-invalid-utf8",

@@ -47,6 +47,37 @@ const StructSchema &VM::construction_schema(const CodeUnit &unit, std::uint32_t 
 std::size_t VM::field_slot(const StructSchema &schema, NameId name, ErrorSite site) const {
     return execution_index_.field_slot(schema, name, site);
 }
+[[noreturn]] void VM::name_read_error(NameId name, ErrorSite site) const {
+    if (!program_ || name >= program_->names.size())
+        fail(site, FailureDomain::Internal, ReasonCode::Invariant, "invalid name reference");
+    const auto &text = program_->names[name];
+    switch (execution_index_.kind(name, site)) {
+    case ResolvedNameKind::UserFunction:
+        fail(site, FailureDomain::Runtime, ReasonCode::Name,
+             "function name '" + text + "' is not a value; call it instead");
+    case ResolvedNameKind::Builtin:
+        fail(site, FailureDomain::Runtime, ReasonCode::Name,
+             "builtin name '" + text + "' is not a value; call it instead");
+    case ResolvedNameKind::Structure:
+        fail(site, FailureDomain::Runtime, ReasonCode::Name,
+             "structure name '" + text + "' is not a value; construct it instead");
+    case ResolvedNameKind::BaseType:
+        fail(site, FailureDomain::Runtime, ReasonCode::Name,
+             "type name '" + text + "' is not a value");
+    case ResolvedNameKind::Other:
+        fail(site, FailureDomain::Runtime, ReasonCode::Name, "undeclared variable");
+    }
+    fail(site, FailureDomain::Internal, ReasonCode::Invariant, "invalid resolved name kind");
+}
+[[noreturn]] void VM::name_write_error(NameId name, ErrorSite site) const {
+    if (!program_ || name >= program_->names.size())
+        fail(site, FailureDomain::Internal, ReasonCode::Invariant, "invalid name reference");
+    const auto &text = program_->names[name];
+    if (execution_index_.kind(name, site) == ResolvedNameKind::Other)
+        fail(site, FailureDomain::Runtime, ReasonCode::Name, "undeclared variable");
+    fail(site, FailureDomain::Runtime, ReasonCode::Name,
+         "cannot assign to protected name '" + text + "'");
+}
 void VM::precheck(const CallSite &call, ErrorSite site) const {
     const auto &target = execution_index_.call(call.target, site);
     if (target.kind == CallTargetKind::Missing)
@@ -248,6 +279,8 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             }
             case Op::LOAD_GLOBAL:
+                if (!globals_.contains(ins.a))
+                    name_read_error(ins.a, site);
                 push(globals_.load(ins.a, site));
                 break;
             case Op::STORE_LOCAL: {
@@ -262,6 +295,8 @@ void VM::execute(const CompiledProgram &program) {
             }
             case Op::STORE_GLOBAL:
                 need(1);
+                if (!globals_.contains(ins.a))
+                    name_write_error(ins.a, site);
                 globals_.store(ins.a, store_.value(top_index - 1), site);
                 drop();
                 break;
@@ -309,11 +344,37 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             }
             case Op::CHECK_STRUCT: {
-                (void)construction_schema(unit, ins.a, site);
+                const auto &schema = construction_schema(unit, ins.a, site);
                 const auto &plan = execution_index_.construction(current.unit_id, ins.a, site);
-                if (plan.status != ConstructionStatus::Ready)
+                if (plan.status != ConstructionStatus::Ready) {
+                    if (plan.status == ConstructionStatus::FieldSetMismatch) {
+                        std::string message;
+                        switch (plan.mismatch) {
+                        case FieldSetMismatch::Missing:
+                            if (plan.mismatch_field >= schema.fields.size())
+                                invalid();
+                            message = "missing construction field '" +
+                                      schema.fields[plan.mismatch_field].name + "'";
+                            break;
+                        case FieldSetMismatch::Unknown:
+                        case FieldSetMismatch::Duplicate:
+                            if (!program_ || plan.mismatch_field >= program_->names.size())
+                                invalid();
+                            message = plan.mismatch == FieldSetMismatch::Unknown
+                                          ? "unknown construction field '"
+                                          : "duplicate construction field '";
+                            message += program_->names[plan.mismatch_field];
+                            message += "'";
+                            break;
+                        case FieldSetMismatch::None:
+                            break;
+                        }
+                        if (!message.empty())
+                            fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
+                    }
                     fail(site, FailureDomain::Runtime, ReasonCode::Type,
                          "construction fields must match structure declaration exactly");
+                }
                 break;
             }
             case Op::CHECK_FIELD: {
@@ -327,7 +388,8 @@ void VM::execute(const CompiledProgram &program) {
 #endif
                 const auto slot = plan.slots[ins.b];
                 store_.value(top_index - 1) = ValueOps::check_field_value(
-                    schema.fields[slot].type, store_.value(top_index - 1), site);
+                    schema.fields[slot].type, schema.fields[slot].name,
+                    store_.value(top_index - 1), site);
                 break;
             }
             case Op::BUILD_STRUCT: {
@@ -396,7 +458,8 @@ void VM::execute(const CompiledProgram &program) {
                          "field assignment requires structure");
                 const auto slot = field_slot(*object->ptr->schema, ins.a, site);
                 const auto value = ValueOps::check_field_value(
-                    object->ptr->schema->fields[slot].type, store_.value(top_index - 2), site);
+                    object->ptr->schema->fields[slot].type,
+                    object->ptr->schema->fields[slot].name, store_.value(top_index - 2), site);
                 object->ptr->fields[slot] = value;
                 store_.clear(top_index - 2, top_index);
                 current.sp -= 2;

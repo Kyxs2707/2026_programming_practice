@@ -3,6 +3,7 @@
 #include "runtime/decimal_codec.hpp"
 #include "runtime/graph_copy.hpp"
 #include "runtime/text_builder.hpp"
+#include "runtime/value_ops.hpp"
 #include <stdexcept>
 #include <cmath>
 
@@ -10,8 +11,8 @@ namespace myb {
 namespace {
 /** @brief 将受控解析错误映射为转换错误，try 入口仅把这两类结果转为 null。 */
 template <class T>
-void parsed_result(NativeContext &context, const NumericParseResult<T> &parsed,
-                   bool optional, RootedValue &out) {
+void parsed_result(NativeContext &context, const NumericParseResult<T> &parsed, bool optional,
+                   RootedValue &out, std::string_view builtin, std::string_view target) {
     if (parsed.value) {
         out.set(Value{*parsed.value});
         return;
@@ -20,16 +21,26 @@ void parsed_result(NativeContext &context, const NumericParseResult<T> &parsed,
         out.set(Value{NullValue{}});
         return;
     }
+    std::string message(builtin);
+    if (parsed.error == NumericParseError::Range) {
+        message += " String is outside ";
+        message += target;
+        message += " range";
+    } else {
+        message += " cannot parse String as ";
+        message += target;
+    }
     fail({context.failure, context.span}, FailureDomain::Runtime,
-         parsed.error == NumericParseError::Range ? ReasonCode::Range : ReasonCode::Type,
-         "invalid numeric conversion");
+         parsed.error == NumericParseError::Range ? ReasonCode::Range : ReasonCode::Type, message);
 }
-/** @brief 借用字符串实参的不可变字节；调用期间由 VM 参数根保活。 */
-std::string_view numeric_text(Value value, NativeContext &context) {
-    if (const auto text = std::get_if<StringRef>(&value.data))
-        return text->ptr->utf8;
-    fail({context.failure, context.span}, FailureDomain::Runtime, ReasonCode::Type,
-         "expected String");
+[[noreturn]] void conversion_type_error(NativeContext &context, Value value,
+                                        std::string_view builtin, std::string_view expected) {
+    std::string message(builtin);
+    message += " expects ";
+    message += expected;
+    message += ", got ";
+    message += value_kind_name(value);
+    fail({context.failure, context.span}, FailureDomain::Runtime, ReasonCode::Type, message);
 }
 } // namespace
 
@@ -47,7 +58,12 @@ void builtin_int(NativeContext &context, std::span<const Value> args, RootedValu
         out.set(Value{static_cast<std::int64_t>(truncated)});
         return;
     }
-    parsed_result(context, DecimalCodec::parse_int(numeric_text(args[0], context)), false, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context, DecimalCodec::parse_int(text->ptr->utf8), false, out, "int()",
+                      "Int64");
+        return;
+    }
+    conversion_type_error(context, args[0], "int()", "Int64, Float64 or String");
 }
 
 void builtin_float(NativeContext &context, std::span<const Value> args, RootedValue &out) {
@@ -59,19 +75,32 @@ void builtin_float(NativeContext &context, std::span<const Value> args, RootedVa
         out.set(Value{static_cast<double>(*number)});
         return;
     }
-    parsed_result(context,
-                  DecimalCodec::parse_float(numeric_text(args[0], context), ParseMode::Conversion),
-                  false, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context,
+                      DecimalCodec::parse_float(text->ptr->utf8, ParseMode::Conversion), false, out,
+                      "float()", "Float64");
+        return;
+    }
+    conversion_type_error(context, args[0], "float()", "Float64, Int64 or String");
 }
 
 void builtin_try_int(NativeContext &context, std::span<const Value> args, RootedValue &out) {
-    parsed_result(context, DecimalCodec::parse_int(numeric_text(args[0], context)), true, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context, DecimalCodec::parse_int(text->ptr->utf8), true, out, "try_int()",
+                      "Int64");
+        return;
+    }
+    conversion_type_error(context, args[0], "try_int()", "String");
 }
 
 void builtin_try_float(NativeContext &context, std::span<const Value> args, RootedValue &out) {
-    parsed_result(context,
-                  DecimalCodec::parse_float(numeric_text(args[0], context), ParseMode::Conversion),
-                  true, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context,
+                      DecimalCodec::parse_float(text->ptr->utf8, ParseMode::Conversion), true, out,
+                      "try_float()", "Float64");
+        return;
+    }
+    conversion_type_error(context, args[0], "try_float()", "String");
 }
 
 void builtin_assert(NativeContext &context, std::span<const Value> args, RootedValue &out) {

@@ -24,6 +24,7 @@ struct IndexFixture {
             StructSchema{0, "Point", {{"x", {TypeKind::Int64}}, {"y", {TypeKind::Float64}}}}));
         program.units[0].constructions = {{2, {6, 5}}};
         program.units[1].constructions = {{2, {5, 6}}};
+        program.units[2].constructions = {{2, {5}}, {2, {5, 5}}, {2, {3}}};
     }
     void prepare() { index.prepare(program, registry, first); }
 };
@@ -135,8 +136,8 @@ MYB_TEST(execution_index_manual_program) {
     fixture.program.schemas.clear();
     fixture.program.schemas.push_back(std::make_unique<StructSchema>(StructSchema{0, "T", {}}));
     fixture.program.schemas.push_back(std::make_unique<StructSchema>(StructSchema{1, "T", {}}));
-    fixture.program.units[0].constructions.clear();
-    fixture.program.units[1].constructions.clear();
+    for (auto &unit : fixture.program.units)
+        unit.constructions.clear();
     fixture.prepare();
     const ErrorSite site{fixture.first, {}};
     REQUIRE(fixture.program.name_ids.empty());
@@ -242,6 +243,19 @@ MYB_TEST(execution_index_construction) {
     REQUIRE(fixture.index.construction(0, 0, site).schema == SchemaId{0});
     REQUIRE(fixture.index.construction(0, 0, site).slots == std::vector<std::uint32_t>({1, 0}));
     REQUIRE(fixture.index.construction(1, 0, site).slots == std::vector<std::uint32_t>({0, 1}));
+    const auto &missing = fixture.index.construction(2, 0, site);
+    REQUIRE(missing.status == ConstructionStatus::FieldSetMismatch);
+    REQUIRE(missing.mismatch == FieldSetMismatch::Missing);
+    REQUIRE(missing.mismatch_field == 1);
+    REQUIRE(missing.slots.empty());
+    const auto &duplicate = fixture.index.construction(2, 1, site);
+    REQUIRE(duplicate.status == ConstructionStatus::FieldSetMismatch);
+    REQUIRE(duplicate.mismatch == FieldSetMismatch::Duplicate);
+    REQUIRE(duplicate.mismatch_field == 5);
+    const auto &unknown = fixture.index.construction(2, 2, site);
+    REQUIRE(unknown.status == ConstructionStatus::FieldSetMismatch);
+    REQUIRE(unknown.mismatch == FieldSetMismatch::Unknown);
+    REQUIRE(unknown.mismatch_field == 3);
     REQUIRE(fixture.index.field_slot(*fixture.program.schemas[0], 5, site) == 0);
 
     VmFixture vm;

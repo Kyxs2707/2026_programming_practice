@@ -23,5 +23,6 @@ inline constexpr std::string_view help_text =
     "Usage: myb [--check] [--] <file>\n"
     "       myb --help\n"
     "       myb --version\n"
-    "M1 development subset: scalar expressions, print(value), write(value).\n";
+    "Language: expressions, variables, control flow, functions, structs, arrays, "
+    "21 built-ins, and file/text I/O.\n";
 } // namespace myb

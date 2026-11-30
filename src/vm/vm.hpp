@@ -55,6 +55,10 @@ class VM final {
     const StructSchema &construction_schema(const CodeUnit &, std::uint32_t, ErrorSite) const;
     /** @brief 按名称查找声明字段槽，缺失字段报告 Name；不分配或触发 GC。 */
     std::size_t field_slot(const StructSchema &, NameId, ErrorSite) const;
+    /** @brief 读取缺失全局名称时按名称种类报告运行时错误；不返回。 */
+    [[noreturn]] void name_read_error(NameId, ErrorSite) const;
+    /** @brief 写入缺失全局名称时报告受保护名称或未声明名称；不返回。 */
+    [[noreturn]] void name_write_error(NameId, ErrorSite) const;
     /** @brief 按名称和数量预检，失败不求实参。 */
     void precheck(const CallSite &, ErrorSite) const;
     /**
