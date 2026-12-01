@@ -1,0 +1,4 @@
+import "config-bad.myb";
+fn sum_to(n) {
+    return n;
+}

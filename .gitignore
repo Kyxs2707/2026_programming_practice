@@ -228,3 +228,6 @@ __marimo__/
 
 # 临时、可销毁文件（不入版本控制）
 /tmp/
+
+# 黑盒 import 组的模块源码目录；避免被上方 Python 模板规则 lib/ 误伤
+!tests/blackbox/import/fixtures/lib/
