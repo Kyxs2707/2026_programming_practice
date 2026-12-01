@@ -65,9 +65,12 @@ jobs:
       - name: 构建并验证 C/C++
         if: ${{ matrix.language == 'c-cpp' }}
         shell: pwsh
+        # CodeQL 只验证 Release 构建隔离、CLI 与黑盒；性能回归由 MYB CI 的
+        # windows-release 负责，避免共享 runner 的计时波动中断安全扫描。
         run: >-
           ./tools/ci.ps1
           -Configuration Release
+          -SkipPerformance
           -Msys2Root '${{ steps.msys2.outputs.msys2-location }}'
 
       - name: 分析并上传 CodeQL 结果

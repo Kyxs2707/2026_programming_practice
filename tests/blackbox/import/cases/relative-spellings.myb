@@ -1,0 +1,3 @@
+import "lib/a.myb";
+import "lib/../lib/a.myb";
+print("entry");

@@ -19,6 +19,7 @@ enum class TokenKind : std::uint8_t {
     Do,
     For,
     In,
+    Import,
     Return,
     Break,
     Continue,

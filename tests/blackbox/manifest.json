@@ -3965,6 +3965,281 @@
       "expect_exit": 1,
       "expect_stdout_file": "frontend/expected/empty.bin",
       "expect_stderr_regex": "$SCRIPT:1:9: frontend error \\[Syntax\\]: U\\+2F800 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U\\+4E3D instead\\n"
+    },
+    {
+      "id": "import-inline-order",
+      "script": "import/cases/inline-order.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/inline-order.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/lib/mathx.myb",
+          "to": "lib/mathx.myb"
+        },
+        {
+          "from": "import/fixtures/lib/config.myb",
+          "to": "lib/config.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-diamond",
+      "script": "import/cases/diamond.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/diamond.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/lib/diamond-a.myb",
+          "to": "lib/a.myb"
+        },
+        {
+          "from": "import/fixtures/lib/diamond-b.myb",
+          "to": "lib/b.myb"
+        },
+        {
+          "from": "import/fixtures/lib/diamond-shared.myb",
+          "to": "lib/shared.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-repeat",
+      "script": "import/cases/repeat.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/repeat.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/lib/plain-a.myb",
+          "to": "lib/a.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-relative-spellings",
+      "script": "import/cases/relative-spellings.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/relative-spellings.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/lib/plain-a.myb",
+          "to": "lib/a.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-forward-call",
+      "script": "import/cases/forward-call.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/forward-call.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/lib/fwd-lib.myb",
+          "to": "lib/fwd-lib.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-module-global-let",
+      "script": "import/cases/module-global-let.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/module-global-let.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/lib/settings.myb",
+          "to": "lib/settings.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-mutual-recursion",
+      "script": "import/cases/mutual-recursion.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/mutual-recursion.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/mut-a.myb",
+          "to": "mut-a.myb"
+        },
+        {
+          "from": "import/fixtures/mut-b.myb",
+          "to": "mut-b.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-unicode-space-path",
+      "script": "import/cases/unicode-space-path.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/unicode-space-path.stdout",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "files": [
+        {
+          "from": "import/fixtures/工具 模块.myb",
+          "to": "模块 目录/工具 模块.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-missing-module",
+      "script": "import/cases/missing-module.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:2:8: frontend error \\[IO\\]: [^\\n]*missing-mod\\.myb[^\\n]*\\(OS \\d+\\)\\n"
+    },
+    {
+      "id": "import-invalid-utf8",
+      "script": "import/cases/invalid-utf8.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "[^\\n]*bad-utf8\\.myb:1:8: frontend error \\[Encoding\\]: [^\\n]*\\n",
+      "files": [
+        {
+          "from": "import/fixtures/bad-utf8.myb",
+          "to": "bad-utf8.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-syntax-error",
+      "script": "import/cases/syntax-error.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "[^\\n]*syntax-mod\\.myb:2:9: frontend error \\[Syntax\\]: [^\\n]*\\n",
+      "files": [
+        {
+          "from": "import/fixtures/syntax-mod.myb",
+          "to": "syntax-mod.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-cycle",
+      "script": "import/cases/cycle.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "[^\\n]*cycle-b\\.myb:1:8: structure error \\[Declaration\\]: [^\\n]*cyclic[^\\n]*\\n",
+      "files": [
+        {
+          "from": "import/fixtures/cycle-a.myb",
+          "to": "cycle-a.myb"
+        },
+        {
+          "from": "import/fixtures/cycle-b.myb",
+          "to": "cycle-b.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-declaration-conflict",
+      "script": "import/cases/declaration-conflict.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "[^\\n]*conflict-mod\\.myb:1:4: structure error \\[Declaration\\]: [^\\n]*conflicting global declaration[^\\n]*\\n",
+      "files": [
+        {
+          "from": "import/fixtures/conflict-mod.myb",
+          "to": "conflict-mod.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-as-identifier",
+      "script": "import/cases/import-as-identifier.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:5: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "import-in-function",
+      "script": "import/cases/import-in-function.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:2:5: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "import-in-block",
+      "script": "import/cases/import-in-block.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:2:5: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "import-check-no-execution",
+      "script": "import/cases/check-no-execution.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_file": "import/expected/empty.bin",
+      "stdin_file": "import/fixtures/invalid.stdin",
+      "files": [
+        {
+          "from": "import/fixtures/lib/print-and-fail.myb",
+          "to": "lib/print-and-fail.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-check-closure-error",
+      "script": "import/cases/check-closure-error.myb",
+      "mode": "check",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "[^\\n]*config-bad\\.myb:2:9: frontend error \\[Syntax\\]: [^\\n]*\\n",
+      "files": [
+        {
+          "from": "import/fixtures/lib/mathx-check.myb",
+          "to": "lib/mathx-check.myb"
+        },
+        {
+          "from": "import/fixtures/lib/config-bad.myb",
+          "to": "lib/config-bad.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-module-runtime-error",
+      "script": "import/cases/module-runtime-error.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/module-runtime-error.stdout",
+      "expect_stderr_regex": "[^\\n]*broken-mod\\.myb:2:14: runtime error \\[Arithmetic\\]: [^\\n]*\\n",
+      "files": [
+        {
+          "from": "import/fixtures/broken-mod.myb",
+          "to": "broken-mod.myb"
+        }
+      ]
+    },
+    {
+      "id": "import-empty-path",
+      "script": "import/cases/empty-path.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "import/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:8: frontend error \\[Syntax\\]: [^\\n]*\\n"
     }
   ]
 }

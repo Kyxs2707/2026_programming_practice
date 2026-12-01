@@ -1,0 +1,11 @@
+import "config.myb";
+
+fn sum_to(n) {
+    let total = 0;
+    for (let i in range(1, n + 1)) {
+        total += i;
+    }
+    return total;
+}
+
+print("mathx：已加载");

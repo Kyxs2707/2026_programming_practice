@@ -130,6 +130,9 @@ namespace {
 class UnusedIO final : public HostIO {
   public:
     EntryBytes read_entry(std::string_view) override { throw std::logic_error("unused I/O"); }
+    EntryBytes read_import(std::string_view, std::string_view) override {
+        throw std::logic_error("unused I/O");
+    }
     LineStatus read_line(Utf8Sink &) override { throw std::logic_error("unused I/O"); }
     void read_text(std::string_view, Utf8Sink &) override { throw std::logic_error("unused I/O"); }
     void write_text(std::string_view, std::string_view) override { throw std::logic_error("unused I/O"); }

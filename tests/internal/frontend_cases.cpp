@@ -136,7 +136,8 @@ MYB_TEST(ast_dispatch_and_cleanup) {
         ++count;                                                                                   \
     }
         COUNT(AstProgram)
-        COUNT(FunctionDecl) COUNT(StructDecl) COUNT(IntExpr) COUNT(FloatExpr) COUNT(StringExpr)
+        COUNT(FunctionDecl) COUNT(StructDecl) COUNT(ImportDecl) COUNT(IntExpr) COUNT(FloatExpr)
+            COUNT(StringExpr)
             COUNT(BoolExpr) COUNT(NullExpr) COUNT(NameExpr) COUNT(GroupExpr) COUNT(UnaryExpr)
                 COUNT(IncrementExpr) COUNT(BinaryExpr) COUNT(LogicalExpr) COUNT(CallExpr)
                     COUNT(ArrayExpr) COUNT(ConstructExpr) COUNT(FieldExpr) COUNT(IndexExpr)

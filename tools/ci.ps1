@@ -5,7 +5,9 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration,
     [Parameter(Mandatory = $true)]
-    [string]$Msys2Root
+    [string]$Msys2Root,
+    # 仅 Release 生效：跳过 B01/B02 性能回归，供只做构建与功能验证的作业使用。
+    [switch]$SkipPerformance
 )
 
 $ErrorActionPreference = 'Stop'
@@ -117,12 +119,16 @@ print(f'Release isolation verified: {len(commands)} compile commands, no test ho
         Invoke-CiCommand $python @('-c', $discoverAndRun, 'tests/cli')
         Invoke-CiCommand $python @('tools/run_blackbox.py', '--interpreter', $env:MYB_INTERPRETER)
         if ($Configuration -eq 'Release') {
-            # 每次保存独立结果，重跑 CI 不覆盖先前的性能证据。
-            $performanceRun = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfff') + '-' +
-                [Guid]::NewGuid().ToString('N')
-            $performanceDirectory = Join-Path $logDirectory ('performance/' + $performanceRun)
-            Invoke-CiCommand $python @('tools/check_performance.py',
-                '--interpreter', $env:MYB_INTERPRETER, '--output', $performanceDirectory)
+            if ($SkipPerformance) {
+                Write-Output 'Performance regression skipped by -SkipPerformance'
+            } else {
+                # 每次保存独立结果，重跑 CI 不覆盖先前的性能证据。
+                $performanceRun = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfff') + '-' +
+                    [Guid]::NewGuid().ToString('N')
+                $performanceDirectory = Join-Path $logDirectory ('performance/' + $performanceRun)
+                Invoke-CiCommand $python @('tools/check_performance.py',
+                    '--interpreter', $env:MYB_INTERPRETER, '--output', $performanceDirectory)
+            }
         }
     } finally {
         Pop-Location

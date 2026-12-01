@@ -1,0 +1,5 @@
+fn dup() {
+    return 1;
+}
+import "conflict-mod.myb";
+print("never");

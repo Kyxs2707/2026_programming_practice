@@ -24,6 +24,7 @@ class Checker final : public AstVisitor {
     void visit(const AstProgram &) override;
     void visit(const FunctionDecl &) override;
     void visit(const StructDecl &) override;
+    void visit(const ImportDecl &) override;
     void visit(const IntExpr &) override;
     void visit(const FloatExpr &) override;
     void visit(const StringExpr &) override;

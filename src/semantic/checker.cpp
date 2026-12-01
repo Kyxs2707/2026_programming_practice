@@ -113,6 +113,11 @@ void Checker::visit(const FunctionDecl &n) {
     in_function_ = false;
 }
 void Checker::visit(const StructDecl &) {}
+void Checker::visit(const ImportDecl &n) {
+    // 导入加载器应在合并阶段删除全部 ImportDecl；到达检查器属于内部不变量失败。
+    fail({failure_, n.span()}, FailureDomain::Internal, ReasonCode::Invariant,
+         "import declaration reached structure checker");
+}
 std::uint64_t Checker::magnitude(const IntExpr &n) {
     constexpr std::uint64_t limit = std::uint64_t{1} << 63;
     std::uint64_t value = 0;
