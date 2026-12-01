@@ -7,7 +7,7 @@
 
 namespace myb {
 /** @brief 标明受管对象的具体负载，供标记和内存记账分派。 */
-enum class ObjectKind : std::uint8_t { String, Array, Struct };
+enum class ObjectKind : std::uint8_t { String, Array, Struct, Range };
 /**
  * @brief 由 Heap 独占并以非移动标记清除方式管理的对象基类。
  * 对象析构不追踪子引用；登记对象的 unique_ptr 移动时对象地址保持稳定。
@@ -44,5 +44,17 @@ struct StructObject final : HeapObject {
         : HeapObject(ObjectKind::Struct), schema(&s) {}
     const StructSchema *schema; ///< 非拥有的结构定义借用，不属于受管对象边。
     std::vector<Value> fields;
+};
+/**
+ * @brief 保存不可变整数区间 [start, end) 与步长，采用 O(1) 存储，不持有子对象引用。
+ * 三个字段在构造后只读；步长由创建入口检查为非零。
+ * 区间构造不限制跨度，元素个数只在读取长度或迭代时按需计算。
+ */
+struct RangeObject final : HeapObject {
+    RangeObject(std::int64_t first, std::int64_t last, std::int64_t stride) noexcept
+        : HeapObject(ObjectKind::Range), start(first), end(last), step(stride) {}
+    std::int64_t start; ///< 首个候选值。
+    std::int64_t end;   ///< 开区间端点，本身不属于区间。
+    std::int64_t step;  ///< 非零前进步长，可为负。
 };
 } // namespace myb

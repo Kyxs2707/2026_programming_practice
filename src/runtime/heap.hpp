@@ -54,6 +54,17 @@ class Heap final {
      */
     void make_array(std::size_t initial_capacity, RootedValue &out);
     /**
+     * @brief 创建不可变整数区间对象并写入输出根，只增加固定大小的对象头。
+     * 构造不检查跨度是否适合实际完成循环；端点、步长原样保存。
+     * @param[in] start 首个候选值。
+     * @param[in] end 开区间端点；可以小于或等于 start，此时区间为空。
+     * @param[in] step 非零步长，允许为负。
+     * @param[in,out] out 同一 Registry 中已登记的根，成功前保持原值。
+     * @pre step 非零；跨调用使用的对象值已有根。
+     * @throws HostFailure 分配或根归属检查失败；可能先触发 GC。
+     */
+    void make_range(std::int64_t start, std::int64_t end, std::int64_t step, RootedValue &out);
+    /**
      * @brief 借用结构定义创建字段全为 null 的可扫描对象，并写入输出根。
      * 字段槽数取定义中的字段数；业务字段值及约束检查由调用方继续完成。
      * @param[in,out] out 同一 Registry 中已登记的根，成功前保持原值。

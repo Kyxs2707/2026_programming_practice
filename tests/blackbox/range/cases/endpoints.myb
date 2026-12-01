@@ -1,0 +1,11 @@
+let r = range(2, 5);
+for (let i in r) {
+    print(i);
+}
+for (let i in range(5, 2)) {
+    print(i);
+}
+for (let i in range(-2, 2, 2)) {
+    print(i);
+}
+print(len(r));

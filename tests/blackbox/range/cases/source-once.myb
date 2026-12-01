@@ -1,0 +1,9 @@
+let calls = 0;
+fn source() {
+    calls = calls + 1;
+    return range(0, 2);
+}
+for (let value in source()) {
+    print(value);
+}
+print(calls);

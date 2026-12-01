@@ -17,6 +17,25 @@ namespace {
 void append(TextBuilder &output, std::string_view text) {
     output.append(std::span<const char>(text.data(), text.size()));
 }
+/** @brief 将 Int64 追加为最短十进制文本；失败表示宿主格式化契约不一致。 */
+void append_integer(TextBuilder &output, std::int64_t value, ErrorSite site) {
+    char buffer[32];
+    const auto converted = std::to_chars(buffer, buffer + sizeof buffer, value);
+    if (converted.ec != std::errc{})
+        fail(site, FailureDomain::Internal, ReasonCode::Invariant, "integer display failed");
+    output.append(
+        std::span<const char>(buffer, static_cast<std::size_t>(converted.ptr - buffer)));
+}
+/** @brief 按 range(start, end, step) 追加不可变区间，三个整数都不加引号。 */
+void append_range(const RangeObject &range, TextBuilder &output, ErrorSite site) {
+    append(output, "range(");
+    append_integer(output, range.start, site);
+    append(output, ", ");
+    append_integer(output, range.end, site);
+    append(output, ", ");
+    append_integer(output, range.step, site);
+    append(output, ")");
+}
 /** @brief 输出嵌套字符串的控制字符转义，其他 Unicode 标量保持原字节。 */
 void quoted_string(StringRef string, TextBuilder &output, ErrorSite site) {
     append(output, "\"");
@@ -87,6 +106,11 @@ void display_graph(Value value, TextBuilder &output, ErrorSite site) {
             stack.pop_back();
             continue;
         }
+        if (auto range = std::get_if<RangeRef>(&frame.value.data)) {
+            append_range(*range->ptr, output, site);
+            stack.pop_back();
+            continue;
+        }
         auto array = std::get_if<ArrayRef>(&frame.value.data);
         auto structure = std::get_if<StructRef>(&frame.value.data);
         if (array || structure) {
@@ -138,15 +162,9 @@ void display_graph(Value value, TextBuilder &output, ErrorSite site) {
                     append(output, "null");
                 else if constexpr (std::is_same_v<T, bool>)
                     append(output, data ? "true" : "false");
-                else if constexpr (std::is_same_v<T, std::int64_t>) {
-                    char buffer[32];
-                    const auto converted = std::to_chars(buffer, buffer + sizeof buffer, data);
-                    if (converted.ec != std::errc{})
-                        fail(site, FailureDomain::Internal, ReasonCode::Invariant,
-                             "integer display failed");
-                    output.append(std::span<const char>(
-                        buffer, static_cast<std::size_t>(converted.ptr - buffer)));
-                } else if constexpr (std::is_same_v<T, double>)
+                else if constexpr (std::is_same_v<T, std::int64_t>)
+                    append_integer(output, data, site);
+                else if constexpr (std::is_same_v<T, double>)
                     append(output, DecimalCodec::format_float(data));
             },
             frame.value.data);

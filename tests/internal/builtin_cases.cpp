@@ -32,20 +32,84 @@ MYB_TEST(builtins) {
 }
 
 MYB_TEST(builtins_registry) {
-    constexpr std::array<std::string_view, 21> names{
+    constexpr std::array<std::string_view, 22> names{
         "print", "write", "len", "append", "insert", "pop", "remove_at", "deep_copy",
         "read_line", "int", "float", "str", "try_int", "try_float", "assert", "read_text",
-        "write_text", "split", "join", "trim", "split_lines"};
-    constexpr std::array<unsigned, 21> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1};
+        "write_text", "split", "join", "trim", "split_lines", "range"};
+    constexpr std::array<unsigned, 22> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1,1};
+    // 0 表示按精确数量匹配；只有 range 接受 1 至 3 个实参。
+    constexpr std::array<unsigned, 22> maximums{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3};
     const auto table = builtin_descriptors();
     REQUIRE(table.size() == names.size());
     for (std::size_t i = 0; i < names.size(); ++i) {
         REQUIRE(table[i].name == names[i]);
         REQUIRE(table[i].arity == arities[i]);
+        REQUIRE(table[i].max_arity == maximums[i]);
+        REQUIRE(table[i].accepts(arities[i]));
+        if (table[i].arity > 0)
+            REQUIRE(!table[i].accepts(table[i].arity - 1));
+        if (table[i].max_arity > 0) {
+            REQUIRE(table[i].accepts(table[i].max_arity));
+            REQUIRE(!table[i].accepts(table[i].max_arity + 1));
+        } else {
+            REQUIRE(!table[i].accepts(table[i].arity + 1));
+        }
         REQUIRE(table[i].invoke != nullptr);
         for (std::size_t j = 0; j < i; ++j)
             REQUIRE(table[j].name != table[i].name);
     }
+}
+
+// 区间显示、相等、长度、复制与三种实参数量在完整会话中验证；错误分类同时核对。
+MYB_TEST(builtins_range) {
+    VmFixture fixture;
+    const auto plain = fixture.run(
+        "print(range(3));print(range(1,4));print(range(0,10,3));print(range(5,0,-2));"
+        "print(len(range(0,10,3)));print(len(range(10,0,-3)));print(len(range(3,3)));"
+        "print(range(1,2,3)==range(1,2,3));print(range(0,3,2)==range(0,4,2));"
+        "print(range(0,1)!=range(0,1,1));print(str(range(0,3)));");
+    REQUIRE(plain.exit_code == 0);
+    REQUIRE(plain.stdout_bytes ==
+            "range(0, 3, 1)\nrange(1, 4, 1)\nrange(0, 10, 3)\nrange(5, 0, -2)\n"
+            "4\n4\n0\ntrue\nfalse\nfalse\nrange(0, 3, 1)\n");
+    const auto loops = fixture.run(
+        "for(let i in range(0,3)){print(i);}"
+        "for(let i in range(3,0,-2)){print(i);}"
+        "for(let i in range(2,2)){print(i);}print(\"end\");");
+    REQUIRE(loops.exit_code == 0);
+    REQUIRE(loops.stdout_bytes == "0\n1\n2\n3\n1\nend\n");
+    const auto copy = fixture.run("let r=range(0,4);let c=deep_copy(r);print(c);print(c==r);");
+    REQUIRE(copy.exit_code == 0);
+    REQUIRE(copy.stdout_bytes == "range(0, 4, 1)\ntrue\n");
+    const auto zero = fixture.run("range(0,3,0);");
+    REQUIRE(zero.exit_code == 1 && zero.failure->domain == FailureDomain::Runtime);
+    REQUIRE(zero.failure->reason == ReasonCode::Range);
+    const auto float_argument = fixture.run("range(1.5);");
+    REQUIRE(float_argument.exit_code == 1);
+    REQUIRE(float_argument.failure->domain == FailureDomain::Runtime);
+    REQUIRE(float_argument.failure->reason == ReasonCode::Type);
+    const auto type_arguments = fixture.run("range(true,2);range(0,\"1\");range(0,1,2.0);");
+    REQUIRE(type_arguments.exit_code == 1);
+    REQUIRE(type_arguments.failure->reason == ReasonCode::Type);
+    for (const char *wrong_count : {"range();", "range(1,2,3,4);"}) {
+        const auto wrong = fixture.run(wrong_count);
+        REQUIRE(wrong.exit_code == 1);
+        REQUIRE(wrong.failure->domain == FailureDomain::Runtime);
+        REQUIRE(wrong.failure->reason == ReasonCode::Type);
+    }
+    const auto huge = fixture.run("len(range(-9223372036854775808,9223372036854775807,1));");
+    REQUIRE(huge.exit_code == 1);
+    REQUIRE(huge.failure->domain == FailureDomain::Runtime);
+    REQUIRE(huge.failure->reason == ReasonCode::Range);
+    const auto unsupported = fixture.run(
+        "let r=range(0,3);r[0];");
+    REQUIRE(unsupported.exit_code == 1 && unsupported.failure->reason == ReasonCode::Type);
+    const auto unsupported_slice = fixture.run("let r=range(0,3);r[0:1];");
+    REQUIRE(unsupported_slice.exit_code == 1);
+    REQUIRE(unsupported_slice.failure->reason == ReasonCode::Type);
+    const auto unsupported_order = fixture.run("range(0,1)<range(0,2);");
+    REQUIRE(unsupported_order.exit_code == 1);
+    REQUIRE(unsupported_order.failure->reason == ReasonCode::Type);
 }
 
 MYB_TEST(builtins_text_gc) {

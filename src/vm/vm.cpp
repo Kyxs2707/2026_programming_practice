@@ -83,9 +83,11 @@ void VM::precheck(const CallSite &call, ErrorSite site) const {
     const auto &target = execution_index_.call(call.target, site);
     if (target.kind == CallTargetKind::Missing)
         fail(site, FailureDomain::Runtime, ReasonCode::Name, "unknown call target");
-    const auto arity = target.kind == CallTargetKind::User
-        ? program_->functions[target.function_index].arity : target.builtin->arity;
-    if (arity != call.arity)
+    // 用户函数精确匹配实参数量；内置按描述接受的数量范围检查。
+    const auto accepted = target.kind == CallTargetKind::User
+        ? program_->functions[target.function_index].arity == call.arity
+        : target.builtin->accepts(call.arity);
+    if (!accepted)
         fail(site, FailureDomain::Runtime, ReasonCode::Type, "wrong number of arguments");
 }
 void VM::ensure_frames(std::size_t required, ErrorSite site) {

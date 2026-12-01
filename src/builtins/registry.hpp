@@ -1,6 +1,7 @@
 #pragma once
 #include "platform/host_io.hpp"
 #include "runtime/heap.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -28,20 +29,31 @@ struct NativeContext {
  * VM 在结果写入有效操作数槽后才撤销输出根；失败通过异常传播。
  */
 using NativeFn = void (*)(NativeContext &, std::span<const Value>, RootedValue &);
-/** @brief 描述一个固定实参数量的内置入口，名称存储由登记表提供者维持。 */
+/**
+ * @brief 描述一个内置入口及其可接受的实参数量范围。
+ * 默认 max_arity 为 0，表示只接受 arity 这一个精确数量；现有三字段初始化器保持可用。
+ */
 struct BuiltinDescriptor {
     std::string_view name; ///< 借用的内置名称。
-    std::uint8_t arity;    ///< 必须精确匹配的实参数量。
+    std::uint8_t arity;    ///< 最少实参数量；精确匹配时即唯一数量。
     NativeFn invoke;       ///< 由 VM 在调用前检查非空的回调入口。
+    std::uint8_t max_arity{}; ///< 最多实参数量；0 表示与 arity 相同。
+    /**
+     * @brief 判断实参数量是否落在本描述接受的数量范围内。
+     * @return 数量在闭区间 [arity, max_arity=0 时 arity] 内时为 true。
+     */
+    bool accepts(std::size_t count) const noexcept {
+        return count >= arity && count <= (max_arity ? max_arity : arity);
+    }
 };
 /**
- * @brief 返回21个静态名称及固定数量的描述表，供结构保护和调用预检共用。
- * 21 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
+ * @brief 返回22个静态名称及数量范围的描述表，供结构保护和调用预检共用。
+ * 22 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
  */
 std::span<const BuiltinDescriptor> builtin_descriptors() noexcept;
 /**
  * @brief 在已完成实参求值后检查回调协议并执行内置，调试构建验证结果已写入。
- * @pre 描述数量与 args 相同；args 和 out 由同一会话根保活，回调期间不重入 VM。
+ * @pre 描述可接受当前实参数量；args 和 out 由同一会话根保活，回调期间不重入 VM。
  * @throws Failure 数量、回调、输出根契约失败，或回调报告动态及资源故障。
  */
 void invoke_builtin(const BuiltinDescriptor &, NativeContext &, std::span<const Value>,
@@ -63,7 +75,7 @@ class BuiltinRegistry final {
      */
     const BuiltinDescriptor *find(std::string_view) const noexcept;
     /**
-     * @brief 先检查目标存在，再检查固定实参数量，不检查实参值或回调指针。
+     * @brief 先检查目标存在，再检查可接受的实参数量范围；不检查实参值或回调指针。
      * @param[in] name 本次调用的目标名称。
      * @param[in] count 源码给出的实参数量。
      * @param[in] site 记录失败所用的首错记录及当前调用位置。
