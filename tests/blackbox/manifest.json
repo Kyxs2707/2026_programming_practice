@@ -3893,6 +3893,78 @@
       "expect_exit": 0,
       "expect_stdout_file": "range/expected/empty.bin",
       "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "frontend-unicode-identifiers-run",
+      "script": "frontend/cases/unicode-identifiers-run.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "frontend/expected/unicode-identifiers-run.stdout",
+      "expect_stderr_file": "frontend/expected/empty.bin"
+    },
+    {
+      "id": "frontend-unicode-identifiers-check",
+      "script": "frontend/cases/unicode-identifiers-check.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_file": "frontend/expected/empty.bin"
+    },
+    {
+      "id": "frontend-unicode-e2-compat",
+      "script": "frontend/cases/unicode-e2-compat.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:2:5: frontend error \\[Syntax\\]: U\\+2F800 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U\\+4E3D instead\\n"
+    },
+    {
+      "id": "frontend-unicode-e1-variation",
+      "script": "frontend/cases/unicode-e1-variation.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:6: frontend error \\[Syntax\\]: U\\+FE0F is an invisible variation selector; it cannot be used in identifiers\\n"
+    },
+    {
+      "id": "frontend-unicode-e3-fullwidth",
+      "script": "frontend/cases/unicode-e3-fullwidth.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:5: frontend error \\[Syntax\\]: U\\+FF21 is a fullwidth form; use U\\+0041 instead\\n"
+    },
+    {
+      "id": "frontend-unicode-e3-keyword",
+      "script": "frontend/cases/unicode-e3-keyword.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:1: frontend error \\[Syntax\\]: U\\+FF4C is a fullwidth form; use U\\+006C instead\\n"
+    },
+    {
+      "id": "frontend-unicode-generic",
+      "script": "frontend/cases/unicode-generic.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:5: frontend error \\[Syntax\\]: invalid source character\\n"
+    },
+    {
+      "id": "frontend-unicode-number-tail",
+      "script": "frontend/cases/unicode-number-tail.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:7: frontend error \\[Syntax\\]: invalid number token\\n"
+    },
+    {
+      "id": "frontend-unicode-number-e2",
+      "script": "frontend/cases/unicode-number-e2.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "frontend/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:1:9: frontend error \\[Syntax\\]: U\\+2F800 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U\\+4E3D instead\\n"
     }
   ]
 }

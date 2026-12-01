@@ -94,12 +94,18 @@ struct FailureExpectation {
     std::uint64_t begin{};
     std::uint64_t end{};
 };
+/** @brief 词法失败的字节范围与原因文本。 */
+struct FailureMessageExpectation {
+    std::uint64_t begin{};
+    std::uint64_t end{};
+    std::string message;
+};
 
 /**
- * @brief 扫描到首个词法错误并断言类别、原因与来源。
+ * @brief 扫描到首个词法错误并返回类别断言后的范围与原因文本。
  * @throws std::runtime_error 未产生词法错误。
  */
-FailureExpectation lexical_failure(SourceId source, std::string_view bytes) {
+FailureMessageExpectation lexical_failure_message(SourceId source, std::string_view bytes) {
     EmergencyFailure failure;
     Lexer lexer(bytes, source, failure);
     try {
@@ -112,9 +118,16 @@ FailureExpectation lexical_failure(SourceId source, std::string_view bytes) {
         REQUIRE(frontend.header().reason == ReasonCode::Syntax);
         REQUIRE(frontend.header().span.has_value());
         REQUIRE(frontend.header().span->source == source);
-        return {frontend.header().span->begin, frontend.header().span->end};
+        return {frontend.header().span->begin, frontend.header().span->end,
+                std::string(frontend.message())};
     }
     throw std::runtime_error("expected a lexical failure");
+}
+
+/** @brief 扫描到首个词法错误并断言类别、原因与来源。 */
+FailureExpectation lexical_failure(SourceId source, std::string_view bytes) {
+    const auto failure = lexical_failure_message(source, bytes);
+    return {failure.begin, failure.end};
 }
 
 /** @brief 断言给定源码在 begin..end 字节范围产生首错。 */
@@ -123,6 +136,15 @@ void require_failure(SourceId source, std::string_view bytes, std::uint64_t begi
     const auto failure = lexical_failure(source, bytes);
     REQUIRE(failure.begin == begin);
     REQUIRE(failure.end == end);
+}
+
+/** @brief 断言首错范围与原因文本完全一致。 */
+void require_failure_message(SourceId source, std::string_view bytes, std::uint64_t begin,
+                             std::uint64_t end, std::string_view message) {
+    const auto failure = lexical_failure_message(source, bytes);
+    REQUIRE(failure.begin == begin);
+    REQUIRE(failure.end == end);
+    REQUIRE(failure.message == std::string(message));
 }
 
 /** @brief 断言整段源码解码为一个字符串词法单元及其后的 EOF。 */
@@ -281,6 +303,120 @@ MYB_TEST(lexer_identifier_and_number_text) {
                         literal(TokenKind::Float, "000.5E0")});
 }
 
+MYB_TEST(lexer_unicode_identifier_tokens) {
+    // 中文、ASCII 混合、下划线与数字续接都作为单个名称交付 UTF-8 原文。
+    require_spaced(60, {literal(TokenKind::Identifier, "\xE4\xB8\xAD\xE6\x96\x87"),
+                        literal(TokenKind::Identifier, "\xE5\x8F\x98\xE9\x87\x8F_1"),
+                        literal(TokenKind::Identifier, "\xE6\x95\xB0\xE6\x8D\xAE" "x"),
+                        literal(TokenKind::Identifier, "\xF0\xA0\x80\x80"),
+                        literal(TokenKind::Identifier, "\xE3\x80\x87"),
+                        literal(TokenKind::Identifier, "\xE3\x80\x85")});
+    // 关键字前缀不是关键字；名称从首个完整码点开始。
+    require_tokens(61, "let\xE4\xB8\xAD",
+                   {{TokenKind::Identifier, 0, 6, "let\xE4\xB8\xAD"},
+                    {TokenKind::EndOfFile, 6, 6, {}}});
+    require_tokens(61, "let \xE4\xB8\xAD\xE6\x96\x87",
+                   {{TokenKind::Let, 0, 3, {}},
+                    {TokenKind::Identifier, 4, 10, "\xE4\xB8\xAD\xE6\x96\x87"},
+                    {TokenKind::EndOfFile, 10, 10, {}}});
+}
+
+MYB_TEST(lexer_unicode_identifier_bom) {
+    const std::string bom = "\xEF\xBB\xBF";
+    const std::string source = bom + "\xE4\xB8\xAD\xE6\x96\x87";
+    require_tokens(62, source,
+                   {{TokenKind::Identifier, 3, 9, "\xE4\xB8\xAD\xE6\x96\x87"},
+                    {TokenKind::EndOfFile, 9, 9, {}}});
+}
+
+MYB_TEST(lexer_unicode_identifier_unique_compat) {
+    // 12 个无规范分解的兼容区码位按普通标识符字符接受。
+    const std::vector<std::string_view> accepted = {
+        "\xEF\xA8\x8E", "\xEF\xA8\x8F", "\xEF\xA8\x91", "\xEF\xA8\x93", "\xEF\xA8\x94",
+        "\xEF\xA8\x9F", "\xEF\xA8\xA1", "\xEF\xA8\xA3", "\xEF\xA8\xA4", "\xEF\xA8\xA7",
+        "\xEF\xA8\xA8", "\xEF\xA8\xA9"};
+    for (const auto text : accepted) {
+        const auto size = static_cast<std::uint64_t>(text.size());
+        require_tokens(63, text,
+                       {{TokenKind::Identifier, 0, size, std::string(text)},
+                        {TokenKind::EndOfFile, size, size, {}}});
+    }
+}
+
+MYB_TEST(lexer_unicode_identifier_exclusions) {
+    // E2：兼容汉字重复码位，原因文本带出对应统一码位。
+    require_failure_message(
+        64, "\xEF\xA4\x80", 0, 3,
+        "U+F900 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U+8C48 instead");
+    require_failure_message(
+        64, "\xF0\xAF\xA0\x80", 0, 4,
+        "U+2F800 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U+4E3D instead");
+    require_failure_message(
+        64, "\xE4\xB8\xAD\xEF\xA4\x80", 3, 6,
+        "U+F900 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U+8C48 instead");
+    // E1：变体选择符、连接符与其他不可见格式字符。
+    require_failure_message(
+        64, "\xE4\xB8\xAD\xEF\xB8\x8F", 3, 6,
+        "U+FE0F is an invisible variation selector; it cannot be used in identifiers");
+    require_failure_message(
+        64, "a\xE1\xA0\x8B", 1, 4,
+        "U+180B is an invisible variation selector; it cannot be used in identifiers");
+    require_failure_message(
+        64, "a\xE2\x80\x8D", 1, 4,
+        "U+200D is an invisible join control; it cannot be used in identifiers");
+    require_failure_message(
+        64, "\xE3\x85\xA4", 0, 3,
+        "U+3164 is an invisible format character; it cannot be used in identifiers");
+    require_failure_message(
+        64, "a\xCD\x8F", 1, 3,
+        "U+034F is an invisible format character; it cannot be used in identifiers");
+    require_failure_message(
+        64, "\xE1\x85\x9F", 0, 3,
+        "U+115F is an invisible format character; it cannot be used in identifiers");
+    require_failure_message(
+        64, "a\xE1\x9E\xB4", 1, 4,
+        "U+17B4 is an invisible format character; it cannot be used in identifiers");
+    require_failure_message(
+        64, "\xEF\xBE\xA0", 0, 3,
+        "U+FFA0 is an invisible format character; it cannot be used in identifiers");
+    // 4 字节变体选择符覆盖完整码点；原因文本的码位排版以实现为准。
+    require_failure(64, "a\xF3\xA0\x84\x80", 1, 5);
+    // E3：全角 ASCII 按 cp-0xFEE0 提示 ASCII 目标。
+    require_failure_message(64, "\xEF\xBC\xA1", 0, 3,
+                            "U+FF21 is a fullwidth form; use U+0041 instead");
+    require_failure_message(64, "x\xEF\xBC\x91", 1, 4,
+                            "U+FF11 is a fullwidth form; use U+0031 instead");
+    require_failure_message(64, "a\xEF\xBC\xBF", 1, 4,
+                            "U+FF3F is a fullwidth form; use U+005F instead");
+    require_failure_message(64, "\xEF\xBD\x8C\xEF\xBD\x85\xEF\xBD\x94", 0, 3,
+                            "U+FF4C is a fullwidth form; use U+006C instead");
+    // 其他非法源字符保持通用原因。
+    require_failure_message(64, "\xF0\x9F\x98\x80", 0, 4, "invalid source character");
+}
+
+MYB_TEST(lexer_unicode_number_tail) {
+    // 允许的标识符续接字符进入非法数字片段。
+    require_failure_message(65, "12\xE4\xB8\xAD\xE6\x96\x87", 0, 8,
+                            "invalid number token");
+    // 排除字符不进入数字尾部：先交付整数，再在后续码点报 E2。
+    require_failure_message(
+        65, "12\xEF\xA4\x80", 2, 5,
+        "U+F900 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U+8C48 instead");
+}
+
+MYB_TEST(lexer_unicode_excluded_in_strings_and_comments) {
+    // D78 的排除只作用于标识符；字符串与注释中的这些码点仍是普通内容。
+    const std::string string_source = "\"\xE4\xB8\xAD\xEF\xA4\x80\"";
+    require_tokens(
+        66, string_source,
+        {{TokenKind::String, 0, 8, "\xE4\xB8\xAD\xEF\xA4\x80"},
+         {TokenKind::EndOfFile, 8, 8, {}}});
+    const std::string comment_source = "# \xEF\xA4\x80\xEF\xB8\x8F\nx";
+    require_tokens(67, comment_source,
+                   {{TokenKind::Identifier, 9, 10, "x"},
+                    {TokenKind::EndOfFile, 10, 10, {}}});
+}
+
 MYB_TEST(lexer_string_decoding) {
     struct Case {
         std::string bytes;
@@ -383,11 +519,11 @@ MYB_TEST(lexer_bom_handling) {
     require_tokens(23, in_comment,
                    {{TokenKind::Int, 5, 6, "1"},
                     {TokenKind::EndOfFile, 6, 6, {}}});
-    // 非开头 BOM 覆盖完整三字节并报错。
+    // 非开头 BOM 覆盖完整三字节并报错；中文已是合法名称，改用 emoji 保持非法。
     require_failure(24, " " + bom + "1", 1, 4);
     require_failure(25, bom + bom, 3, 6);
     require_failure(26, "1;" + bom, 2, 5);
-    require_failure(27, bom + "\xE4\xB8\xAD", 3, 6);
+    require_failure(27, bom + "\xF0\x9F\x98\x80", 3, 7);
 }
 
 MYB_TEST(lexer_lexical_error_table) {
@@ -521,20 +657,16 @@ MYB_TEST(lexer_string_error_table) {
 }
 
 MYB_TEST(lexer_non_ascii_and_nul_spans) {
+    // 已允许的 Unicode 名称字符见 lexer_unicode_identifier_*；这里保留仍非法的 emoji 与 NUL。
     struct Case {
         std::string text;
         std::uint64_t begin{};
         std::uint64_t end{};
     };
     const std::vector<Case> cases = {
-        // 非 ASCII 标点按完整码点覆盖。
-        {"\xC3\xA9", 0, 2},
-        {"\xE4\xB8\xAD", 0, 3},
-        {"\xE4\xB8\xAD\xE4\xB8\xAD", 0, 3},
-        {"\xE4\xB8\xAD" "a", 0, 3},
+        // 非 ASCII 且不属于标识符的码点按完整码点覆盖。
         {"\xF0\x9F\x98\x80", 0, 4},
-        {"\xF0\x90\x80\x80", 0, 4},
-        {"a\xE4\xB8\xAD", 1, 4},
+        {"a\xF0\x9F\x98\x80", 1, 5},
         {"1 \xF0\x9F\x98\x80", 2, 6},
         // NUL 是单字节非法源字符。
         {std::string("a\0b", 3), 1, 2},
