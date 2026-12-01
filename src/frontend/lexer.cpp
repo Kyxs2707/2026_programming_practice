@@ -1,6 +1,10 @@
 #include "frontend/lexer.hpp"
+#include "frontend/unicode_id.hpp"
+#include "source/utf8.hpp"
 #include <algorithm>
+#include <cstdio>
 #include <new>
+#include <string>
 #ifdef MYB_TEST_HOOKS
 #include "test_hooks.hpp"
 #endif
@@ -24,15 +28,13 @@ constexpr KeywordEntry keywords[] = {
 bool is_digit(unsigned char c) noexcept {
     return c >= '0' && c <= '9';
 }
-bool is_identifier_start(unsigned char c) noexcept {
+/** @brief 判断 ASCII 字节能否作为标识符首字符。 */
+bool is_ascii_identifier_start(unsigned char c) noexcept {
     return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_';
 }
-bool is_identifier_part(unsigned char c) noexcept {
-    return is_identifier_start(c) || is_digit(c);
-}
-/** @brief 非法数字片段允许的后续字节：字母、数字、下划线和点。 */
-bool is_number_tail(unsigned char c) noexcept {
-    return is_identifier_part(c) || c == '.';
+/** @brief 判断 ASCII 字节能否作为标识符后续字符。 */
+bool is_ascii_identifier_continue(unsigned char c) noexcept {
+    return is_ascii_identifier_start(c) || is_digit(c);
 }
 bool is_hex_digit(unsigned char c) noexcept {
     return is_digit(c) || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
@@ -78,6 +80,72 @@ std::size_t utf8_sequence_size(unsigned char lead) noexcept {
     if (lead >= 0xF0 && lead <= 0xF4)
         return 4;
     return 1;
+}
+/** @brief 返回从 position 开始的标识符首字符宽度；不是合法首字符时返回 0。 */
+std::size_t identifier_start_width(std::string_view bytes, std::size_t position) noexcept {
+    const unsigned char lead = static_cast<unsigned char>(bytes[position]);
+    if (lead < 0x80)
+        return is_ascii_identifier_start(lead) ? 1 : 0;
+    const auto decoded = utf8::decode_one(bytes, position);
+    if (!decoded || !unicode_id::is_identifier_start(decoded->value))
+        return 0;
+    return decoded->width;
+}
+/** @brief 返回从 position 开始的标识符续接字符宽度；不是合法续接时返回 0。 */
+std::size_t identifier_continue_width(std::string_view bytes, std::size_t position) noexcept {
+    const unsigned char lead = static_cast<unsigned char>(bytes[position]);
+    if (lead < 0x80)
+        return is_ascii_identifier_continue(lead) ? 1 : 0;
+    const auto decoded = utf8::decode_one(bytes, position);
+    if (!decoded || !unicode_id::is_identifier_continue(decoded->value))
+        return 0;
+    return decoded->width;
+}
+/** @brief 返回数字后缀字符宽度：点或合法标识符续接码点；不是时返回 0。 */
+std::size_t number_tail_width(std::string_view bytes, std::size_t position) noexcept {
+    if (bytes[position] == '.')
+        return 1;
+    return identifier_continue_width(bytes, position);
+}
+/** @brief 生成 D78 排除字符的专用诊断原因文本。 */
+std::string exclusion_message(std::uint32_t code_point,
+                              const unicode_id::ExclusionInfo &info) {
+    char buffer[160];
+    switch (info.kind) {
+    case unicode_id::ExclusionKind::CompatibilityIdeograph:
+        std::snprintf(buffer, sizeof buffer,
+                      "U+%04X is a CJK compatibility ideograph, not a unified ideograph in "
+                      "Unicode; use U+%04X instead",
+                      static_cast<unsigned>(code_point), static_cast<unsigned>(info.replacement));
+        break;
+    case unicode_id::ExclusionKind::VariationSelector:
+        std::snprintf(buffer, sizeof buffer,
+                      "U+%04X is an invisible variation selector; it cannot be used in "
+                      "identifiers",
+                      static_cast<unsigned>(code_point));
+        break;
+    case unicode_id::ExclusionKind::JoinControl:
+        std::snprintf(
+            buffer, sizeof buffer,
+            "U+%04X is an invisible join control; it cannot be used in identifiers",
+            static_cast<unsigned>(code_point));
+        break;
+    case unicode_id::ExclusionKind::FormatCharacter:
+        std::snprintf(
+            buffer, sizeof buffer,
+            "U+%04X is an invisible format character; it cannot be used in identifiers",
+            static_cast<unsigned>(code_point));
+        break;
+    case unicode_id::ExclusionKind::FullwidthForm:
+        std::snprintf(buffer, sizeof buffer,
+                      "U+%04X is a fullwidth form; use U+%04X instead",
+                      static_cast<unsigned>(code_point), static_cast<unsigned>(info.replacement));
+        break;
+    default:
+        std::snprintf(buffer, sizeof buffer, "invalid source character");
+        break;
+    }
+    return std::string(buffer);
 }
 /** @brief 按标量值追加最短 UTF-8 编码；值必须已通过标量检查。 */
 void append_code_point(std::string &target, std::uint32_t cp) {
@@ -239,13 +307,16 @@ void Lexer::skip_trivia() {
     }
 }
 Token Lexer::scan_identifier() {
-    // 先完整扫描 ASCII 标识符再查关键字表：整段相等才命中关键字，
+    // 逐码点扫描标识符；整段字节相等才命中 ASCII 关键字表，
     // letter、truex 等前缀相同的名称仍按标识符交付。
     const std::size_t begin = pos_;
-    ++pos_;
-    while (pos_ < bytes_.size() &&
-           is_identifier_part(static_cast<unsigned char>(bytes_[pos_])))
-        ++pos_;
+    pos_ += identifier_start_width(bytes_, pos_);
+    while (pos_ < bytes_.size()) {
+        const std::size_t width = identifier_continue_width(bytes_, pos_);
+        if (width == 0)
+            break;
+        pos_ += width;
+    }
     const std::string_view text = bytes_.substr(begin, pos_ - begin);
     for (const auto &keyword : keywords)
         if (keyword.text == text)
@@ -285,8 +356,12 @@ Token Lexer::scan_number() {
         float_length = std::max(float_length, integer_exponent_end - begin);
     // 非法数字: DIGIT+[A-Za-z_0-9.]* 或 DIGIT+(\.DIGIT*)?[eE][+-]?[A-Za-z_0-9.]*。
     std::size_t plain_end = integer_end;
-    while (plain_end < size && is_number_tail(static_cast<unsigned char>(bytes_[plain_end])))
-        ++plain_end;
+    while (plain_end < size) {
+        const std::size_t width = number_tail_width(bytes_, plain_end);
+        if (width == 0)
+            break;
+        plain_end += width;
+    }
     std::size_t invalid_length = plain_end - begin;
     std::size_t exponent_body = integer_end;
     if (exponent_body < size && bytes_[exponent_body] == '.')
@@ -296,8 +371,12 @@ Token Lexer::scan_number() {
         std::size_t cursor = exponent_body + 1;
         if (cursor < size && (bytes_[cursor] == '+' || bytes_[cursor] == '-'))
             ++cursor;
-        while (cursor < size && is_number_tail(static_cast<unsigned char>(bytes_[cursor])))
-            ++cursor;
+        while (cursor < size) {
+            const std::size_t width = number_tail_width(bytes_, cursor);
+            if (width == 0)
+                break;
+            cursor += width;
+        }
         invalid_length = std::max(invalid_length, cursor - begin);
     }
     // 同长度时按浮点、整数、非法数字的先后顺序裁决。
@@ -432,16 +511,28 @@ Token Lexer::next() {
             finished_ = true;
             return end_of_file();
         }
-        const unsigned char current = static_cast<unsigned char>(bytes_[pos_]);
-        if (is_identifier_start(current))
-            return scan_identifier();
-        if (is_digit(current))
-            return scan_number();
-        if (current == '"' || current == '\'')
-            return scan_string(static_cast<char>(current));
         const std::size_t begin = pos_;
-        if (const auto kind = scan_operator())
-            return make_token(*kind, span(begin, pos_), {});
+        const unsigned char current = static_cast<unsigned char>(bytes_[pos_]);
+        if (current < 0x80) {
+            if (is_ascii_identifier_start(current))
+                return scan_identifier();
+            if (is_digit(current))
+                return scan_number();
+            if (current == '"' || current == '\'')
+                return scan_string(static_cast<char>(current));
+            if (const auto kind = scan_operator())
+                return make_token(*kind, span(begin, pos_), {});
+            lexical_error(begin, begin + 1, "invalid source character");
+        }
+        const auto decoded = utf8::decode_one(bytes_, pos_);
+        if (decoded && unicode_id::is_identifier_start(decoded->value))
+            return scan_identifier();
+        if (decoded) {
+            if (const auto excluded = unicode_id::classify_excluded(decoded->value)) {
+                const std::string message = exclusion_message(decoded->value, *excluded);
+                lexical_error(begin, begin + decoded->width, message);
+            }
+        }
         // 其余字节按完整 UTF-8 码点报告非法源字符，不截断多字节字符。
         std::size_t width = utf8_sequence_size(current);
         if (width > bytes_.size() - pos_)
