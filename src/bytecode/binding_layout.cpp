@@ -23,6 +23,8 @@ void layout(const Stmt &stmt, UnitLayout &unit) {
             layout(*n->else_body(), unit);
     } else if (auto n = dynamic_cast<const WhileStmt *>(&stmt))
         layout(n->body(), unit);
+    else if (auto n = dynamic_cast<const DoWhileStmt *>(&stmt))
+        layout(n->body(), unit);
     else if (auto n = dynamic_cast<const ForStmt *>(&stmt)) {
         unit.slots.emplace(n, slot(unit));
         layout(n->body(), unit);

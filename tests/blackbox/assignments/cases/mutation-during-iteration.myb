@@ -1,0 +1,10 @@
+let values = [1, 2];
+for (let item in values) {
+    values[0]++;
+}
+print(values[0]);
+let second = [10];
+for (let item in second) {
+    second[0] += item;
+}
+print(second[0]);

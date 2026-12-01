@@ -117,6 +117,32 @@ MYB_TEST(graph_display_exact) {
     TestHooks::force_gc(false);
 }
 
+// 区间按 range(start, end, step) 显示；不可变值复用时保持原对象，不建立新图。
+MYB_TEST(graph_display_range) {
+    EmergencyFailure failure;
+    RootRegistry roots;
+    Heap heap(roots, failure);
+    TestHooks::force_gc(true);
+    RootedValue range(roots), nested(roots), copied(roots);
+    heap.make_range(1, 10, 2, range);
+    REQUIRE(shown(heap, failure, range.get()) == "range(1, 10, 2)");
+    heap.make_range(-5, 0, -3, range);
+    REQUIRE(shown(heap, failure, range.get()) == "range(-5, 0, -3)");
+    heap.make_array(2, nested);
+    array(nested).ptr->elements.push_back(range.get());
+    array(nested).ptr->elements.push_back(Value{std::int64_t{7}});
+    REQUIRE(shown(heap, failure, nested.get()) == "[range(-5, 0, -3), 7]");
+    deep_copy(heap, roots, range.get(), copied);
+    REQUIRE(std::get<RangeRef>(copied.get().data).ptr ==
+            std::get<RangeRef>(range.get().data).ptr);
+    deep_copy(heap, roots, nested.get(), copied);
+    REQUIRE(std::get<RangeRef>(std::get<ArrayRef>(copied.get().data).ptr->elements[0].data).ptr ==
+            std::get<RangeRef>(range.get().data).ptr);
+    heap.collect();
+    REQUIRE(TestHooks::heap_counts(heap).live == 3);
+    TestHooks::force_gc(false);
+}
+
 MYB_TEST(graph_display_failures) {
     for (const auto point : {FaultPoint::NativeWorkspace, FaultPoint::HeapObject,
                              FaultPoint::HeapRegistry, FaultPoint::Payload,

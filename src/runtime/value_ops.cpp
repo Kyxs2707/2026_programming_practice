@@ -19,6 +19,8 @@ std::string_view value_kind_name(Value value) {
         return "String";
     if (std::holds_alternative<ArrayRef>(value.data))
         return "Array";
+    if (std::holds_alternative<RangeRef>(value.data))
+        return "Range";
     return std::get<StructRef>(value.data).ptr->schema->name;
 }
 namespace {
@@ -146,7 +148,7 @@ int text_order(const std::string &lhs, const std::string &rhs) noexcept {
     return order(lhs.size(), rhs.size());
 }
 /**
- * @brief 比较非数值类别的相等性，字符串按内容，数组和结构按地址。
+ * @brief 比较非数值类别的相等性，字符串按内容，数组和结构按地址，Range 按三元组。
  * @pre 对象引用仍有效；调用期间不触发 GC。
  * @return 同类别且值或身份一致时返回 true，跨类别返回 false。
  */
@@ -163,6 +165,11 @@ bool nonnumeric_equal(Value lhs, Value rhs) noexcept {
         return a->ptr == std::get<ArrayRef>(rhs.data).ptr;
     if (auto a = std::get_if<StructRef>(&lhs.data))
         return a->ptr == std::get<StructRef>(rhs.data).ptr;
+    if (auto a = std::get_if<RangeRef>(&lhs.data)) {
+        const auto &left = *a->ptr;
+        const auto &right = *std::get<RangeRef>(rhs.data).ptr;
+        return left.start == right.start && left.end == right.end && left.step == right.step;
+    }
     return false;
 }
 } // namespace

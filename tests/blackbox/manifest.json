@@ -387,7 +387,7 @@
     },
     {
       "id": "frontend-check-all-syntax",
-      "script": "../fixtures/frontend/all_syntax.myb",
+      "script": "frontend/../../fixtures/frontend/all_syntax.myb",
       "mode": "check",
       "expect_exit": 0,
       "expect_stdout_file": "frontend/expected/empty.bin",
@@ -3156,25 +3156,25 @@
       "id": "acceptance-syntax-increment",
       "script": "acceptance/cases/syntax-increment.myb",
       "mode": "run",
-      "expect_exit": 1,
-      "expect_stdout_file": "acceptance/expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+      "expect_exit": 0,
+      "expect_stdout_file": "acceptance/expected/syntax-increment.stdout",
+      "expect_stderr_file": "acceptance/expected/empty.bin"
     },
     {
       "id": "acceptance-syntax-decrement",
       "script": "acceptance/cases/syntax-decrement.myb",
       "mode": "run",
-      "expect_exit": 1,
-      "expect_stdout_file": "acceptance/expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+      "expect_exit": 0,
+      "expect_stdout_file": "acceptance/expected/syntax-decrement.stdout",
+      "expect_stderr_file": "acceptance/expected/empty.bin"
     },
     {
       "id": "acceptance-syntax-compound-assignment",
       "script": "acceptance/cases/syntax-compound-assignment.myb",
       "mode": "run",
-      "expect_exit": 1,
-      "expect_stdout_file": "acceptance/expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+      "expect_exit": 0,
+      "expect_stdout_file": "acceptance/expected/syntax-compound-assignment.stdout",
+      "expect_stderr_file": "acceptance/expected/empty.bin"
     },
     {
       "id": "acceptance-syntax-chain-assignment",
@@ -3383,6 +3383,516 @@
       "expect_exit": 1,
       "expect_stdout_file": "objects/expected/prepared-deferred.stdout",
       "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-name-operators",
+      "script": "assignments/cases/compound-name-operators.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/compound-name-operators.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-string",
+      "script": "assignments/cases/compound-string.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/compound-string.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-string-type",
+      "script": "assignments/cases/compound-string-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-string-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-string-other-operators",
+      "script": "assignments/cases/compound-string-other-operators.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-string-other-operators.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-field",
+      "script": "assignments/cases/compound-field.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/compound-field.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-field-type",
+      "script": "assignments/cases/compound-field-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-field-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-index",
+      "script": "assignments/cases/compound-index.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/compound-index.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-eval-order",
+      "script": "assignments/cases/compound-eval-order.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/compound-eval-order.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-protected-target",
+      "script": "assignments/cases/compound-protected-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-protected-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-uninitialized-target",
+      "script": "assignments/cases/compound-uninitialized-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-uninitialized-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Uninitialized\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-invalid-target",
+      "script": "assignments/cases/compound-invalid-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-invalid-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: structure error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-chained",
+      "script": "assignments/cases/compound-chained.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-chained.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-overflow",
+      "script": "assignments/cases/compound-overflow.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-overflow.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-division-zero",
+      "script": "assignments/cases/compound-division-zero.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/compound-division-zero.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-values",
+      "script": "assignments/cases/increment-values.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/increment-values.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-targets",
+      "script": "assignments/cases/increment-targets.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/increment-targets.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-expression-context",
+      "script": "assignments/cases/increment-expression-context.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/increment-expression-context.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-float",
+      "script": "assignments/cases/increment-float.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/increment-float.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-statement-discards",
+      "script": "assignments/cases/increment-statement-discards.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/increment-statement-discards.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-target-evaluated-once",
+      "script": "assignments/cases/increment-target-evaluated-once.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/increment-target-evaluated-once.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-type",
+      "script": "assignments/cases/increment-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/increment-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-overflow",
+      "script": "assignments/cases/increment-overflow.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/increment-overflow.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-uninitialized",
+      "script": "assignments/cases/increment-uninitialized.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/increment-uninitialized.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Uninitialized\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-protected",
+      "script": "assignments/cases/increment-protected.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/increment-protected.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-invalid-target",
+      "script": "assignments/cases/increment-invalid-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "assignments/expected/increment-invalid-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: structure error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-mutation-during-iteration",
+      "script": "assignments/cases/mutation-during-iteration.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "assignments/expected/mutation-during-iteration.stdout",
+      "expect_stderr_file": "assignments/expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-at-least-once",
+      "script": "loops/cases/at-least-once.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "loops/expected/at-least-once.stdout",
+      "expect_stderr_file": "loops/expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-rechecks-condition",
+      "script": "loops/cases/rechecks-condition.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "loops/expected/rechecks-condition.stdout",
+      "expect_stderr_file": "loops/expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-continue-targets-condition",
+      "script": "loops/cases/continue-targets-condition.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "loops/expected/continue-targets-condition.stdout",
+      "expect_stderr_file": "loops/expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-break-skips-condition",
+      "script": "loops/cases/break-skips-condition.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "loops/expected/break-skips-condition.stdout",
+      "expect_stderr_file": "loops/expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-condition-scope",
+      "script": "loops/cases/condition-scope.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "loops/expected/condition-scope.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-condition-type",
+      "script": "loops/cases/condition-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "loops/expected/condition-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-nested",
+      "script": "loops/cases/nested.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "loops/expected/nested.stdout",
+      "expect_stderr_file": "loops/expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-return",
+      "script": "loops/cases/return-from-function.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "loops/expected/return-from-function.stdout",
+      "expect_stderr_file": "loops/expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-missing-while",
+      "script": "loops/cases/missing-while.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "loops/expected/missing-while.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-missing-semicolon",
+      "script": "loops/cases/missing-semicolon.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "loops/expected/missing-semicolon.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-body-not-block",
+      "script": "loops/cases/body-not-block.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "loops/expected/body-not-block.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-check-mode",
+      "script": "loops/cases/check-mode.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "loops/expected/empty.bin",
+      "expect_stderr_file": "loops/expected/empty.bin",
+      "expect_files": [
+        {
+          "path": "created.txt",
+          "absent": true
+        }
+      ]
+    },
+    {
+      "id": "loops-do-while-active-for-mutation",
+      "script": "loops/cases/active-for-mutation.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "loops/expected/active-for-mutation.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[IterationMutation\\]: .*\\n(?:.*\\n)*"
+    },
+    {
+      "id": "range-basic",
+      "script": "range/cases/basic.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/basic.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-endpoints",
+      "script": "range/cases/endpoints.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/endpoints.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-empty",
+      "script": "range/cases/empty.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/empty.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-negative-step",
+      "script": "range/cases/negative-step.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/negative-step.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-step-zero",
+      "script": "range/cases/step-zero.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: .*\\n"
+    },
+    {
+      "id": "range-type-error",
+      "script": "range/cases/type-error.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-arity-zero",
+      "script": "range/cases/arity-zero.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-arity-four",
+      "script": "range/cases/arity-four.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-for-control",
+      "script": "range/cases/for-control.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/for-control.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-display",
+      "script": "range/cases/display.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/display.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-equality",
+      "script": "range/cases/equality.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/equality.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-len",
+      "script": "range/cases/len.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/len.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-len-huge",
+      "script": "range/cases/len-huge.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: .*\\n"
+    },
+    {
+      "id": "range-deep-copy",
+      "script": "range/cases/deep-copy.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/deep-copy.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-function",
+      "script": "range/cases/function.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/function.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-nested-for",
+      "script": "range/cases/nested-for.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/nested-for.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-source-once",
+      "script": "range/cases/source-once.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/source-once.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-iteration-boundaries",
+      "script": "range/cases/iteration-boundaries.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/iteration-boundaries.stdout",
+      "expect_stderr_file": "range/expected/empty.bin"
+    },
+    {
+      "id": "range-unsupported-index",
+      "script": "range/cases/unsupported-index.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-unsupported-slice",
+      "script": "range/cases/unsupported-slice.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-unsupported-arithmetic",
+      "script": "range/cases/unsupported-arithmetic.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-unsupported-ordering",
+      "script": "range/cases/unsupported-ordering.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-protected-name",
+      "script": "range/cases/protected-name.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: .*\\n"
+    },
+    {
+      "id": "range-check",
+      "script": "range/cases/check.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "range/expected/empty.bin",
+      "expect_stderr_file": "range/expected/empty.bin"
     }
   ]
 }

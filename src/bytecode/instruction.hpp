@@ -9,6 +9,10 @@ namespace myb {
 enum class Op : std::uint16_t {
     CONST,        ///< 将当前 CodeUnit 的常量压入操作数区。
     DUP,          ///< a=b=0；复制栈顶，1→2。
+    SWAP,         ///< a=b=0；交换栈顶两项，a,b→b,a，2→2。
+    DUP2,         ///< a=b=0；复制栈顶两项，a,b→a,b,a,b，2→4。
+    ROT3,         ///< a=b=0；循环上移栈顶三项，a,b,c→c,a,b，3→3。
+    ROT4,         ///< a=b=0；循环上移栈顶四项，a,b,c,d→d,a,b,c，4→4。
     DROP,         ///< 清空并移除栈顶操作数，使其退出 VM 根扫描范围。
     DECL_LOCAL,   ///< a=槽位；建立未初始化绑定，0→0。
     DECL_GLOBAL,  ///< a=名称；建立未初始化全局，0→0。

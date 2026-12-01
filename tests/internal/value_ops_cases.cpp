@@ -140,16 +140,35 @@ MYB_TEST(value_ops) {
     REQUIRE(compare(CompareOp::Equal, lhs.get(), rhs.get(), site));
 
     RootedValue array_a(roots), array_b(roots), struct_a(roots), struct_b(roots);
+    RootedValue range_a(roots), range_b(roots);
     heap.make_array(0, array_a);
     heap.make_array(0, array_b);
     heap.make_struct(schema, struct_a);
     heap.make_struct(schema, struct_b);
+    heap.make_range(0, 3, 1, range_a);
+    heap.make_range(0, 3, 1, range_b);
     REQUIRE(compare(CompareOp::Equal, array_a.get(), array_a.get(), site));
     REQUIRE(!compare(CompareOp::Equal, array_a.get(), array_b.get(), site));
     REQUIRE(compare(CompareOp::Equal, struct_a.get(), struct_a.get(), site));
     REQUIRE(!compare(CompareOp::Equal, struct_a.get(), struct_b.get(), site));
+    // 区间按 (start, end, step) 三元组相等，不按对象身份；不同对象可相等。
+    REQUIRE(std::get<RangeRef>(range_a.get().data).ptr !=
+            std::get<RangeRef>(range_b.get().data).ptr);
+    REQUIRE(compare(CompareOp::Equal, range_a.get(), range_b.get(), site));
+    REQUIRE(compare(CompareOp::NotEqual, range_a.get(), range_b.get(), site) == false);
+    REQUIRE(value_kind_name(range_a.get()) == "Range");
+    heap.make_range(0, 4, 1, range_b);
+    REQUIRE(!compare(CompareOp::Equal, range_a.get(), range_b.get(), site));
+    REQUIRE(compare(CompareOp::NotEqual, range_a.get(), range_b.get(), site));
+    for (const auto op : {CompareOp::Less, CompareOp::LessEqual, CompareOp::Greater,
+                          CompareOp::GreaterEqual}) {
+        rejects([&] { (void)ops.compare(op, range_a.get(), range_b.get(), site); },
+                ReasonCode::Type, span);
+        rejects([&] { (void)ops.compare(op, range_a.get(), integer(1), site); }, ReasonCode::Type,
+                span);
+    }
     const Value categories[] = {Value{NullValue{}}, Value{true},   integer(1),    Value{1.0},
-                                lhs.get(),          array_a.get(), struct_a.get()};
+                                lhs.get(),          array_a.get(), struct_a.get(), range_a.get()};
     for (std::size_t a = 0; a < std::size(categories); ++a) {
         for (std::size_t b = 0; b < std::size(categories); ++b) {
             const bool equal = a == b || (a == 2 && b == 3) || (a == 3 && b == 2);
@@ -181,6 +200,8 @@ MYB_TEST(value_ops) {
         rejects([&] { ops.binary(op, integer(1), lhs.get(), site, result); }, ReasonCode::Type,
                 span);
         rejects([&] { ops.binary(op, array_a.get(), array_b.get(), site, result); },
+                ReasonCode::Type, span);
+        rejects([&] { ops.binary(op, range_a.get(), integer(1), site, result); },
                 ReasonCode::Type, span);
         rejects([&] { ops.binary(op, integer(1), Value{false}, site, result); }, ReasonCode::Type,
                 span);

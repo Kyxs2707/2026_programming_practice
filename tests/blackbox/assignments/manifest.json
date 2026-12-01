@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "assignments-compound-name-operators",
+      "script": "cases/compound-name-operators.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/compound-name-operators.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-string",
+      "script": "cases/compound-string.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/compound-string.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-string-type",
+      "script": "cases/compound-string-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-string-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-string-other-operators",
+      "script": "cases/compound-string-other-operators.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-string-other-operators.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-field",
+      "script": "cases/compound-field.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/compound-field.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-field-type",
+      "script": "cases/compound-field-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-field-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-index",
+      "script": "cases/compound-index.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/compound-index.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-eval-order",
+      "script": "cases/compound-eval-order.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/compound-eval-order.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-compound-protected-target",
+      "script": "cases/compound-protected-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-protected-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-uninitialized-target",
+      "script": "cases/compound-uninitialized-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-uninitialized-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Uninitialized\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-invalid-target",
+      "script": "cases/compound-invalid-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-invalid-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: structure error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-chained",
+      "script": "cases/compound-chained.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-chained.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-overflow",
+      "script": "cases/compound-overflow.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-overflow.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-compound-division-zero",
+      "script": "cases/compound-division-zero.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/compound-division-zero.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-values",
+      "script": "cases/increment-values.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/increment-values.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-targets",
+      "script": "cases/increment-targets.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/increment-targets.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-expression-context",
+      "script": "cases/increment-expression-context.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/increment-expression-context.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-float",
+      "script": "cases/increment-float.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/increment-float.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-statement-discards",
+      "script": "cases/increment-statement-discards.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/increment-statement-discards.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-target-evaluated-once",
+      "script": "cases/increment-target-evaluated-once.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/increment-target-evaluated-once.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "assignments-increment-type",
+      "script": "cases/increment-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/increment-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-overflow",
+      "script": "cases/increment-overflow.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/increment-overflow.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-uninitialized",
+      "script": "cases/increment-uninitialized.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/increment-uninitialized.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Uninitialized\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-protected",
+      "script": "cases/increment-protected.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/increment-protected.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-increment-invalid-target",
+      "script": "cases/increment-invalid-target.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/increment-invalid-target.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: structure error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "assignments-mutation-during-iteration",
+      "script": "cases/mutation-during-iteration.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/mutation-during-iteration.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    }
+  ]
+}

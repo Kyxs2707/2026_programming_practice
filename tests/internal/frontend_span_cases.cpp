@@ -661,7 +661,7 @@ MYB_TEST(frontend_span_error_ranges) {
     }
 }
 
-// 词法错误范围：BOM、非法数字、未支持运算符、非法转义、未闭合字符串与非法字符。
+// 词法错误范围：BOM、非法数字、非法字节组合、非法转义、未闭合字符串与非法字符。
 MYB_TEST(frontend_span_lexical_errors) {
     const SyntaxCase cases[] = {
         {"fn f(){}\xEF\xBB\xBF;", 8, 11},
@@ -673,10 +673,6 @@ MYB_TEST(frontend_span_lexical_errors) {
         {"12abc;", 0, 5},
         {"0x12;", 0, 4},
         {"1_000;", 0, 5},
-        {"1++;", 1, 3},
-        {"1--;", 1, 3},
-        {"1+=2;", 1, 3},
-        {"1//=2;", 1, 4},
         {"\"bad\\q\";", 4, 6},
         {"\"bad\\u{D800}\";", 4, 12},
         {"\"bad\\u{110000}\";", 4, 14},
@@ -699,6 +695,10 @@ MYB_TEST(frontend_span_parse_errors) {
         {"let x=1", 7, 7},
         {"let a=[1;", 8, 9},
         {"while(true{}", 10, 11},
+        {"do {}", 5, 5},
+        {"do {} while(false)", 18, 18},
+        {"do {} while false;", 12, 17},
+        {"do 1; while(false);", 3, 4},
         {"fn f(){", 7, 7},
         {"struct S{a Int64;}", 11, 16},
         {"struct S{a:Int64,}", 16, 17},
@@ -726,5 +726,119 @@ MYB_TEST(frontend_span_parse_errors) {
     };
     for (const SyntaxCase &test_case : cases) {
         require_syntax_error(test_case);
+    }
+}
+
+// do-while、复合赋值与自增自减表达式的节点、操作符与目标位置。
+MYB_TEST(frontend_span_updates) {
+    SourceId id{};
+    {
+        auto program = parse_text("do_while", "do { continue; } while (x);", id);
+        const auto &loop = dynamic_cast<const DoWhileStmt &>(program->items()[0]);
+        require_range("do while", loop.span(), id, 0, 27);
+        require_range("do while body", loop.body().span(), id, 3, 16);
+        const auto &continuation =
+            dynamic_cast<const ContinueStmt &>(loop.body().statements()[0]);
+        require_range("do while continue", continuation.span(), id, 5, 14);
+        const auto &condition = dynamic_cast<const NameExpr &>(loop.condition());
+        require_range("do while condition", condition.span(), id, 24, 25);
+        REQUIRE(condition.name() == "x");
+    }
+    {
+        auto program = parse_text("compound_name", "a += 1;", id);
+        const auto &assignment = dynamic_cast<const AssignStmt &>(program->items()[0]);
+        require_range("compound name", assignment.span(), id, 0, 7);
+        require_range("compound name operator", assignment.operator_span(), id, 2, 4);
+        REQUIRE(assignment.compound() == BinaryOp::Add);
+        require_range("compound name target", assignment.target().span(), id, 0, 1);
+        require_range("compound name value", assignment.value().span(), id, 5, 6);
+    }
+    {
+        auto program = parse_text("compound_index", "a[0] //= 2;", id);
+        const auto &assignment = dynamic_cast<const AssignStmt &>(program->items()[0]);
+        require_range("compound index", assignment.span(), id, 0, 11);
+        require_range("compound index operator", assignment.operator_span(), id, 5, 8);
+        REQUIRE(assignment.compound() == BinaryOp::FloorDivide);
+        const auto &index = dynamic_cast<const IndexExpr &>(assignment.target());
+        require_range("compound index target", index.span(), id, 0, 4);
+        require_range("compound index access", index.access_span(), id, 1, 2);
+        require_range("compound index receiver", index.receiver().span(), id, 0, 1);
+        require_range("compound index expression", index.index().span(), id, 2, 3);
+        require_range("compound index value", assignment.value().span(), id, 9, 10);
+    }
+    {
+        auto program = parse_text("compound_field", "p.n %= 2;", id);
+        const auto &assignment = dynamic_cast<const AssignStmt &>(program->items()[0]);
+        require_range("compound field", assignment.span(), id, 0, 9);
+        require_range("compound field operator", assignment.operator_span(), id, 4, 6);
+        REQUIRE(assignment.compound() == BinaryOp::Modulo);
+        const auto &field = dynamic_cast<const FieldExpr &>(assignment.target());
+        require_range("compound field target", field.span(), id, 0, 3);
+        require_range("compound field access", field.access_span(), id, 1, 2);
+        require_range("compound field name", field.name_span(), id, 2, 3);
+        require_range("compound field value", assignment.value().span(), id, 7, 8);
+    }
+    {
+        auto program = parse_text("postfix_increment", "i++;", id);
+        const auto &statement = dynamic_cast<const ExprStmt &>(program->items()[0]);
+        require_range("postfix statement", statement.span(), id, 0, 4);
+        const auto &increment = dynamic_cast<const IncrementExpr &>(statement.expr());
+        require_range("postfix increment", increment.span(), id, 0, 3);
+        require_range("postfix operator", increment.operator_span(), id, 1, 3);
+        require_range("postfix target", increment.target().span(), id, 0, 1);
+        REQUIRE(!increment.decrement());
+        REQUIRE(!increment.prefix());
+    }
+    {
+        auto program = parse_text("prefix_increment", "++p.n;", id);
+        const auto &increment = dynamic_cast<const IncrementExpr &>(
+            dynamic_cast<const ExprStmt &>(program->items()[0]).expr());
+        require_range("prefix increment", increment.span(), id, 0, 5);
+        require_range("prefix operator", increment.operator_span(), id, 0, 2);
+        const auto &field = dynamic_cast<const FieldExpr &>(increment.target());
+        require_range("prefix target", field.span(), id, 2, 5);
+        require_range("prefix field access", field.access_span(), id, 3, 4);
+        require_range("prefix field name", field.name_span(), id, 4, 5);
+        REQUIRE(increment.prefix());
+    }
+    {
+        auto program = parse_text("element_decrement", "a[i]--;", id);
+        const auto &increment = dynamic_cast<const IncrementExpr &>(
+            dynamic_cast<const ExprStmt &>(program->items()[0]).expr());
+        require_range("element decrement", increment.span(), id, 0, 6);
+        require_range("element operator", increment.operator_span(), id, 4, 6);
+        const auto &index = dynamic_cast<const IndexExpr &>(increment.target());
+        require_range("element target", index.span(), id, 0, 4);
+        REQUIRE(increment.decrement());
+    }
+    {
+        auto program = parse_text("increment_index", "a[i++] = 1;", id);
+        const auto &assignment = dynamic_cast<const AssignStmt &>(program->items()[0]);
+        require_range("increment index assignment", assignment.span(), id, 0, 11);
+        const auto &index = dynamic_cast<const IndexExpr &>(assignment.target());
+        require_range("increment index target", index.span(), id, 0, 6);
+        const auto &increment = dynamic_cast<const IncrementExpr &>(index.index());
+        require_range("increment index expression", increment.span(), id, 2, 5);
+        require_range("increment index operator", increment.operator_span(), id, 3, 5);
+    }
+    {
+        auto program = parse_text("increment_argument", "f(i--);", id);
+        const auto &call = dynamic_cast<const CallExpr &>(
+            dynamic_cast<const ExprStmt &>(program->items()[0]).expr());
+        require_range("increment argument call", call.span(), id, 0, 6);
+        const auto &increment = dynamic_cast<const IncrementExpr &>(call.args()[0]);
+        require_range("increment argument", increment.span(), id, 2, 5);
+        require_range("increment argument operator", increment.operator_span(), id, 3, 5);
+    }
+    {
+        auto program = parse_text("increment_condition", "while (i++ < 3) { }", id);
+        const auto &loop = dynamic_cast<const WhileStmt &>(program->items()[0]);
+        require_range("increment condition while", loop.span(), id, 0, 19);
+        const auto &comparison = dynamic_cast<const BinaryExpr &>(loop.condition());
+        require_range("increment condition", comparison.span(), id, 7, 14);
+        require_range("increment condition compare", comparison.operator_span(), id, 11, 12);
+        const auto &increment = dynamic_cast<const IncrementExpr &>(comparison.left());
+        require_range("increment condition left", increment.span(), id, 7, 10);
+        require_range("increment condition operator", increment.operator_span(), id, 8, 10);
     }
 }

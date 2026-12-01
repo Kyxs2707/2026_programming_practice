@@ -55,7 +55,8 @@ class ValueOps {
     /**
      * @brief 按 MYB 规则返回 Bool 比较结果，不分配受管对象、不触发 GC。
      * 混合数值比较保留 Int64 精度；String 按无规范化的 Unicode 码点序比较。
-     * Array 与结构只比较身份；跨类别仅数值组合可相等，其他组合不相等。
+     * Array 与结构只比较身份；Range 按 (start, end, step) 三元组比较。
+     * 跨类别仅数值组合可相等，其他组合不相等。
      * @pre 对象引用仍有效；double 为有限值。
      * @return 相等判断或有序比较的 Bool 值。
      * @throws MybRuntimeFailure 对数值组合及两个 String 之外的值执行有序比较。

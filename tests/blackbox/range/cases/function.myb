@@ -1,0 +1,13 @@
+fn iterate(r) {
+    let sum = 0;
+    for (let value in r) {
+        sum = sum + value;
+    }
+    return range(0, sum);
+}
+fn nothing() {
+    return range(0, 0);
+}
+print(iterate(range(1, 5)));
+print(iterate(range(0, 4, 2)));
+print(nothing());

@@ -1,0 +1,6 @@
+print(len(range(5)));
+print(len(range(2, 6)));
+print(len(range(0, 10, 3)));
+print(len(range(10, 0, -3)));
+print(len(range(0, 5, 7)));
+print(len(range(5, 0, -7)));

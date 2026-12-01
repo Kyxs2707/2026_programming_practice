@@ -1,0 +1,14 @@
+fn identity(value) {
+    return value;
+}
+let i = 0;
+print(identity(i++));
+print(i);
+while (i++ < 2) {
+    print(i);
+}
+let values = [0, 0];
+let index = 0;
+values[index++]++;
+print(index);
+print(values[0]);

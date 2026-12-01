@@ -100,6 +100,10 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
                 bad();
             break;
         case Op::DUP:
+        case Op::SWAP:
+        case Op::DUP2:
+        case Op::ROT3:
+        case Op::ROT4:
         case Op::DROP:
         case Op::CHECK_BOOL:
         case Op::RETURN:
@@ -162,6 +166,19 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
             case Op::DUP:
                 consume = 1;
                 produce = 2;
+                break;
+            case Op::SWAP:
+                consume = produce = 2;
+                break;
+            case Op::DUP2:
+                consume = 2;
+                produce = 4;
+                break;
+            case Op::ROT3:
+                consume = produce = 3;
+                break;
+            case Op::ROT4:
+                consume = produce = 4;
                 break;
             case Op::DROP:
             case Op::STORE_LOCAL:

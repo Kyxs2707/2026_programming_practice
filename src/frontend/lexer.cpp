@@ -13,12 +13,13 @@ struct KeywordEntry {
 };
 constexpr KeywordEntry keywords[] = {
     {"break", TokenKind::Break},   {"continue", TokenKind::Continue},
-    {"else", TokenKind::Else},     {"false", TokenKind::False},
-    {"fn", TokenKind::Fn},         {"for", TokenKind::For},
-    {"if", TokenKind::If},         {"in", TokenKind::In},
-    {"let", TokenKind::Let},       {"null", TokenKind::Null},
-    {"return", TokenKind::Return}, {"struct", TokenKind::Struct},
-    {"true", TokenKind::True},     {"while", TokenKind::While},
+    {"do", TokenKind::Do},         {"else", TokenKind::Else},
+    {"false", TokenKind::False},   {"fn", TokenKind::Fn},
+    {"for", TokenKind::For},       {"if", TokenKind::If},
+    {"in", TokenKind::In},         {"let", TokenKind::Let},
+    {"null", TokenKind::Null},     {"return", TokenKind::Return},
+    {"struct", TokenKind::Struct}, {"true", TokenKind::True},
+    {"while", TokenKind::While},
 };
 bool is_digit(unsigned char c) noexcept {
     return c >= '0' && c <= '9';
@@ -143,7 +144,7 @@ std::optional<TokenKind> one_byte_operator(unsigned char c) noexcept {
         return std::nullopt;
     }
 }
-/** @brief 双字符运算符映射；调用前已排除整体拒绝的组合。 */
+/** @brief 双字符运算符映射；调用前已排除三字节复合赋值。 */
 std::optional<TokenKind> two_byte_operator(unsigned char first, unsigned char second) noexcept {
     if (first == '<' && second == '=')
         return TokenKind::LessEqual;
@@ -159,15 +160,28 @@ std::optional<TokenKind> two_byte_operator(unsigned char first, unsigned char se
         return TokenKind::OrOr;
     if (first == '/' && second == '/')
         return TokenKind::FloorDivide;
+    if (first == '+' && second == '+')
+        return TokenKind::PlusPlus;
+    if (first == '-' && second == '-')
+        return TokenKind::MinusMinus;
+    if (second == '=') {
+        // 复合赋值与单字符算术共享首字节，统一按第二字节 '=' 识别。
+        switch (first) {
+        case '+':
+            return TokenKind::PlusAssign;
+        case '-':
+            return TokenKind::MinusAssign;
+        case '*':
+            return TokenKind::StarAssign;
+        case '/':
+            return TokenKind::SlashAssign;
+        case '%':
+            return TokenKind::PercentAssign;
+        default:
+            break;
+        }
+    }
     return std::nullopt;
-}
-/** @brief 判断双字节组合是否属于整体拒绝的自增自减与复合赋值。 */
-bool is_unsupported_pair(unsigned char first, unsigned char second) noexcept {
-    const bool doubled = (first == '+' && second == '+') || (first == '-' && second == '-');
-    const bool compound = (first == '+' || first == '-' || first == '*' || first == '/' ||
-                           first == '%') &&
-                          second == '=';
-    return doubled || compound;
 }
 } // namespace
 
@@ -382,21 +396,20 @@ Token Lexer::scan_string(char quote) {
     }
 }
 std::optional<TokenKind> Lexer::scan_operator() {
-    // 按三字节、双字节、单字节顺序尝试最长匹配；未支持组合整体拒绝，
-    // 避免把 ++、+= 等拆成两个合法单字符而绕过文法限制。
-    const std::size_t begin = pos_;
+    // 按三字节、双字节、单字节顺序尝试最长匹配；复合赋值与自增自减
+    // 与算术运算符共享首字节，必须先于单字符规则整体识别。
     const auto matches = [this](std::string_view text) {
         return bytes_.size() - pos_ >= text.size() &&
                bytes_.compare(pos_, text.size(), text) == 0;
     };
     // 三字节 "//=" 先于两字节的整除和复合赋值。
-    if (matches("//="))
-        lexical_error(begin, begin + 3, "unsupported operator");
+    if (matches("//=")) {
+        pos_ += 3;
+        return TokenKind::FloorDivideAssign;
+    }
     if (bytes_.size() - pos_ >= 2) {
         const auto first = static_cast<unsigned char>(bytes_[pos_]);
         const auto second = static_cast<unsigned char>(bytes_[pos_ + 1]);
-        if (is_unsupported_pair(first, second))
-            lexical_error(begin, begin + 2, "unsupported operator");
         if (const auto kind = two_byte_operator(first, second)) {
             pos_ += 2;
             return kind;

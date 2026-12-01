@@ -1,0 +1,7 @@
+print(len(range(0, 0)));
+print(len(range(5, 2)));
+print(len(range(2, 5, -1)));
+for (let i in range(3, 3)) {
+    print(i);
+}
+print("empty");

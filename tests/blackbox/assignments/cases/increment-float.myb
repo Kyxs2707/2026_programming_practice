@@ -1,0 +1,6 @@
+let f = 1.5;
+print(f++);
+print(f);
+print(++f);
+f--;
+print(f);

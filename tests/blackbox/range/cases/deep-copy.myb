@@ -1,0 +1,6 @@
+let r = range(1, 7, 2);
+let c = deep_copy(r);
+print(c);
+print(c == r);
+print(len(c));
+print([deep_copy(range(0, 0))]);

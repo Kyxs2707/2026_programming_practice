@@ -269,6 +269,52 @@ MYB_TEST(heap_failed_growth) {
     TestHooks::clear_fault();
 }
 
+// 区间对象只含标量负载；作为独立根或数组元素时必须按对象边保活，撤销根后回收。
+MYB_TEST(heap_range) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    TestHooks::force_gc(true);
+    {
+        RootedValue range(roots), container(roots);
+        heap.make_range(-5, 5, 3, range);
+        REQUIRE(TestHooks::heap_counts(heap).live == 1);
+        const auto stored = std::get<RangeRef>(range.get().data).ptr;
+        REQUIRE(stored->start == -5);
+        REQUIRE(stored->end == 5);
+        REQUIRE(stored->step == 3);
+        heap.make_array(1, container);
+        array(container).ptr->elements.push_back(range.get());
+        range.set(Value{NullValue{}});
+        heap.collect();
+        REQUIRE(TestHooks::heap_counts(heap).live == 2);
+        const auto &element = array(container).ptr->elements[0];
+        REQUIRE(std::get<RangeRef>(element.data).ptr == stored);
+        container.set(Value{NullValue{}});
+        heap.collect();
+        REQUIRE(TestHooks::heap_counts(heap).live == 0);
+    }
+    // 构造失败保留输出根，不登记半成品对象，也不留下未记账内存。
+    for (auto point : {FaultPoint::HeapObject, FaultPoint::HeapRegistry}) {
+        EmergencyFailure fault_first;
+        RootRegistry fault_roots;
+        Heap fault_heap(fault_roots, fault_first);
+        RootedValue out(fault_roots, Value{std::int64_t{42}});
+        TestHooks::fail_next(point);
+        bool failed = false;
+        try {
+            fault_heap.make_range(0, 3, 1, out);
+        } catch (const Failure &failure) {
+            failed = failure.header().domain == FailureDomain::Resource;
+        }
+        REQUIRE(failed);
+        REQUIRE(std::get<std::int64_t>(out.get().data) == 42);
+        REQUIRE(TestHooks::heap_counts(fault_heap).live == 0);
+    }
+    TestHooks::clear_fault();
+    TestHooks::force_gc(false);
+}
+
 // A deep object graph must not recurse through the C++ stack during tracing or destruction.
 MYB_TEST(heap_deep_graph) {
     EmergencyFailure first;

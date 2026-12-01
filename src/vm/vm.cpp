@@ -3,6 +3,7 @@
 #include "runtime/sequence_ops.hpp"
 #include <algorithm>
 #include <limits>
+#include <utility>
 #ifdef MYB_TEST_HOOKS
 #include "test_hooks.hpp"
 #endif
@@ -82,9 +83,11 @@ void VM::precheck(const CallSite &call, ErrorSite site) const {
     const auto &target = execution_index_.call(call.target, site);
     if (target.kind == CallTargetKind::Missing)
         fail(site, FailureDomain::Runtime, ReasonCode::Name, "unknown call target");
-    const auto arity = target.kind == CallTargetKind::User
-        ? program_->functions[target.function_index].arity : target.builtin->arity;
-    if (arity != call.arity)
+    // 用户函数精确匹配实参数量；内置按描述接受的数量范围检查。
+    const auto accepted = target.kind == CallTargetKind::User
+        ? program_->functions[target.function_index].arity == call.arity
+        : target.builtin->accepts(call.arity);
+    if (!accepted)
         fail(site, FailureDomain::Runtime, ReasonCode::Type, "wrong number of arguments");
 }
 void VM::ensure_frames(std::size_t required, ErrorSite site) {
@@ -255,6 +258,39 @@ void VM::execute(const CompiledProgram &program) {
                 need(1);
                 push(store_.value(top_index - 1));
                 break;
+            case Op::SWAP: {
+                need(2);
+                std::swap(store_.value(top_index - 2), store_.value(top_index - 1));
+                break;
+            }
+            case Op::DUP2: {
+                need(2);
+                // 先取值再依次压入，避免值区写入覆盖尚未复制的第二项。
+                const auto first = store_.value(top_index - 2);
+                const auto second = store_.value(top_index - 1);
+                push(first);
+                push(second);
+                break;
+            }
+            case Op::ROT3: {
+                need(3);
+                // a,b,c → c,a,b：保留 a 的副本后整体上移。
+                const auto a = store_.value(top_index - 3);
+                store_.value(top_index - 3) = store_.value(top_index - 1);
+                store_.value(top_index - 1) = store_.value(top_index - 2);
+                store_.value(top_index - 2) = a;
+                break;
+            }
+            case Op::ROT4: {
+                need(4);
+                // a,b,c,d → d,a,b,c：保留 d 的副本后整体上移。
+                const auto d = store_.value(top_index - 1);
+                store_.value(top_index - 1) = store_.value(top_index - 2);
+                store_.value(top_index - 2) = store_.value(top_index - 3);
+                store_.value(top_index - 3) = store_.value(top_index - 4);
+                store_.value(top_index - 4) = d;
+                break;
+            }
             case Op::DROP:
                 drop();
                 break;

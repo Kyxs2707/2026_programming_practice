@@ -31,5 +31,11 @@ void builtin_split(NativeContext &, std::span<const Value>, RootedValue &);
 void builtin_join(NativeContext &, std::span<const Value>, RootedValue &);
 void builtin_trim(NativeContext &, std::span<const Value>, RootedValue &);
 void builtin_split_lines(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 按 1、2 或 3 个 Int64 实参构造不可变 Range，端点左闭右开。
+ * 1 个参数按 range(0, end, 1) 处理；2 个参数步长为 1；3 个参数显式给出步长。
+ * @throws Failure 实参不是 Int64、步长为零或对象分配失败。
+ */
+void builtin_range(NativeContext &, std::span<const Value>, RootedValue &);
 /** @} */
 } // namespace myb

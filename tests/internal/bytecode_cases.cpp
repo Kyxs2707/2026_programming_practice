@@ -169,6 +169,53 @@ MYB_TEST(bytecode_layout) {
     REQUIRE(syntax.units[0].calls[0].arity == 2);
 }
 
+MYB_TEST(bytecode_do_while_and_updates) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    SourceManager sources(first);
+    const auto source = sources.add(
+        "updates.myb",
+        "struct P{n:Int64;} fn f(p,a){let i=0;do{i++;a[i-1]+=i;p.n+=1;p.n++;continue;}while(i<3);"
+        "return i;}");
+    auto ast = Driver(sources, source).parse();
+    auto checked = Checker(first).check(*ast);
+    CompiledProgram program(roots);
+    BytecodeCompiler(heap, roots, first).compile(checked, program);
+    REQUIRE(program.units.size() == 2);
+    const auto &code = program.units[1];
+    // 目标定位只使用接收对象与下标，不分配隐藏临时槽：参数 p、a 与局部 i 共三个槽。
+    REQUIRE(code.local_count == 3);
+    bool duplicated = false, swapped = false, rotated = false;
+    for (const auto &ins : code.instructions) {
+        duplicated |= ins.op == Op::DUP2;
+        swapped |= ins.op == Op::SWAP;
+        rotated |= ins.op == Op::ROT3;
+    }
+    REQUIRE(duplicated && swapped && rotated);
+    // do-while 先编译循环体，随后条件与 JUMP_FALSE，最后是回到体首的回边跳转。
+    std::size_t back_edge = code.instructions.size();
+    for (std::size_t i = 0; i < code.instructions.size(); ++i) {
+        const auto ins = code.instructions[i];
+        if (ins.op == Op::JUMP && ins.a < i) {
+            back_edge = i;
+            break;
+        }
+    }
+    REQUIRE(back_edge > 0);
+    const auto exit = code.instructions[back_edge - 1];
+    REQUIRE(exit.op == Op::JUMP_FALSE);
+    REQUIRE(exit.a == back_edge + 1);
+    // continue 跳到条件入口，而不是循环体开头。
+    const std::size_t condition_start = back_edge - 1 - 3; // LOAD_LOCAL/CONST/COMPARE
+    bool continue_to_condition = false;
+    for (std::size_t i = 0; i < condition_start; ++i) {
+        const auto ins = code.instructions[i];
+        continue_to_condition |= ins.op == Op::JUMP && ins.a == condition_start;
+    }
+    REQUIRE(continue_to_condition);
+}
+
 MYB_TEST(bytecode_verify) {
     EmergencyFailure first;
     CodeUnit unit;
@@ -188,12 +235,14 @@ MYB_TEST(bytecode_verify) {
     // 每个 Op 至少有一个合法路径；GET_SLICE 的四个端点组合分别核对。
     auto all =
         unit_with({{Op::DECL_LOCAL, 0, 0},  {Op::DECL_GLOBAL, 0, 0},  {Op::CONST, 0, 0},
-                   {Op::DUP, 0, 0},         {Op::STORE_LOCAL, 0, 0},  {Op::STORE_GLOBAL, 0, 0},
+                   {Op::DUP, 0, 0},         {Op::SWAP, 0, 0},         {Op::DUP2, 0, 0},
+                   {Op::ROT3, 0, 0},        {Op::ROT4, 0, 0},         {Op::DROP, 0, 0},
+                   {Op::DROP, 0, 0},        {Op::STORE_LOCAL, 0, 0},  {Op::STORE_GLOBAL, 0, 0},
                    {Op::LOAD_LOCAL, 0, 0},  {Op::LOAD_GLOBAL, 0, 0},  {Op::BINARY, 0, 0},
                    {Op::UNARY, 0, 0},       {Op::CONST, 0, 0},        {Op::COMPARE, 0, 0},
                    {Op::CHECK_BOOL, 0, 0},  {Op::DROP, 0, 0},         {Op::CONST, 0, 0},
-                   {Op::JUMP_FALSE, 16, 0}, {Op::CONST, 0, 0},        {Op::JUMP_TRUE, 18, 0},
-                   {Op::JUMP, 19, 0},       {Op::PRECALL, 0, 0},      {Op::CALL, 0, 0},
+                   {Op::JUMP_FALSE, 22, 0}, {Op::CONST, 0, 0},        {Op::JUMP_TRUE, 24, 0},
+                   {Op::JUMP, 25, 0},       {Op::PRECALL, 0, 0},      {Op::CALL, 0, 0},
                    {Op::DROP, 0, 0},        {Op::PRECALL, 1, 0},      {Op::CONST, 0, 0},
                    {Op::CALL, 1, 0},        {Op::DROP, 0, 0},         {Op::PRECALL, 2, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::CALL, 2, 0},
@@ -211,14 +260,14 @@ MYB_TEST(bytecode_verify) {
                    {Op::GET_SLICE, 3, 0},   {Op::DROP, 0, 0},         {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::SET_FIELD, 0, 0},    {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::SET_INDEX, 0, 0},
-                   {Op::CONST, 0, 0},       {Op::ITER_BEGIN, 0, 0},   {Op::ITER_NEXT, 0, 75},
+                   {Op::CONST, 0, 0},       {Op::ITER_BEGIN, 0, 0},   {Op::ITER_NEXT, 0, 81},
                    {Op::ITER_END, 0, 0},    {Op::CLEAR_LOCALS, 0, 3}, {Op::HALT, 0, 0}});
     std::array<bool, static_cast<std::size_t>(Op::ITER_END) + 1> covered{};
     for (const auto ins : all.instructions)
         covered[static_cast<std::size_t>(ins.op)] = true;
     covered[static_cast<std::size_t>(Op::RETURN)] = true;
     REQUIRE(std::all_of(covered.begin(), covered.end(), [](bool value) { return value; }));
-    accepts_both(all, 3);
+    accepts_both(all, 4);
     accepts_both(unit_with({{Op::CONST, 0, 0}, {Op::RETURN, 0, 0}}), 1);
     accepts_both(unit_with({{Op::PRECALL, 2, 0},
                             {Op::CONST, 0, 0},
@@ -260,8 +309,56 @@ MYB_TEST(bytecode_verify) {
         }
     }
     for (const auto op :
-         {Op::DUP, Op::DROP, Op::CHECK_BOOL, Op::RETURN, Op::HALT, Op::GET_INDEX, Op::SET_INDEX})
+         {Op::DUP, Op::SWAP, Op::DUP2, Op::ROT3, Op::ROT4, Op::DROP, Op::CHECK_BOOL, Op::RETURN,
+          Op::HALT, Op::GET_INDEX, Op::SET_INDEX})
         rejects_both({{op, 1, 0}, {Op::HALT, 0, 0}});
+    // 四个栈操作指令的栈深效应与下溢。
+    for (const auto op : {Op::SWAP, Op::DUP2, Op::ROT3, Op::ROT4})
+        rejects_both({{op, 0, 0}, {Op::HALT, 0, 0}});
+    rejects_both({{Op::CONST, 0, 0}, {Op::SWAP, 0, 0}, {Op::HALT, 0, 0}});
+    rejects_both({{Op::CONST, 0, 0}, {Op::DUP2, 0, 0}, {Op::HALT, 0, 0}});
+    rejects_both({{Op::CONST, 0, 0}, {Op::CONST, 0, 0}, {Op::ROT3, 0, 0}, {Op::HALT, 0, 0}});
+    rejects_both({{Op::CONST, 0, 0},
+                  {Op::CONST, 0, 0},
+                  {Op::CONST, 0, 0},
+                  {Op::ROT4, 0, 0},
+                  {Op::HALT, 0, 0}});
+    accepts_both(unit_with({{Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::SWAP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::HALT, 0, 0}}),
+                 2);
+    accepts_both(unit_with({{Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::DUP2, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::HALT, 0, 0}}),
+                 4);
+    accepts_both(unit_with({{Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::ROT3, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::HALT, 0, 0}}),
+                 3);
+    accepts_both(unit_with({{Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::ROT4, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::DROP, 0, 0},
+                            {Op::HALT, 0, 0}}),
+                 4);
     for (const auto ins : std::vector<Instruction>{{static_cast<Op>(65535), 0, 0},
                                                    {Op::CONST, 1, 0},
                                                    {Op::DECL_LOCAL, 3, 0},

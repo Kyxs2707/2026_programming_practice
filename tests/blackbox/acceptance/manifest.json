@@ -988,25 +988,25 @@
       "id": "acceptance-syntax-increment",
       "script": "cases/syntax-increment.myb",
       "mode": "run",
-      "expect_exit": 1,
-      "expect_stdout_file": "expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/syntax-increment.stdout",
+      "expect_stderr_file": "expected/empty.bin"
     },
     {
       "id": "acceptance-syntax-decrement",
       "script": "cases/syntax-decrement.myb",
       "mode": "run",
-      "expect_exit": 1,
-      "expect_stdout_file": "expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/syntax-decrement.stdout",
+      "expect_stderr_file": "expected/empty.bin"
     },
     {
       "id": "acceptance-syntax-compound-assignment",
       "script": "cases/syntax-compound-assignment.myb",
       "mode": "run",
-      "expect_exit": 1,
-      "expect_stdout_file": "expected/empty.bin",
-      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/syntax-compound-assignment.stdout",
+      "expect_stderr_file": "expected/empty.bin"
     },
     {
       "id": "acceptance-syntax-chain-assignment",

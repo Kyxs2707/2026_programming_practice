@@ -1,0 +1,11 @@
+struct Pair {
+    count: Int64;
+    ratio: Float64;
+}
+let p = Pair{count: 1, ratio: 2.0};
+p.ratio += 1;
+print(p.ratio);
+p.count *= 3;
+print(p.count);
+p.count += 1;
+print(p.count);

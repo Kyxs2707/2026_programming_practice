@@ -1,0 +1,11 @@
+for (let a in range(0, 2)) {
+    for (let b in range(3, 0, -1)) {
+        print(str(a) + ":" + str(b));
+    }
+}
+let r = range(0, 2);
+for (let x in r) {
+    for (let y in r) {
+        print(x + y);
+    }
+}

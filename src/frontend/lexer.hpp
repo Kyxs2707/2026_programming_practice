@@ -16,6 +16,7 @@ enum class TokenKind : std::uint8_t {
     If,
     Else,
     While,
+    Do,
     For,
     In,
     Return,
@@ -36,6 +37,8 @@ enum class TokenKind : std::uint8_t {
     Slash,
     FloorDivide,
     Percent,
+    PlusPlus,
+    MinusMinus,
     Not,
     Less,
     LessEqual,
@@ -46,6 +49,12 @@ enum class TokenKind : std::uint8_t {
     AndAnd,
     OrOr,
     Assign,
+    PlusAssign,
+    MinusAssign,
+    StarAssign,
+    SlashAssign,
+    FloorDivideAssign,
+    PercentAssign,
     Dot,
     Colon,
     Question,
@@ -76,7 +85,7 @@ struct Token {
  * 借用的 bytes 和 failure 须覆盖分析器寿命；分析器从源码起点顺序前进，
  * 只维护自己的字节偏移，不保存跨解析的状态，也不读写全局可变状态。
  * 源码按最长匹配切分词法单元：关键字优先于名称，浮点优先于整数，
- * 未支持的多字符运算符整体拒绝。
+ * 复合赋值与自增自减按最长匹配整体识别。
  */
 class Lexer {
   public:
@@ -139,7 +148,6 @@ class Lexer {
     /**
      * @brief 按最长匹配识别运算符与标点。
      * @return 已识别的类别，并前进词素字节；不能形成运算符时返回空值且不前进。
-     * @throws FrontendFailure 命中未支持的多字符运算符组合。
      */
     std::optional<TokenKind> scan_operator();
     /** @brief 构造半开字节范围。 */

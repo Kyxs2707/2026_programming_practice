@@ -85,6 +85,8 @@ std::size_t Heap::object_bytes(const HeapObject &object) {
         return add(
             sizeof(StructObject),
             multiply(static_cast<const StructObject &>(object).fields.capacity(), sizeof(Value)));
+    case ObjectKind::Range:
+        return sizeof(RangeObject);
     }
     invariant_failed("invalid managed object kind");
 }
@@ -124,6 +126,36 @@ void Heap::make_array(std::size_t initial_capacity, RootedValue &out) {
         objects_.push_back(std::move(object));
         managed_bytes_ = updated;
         out.set(Value{ArrayRef{pointer}});
+        after_growth();
+    } catch (const std::bad_alloc &) {
+        allocation_failed();
+    } catch (const std::length_error &) {
+        capacity_failed();
+    }
+}
+void Heap::make_range(std::int64_t start, std::int64_t end, std::int64_t step,
+                      RootedValue &out) {
+    check_output(out);
+    // 区间对象没有可增长负载，只计入固定对象头；端点合法性由创建入口检查。
+    before_growth(sizeof(RangeObject));
+    try {
+#ifdef MYB_TEST_HOOKS
+        TestHooks::hit(FaultPoint::HeapObject);
+#endif
+        auto object = std::make_unique<RangeObject>(start, end, step);
+        const auto updated = add(managed_bytes_, object_bytes(*object));
+        (void)add(updated, builder_bytes_);
+        auto *pointer = object.get();
+        if (objects_.size() == objects_.capacity()) {
+            if (objects_.size() == objects_.max_size())
+                capacity_failed();
+#ifdef MYB_TEST_HOOKS
+            TestHooks::hit(FaultPoint::HeapRegistry);
+#endif
+        }
+        objects_.push_back(std::move(object));
+        managed_bytes_ = updated;
+        out.set(Value{RangeRef{pointer}});
         after_growth();
     } catch (const std::bad_alloc &) {
         allocation_failed();
@@ -258,7 +290,7 @@ void Marker::mark(Value value) {
         [this](auto item) {
             using T = decltype(item);
             if constexpr (std::is_same_v<T, StringRef> || std::is_same_v<T, ArrayRef> ||
-                          std::is_same_v<T, StructRef>) {
+                          std::is_same_v<T, StructRef> || std::is_same_v<T, RangeRef>) {
                 if (!item.ptr)
                     heap_.invariant_failed("null managed reference");
                 mark_object(item.ptr);
@@ -301,6 +333,8 @@ void Heap::collect() {
                 case ObjectKind::Struct:
                     for (const auto &value : static_cast<StructObject *>(object)->fields)
                         marker.mark(value);
+                    break;
+                case ObjectKind::Range:
                     break;
                 }
             }

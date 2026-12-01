@@ -32,6 +32,7 @@ class Checker final : public AstVisitor {
     void visit(const NameExpr &) override;
     void visit(const GroupExpr &) override;
     void visit(const UnaryExpr &) override;
+    void visit(const IncrementExpr &) override;
     void visit(const BinaryExpr &) override;
     void visit(const LogicalExpr &) override;
     void visit(const CallExpr &) override;
@@ -46,6 +47,7 @@ class Checker final : public AstVisitor {
     void visit(const BlockStmt &) override;
     void visit(const IfStmt &) override;
     void visit(const WhileStmt &) override;
+    void visit(const DoWhileStmt &) override;
     void visit(const ForStmt &) override;
     void visit(const ReturnStmt &) override;
     void visit(const BreakStmt &) override;

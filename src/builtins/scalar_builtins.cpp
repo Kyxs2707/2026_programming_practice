@@ -131,4 +131,23 @@ void builtin_str(NativeContext &context, std::span<const Value> args, RootedValu
     display(args[0], text, {context.failure, context.span});
     context.heap.make_string(std::move(text), out);
 }
+void builtin_range(NativeContext &context, std::span<const Value> args, RootedValue &out) {
+    const ErrorSite site{context.failure, context.span};
+    if (args.empty() || args.size() > 3)
+        fail(site, FailureDomain::Internal, ReasonCode::Invariant, "invalid range argument count");
+    // 数量和类型都在构造对象前检查，失败时输出根保留原值。
+    for (const auto &argument : args) {
+        if (std::holds_alternative<std::int64_t>(argument.data))
+            continue;
+        std::string message = "range expects Int64 arguments, got ";
+        message += value_kind_name(argument);
+        fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
+    }
+    const auto start = args.size() == 1 ? std::int64_t{0} : std::get<std::int64_t>(args[0].data);
+    const auto end = std::get<std::int64_t>(args[args.size() == 1 ? 0 : 1].data);
+    const auto step = args.size() == 3 ? std::get<std::int64_t>(args[2].data) : std::int64_t{1};
+    if (step == 0)
+        fail(site, FailureDomain::Runtime, ReasonCode::Range, "range step must not be zero");
+    context.heap.make_range(start, end, step, out);
+}
 } // namespace myb

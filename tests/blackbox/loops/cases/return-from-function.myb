@@ -1,0 +1,11 @@
+fn second() {
+    let i = 0;
+    do {
+        i += 1;
+        if (i == 2) {
+            return i;
+        }
+    } while (true);
+    return 0;
+}
+print(second());
