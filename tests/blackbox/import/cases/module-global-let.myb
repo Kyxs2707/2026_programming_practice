@@ -1,0 +1,4 @@
+import "lib/settings.myb";
+print(limit);
+limit = 7;
+print(get_limit());

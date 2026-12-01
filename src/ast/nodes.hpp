@@ -66,6 +66,13 @@ class AstProgram final : public Node {
     const ReadOnlyNodes<TopItem> &items() const noexcept {
         return items_;
     }
+    /**
+     * @brief 转移全部顶层项的所有权，供导入加载器把多个文件合并为一棵树。
+     * @return 按源码顺序独占顶层项的指针序列。
+     * @post items() 为空；span() 与 height() 保持构造时的值。
+     * 返回的元素由调用方合并或销毁，本对象不再引用它们。
+     */
+    std::vector<std::unique_ptr<TopItem>> release_items();
 
   private:
     ReadOnlyNodes<TopItem> items_;
@@ -117,6 +124,28 @@ class StructDecl final : public TopItem {
     std::string name_;
     SourceSpan name_span_;
     std::vector<FieldDecl> fields_;
+};
+/**
+ * @brief 保存一条 import 语句已解码的路径文本及其字面量位置。
+ *
+ * 路径相对当前文件所在目录解析，由导入加载阶段处理；本节点只表达源码结构。
+ * 加载器按 B1 把目标文件的顶层项内联到首次导入处，合并后的树不再含本节点。
+ */
+class ImportDecl final : public TopItem {
+  public:
+    ImportDecl(SourceSpan, std::uint16_t, std::string path, SourceSpan path_span);
+    ~ImportDecl() noexcept override;
+    void accept(AstVisitor &) const override;
+    std::string_view path() const noexcept {
+        return path_;
+    }
+    SourceSpan path_span() const noexcept {
+        return path_span_;
+    }
+
+  private:
+    std::string path_;
+    SourceSpan path_span_;
 };
 /** @brief 拥有无符号十进制整数词素，幅值合法性由检查器判定。 */
 class IntExpr final : public Expr {

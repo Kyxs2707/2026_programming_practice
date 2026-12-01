@@ -319,6 +319,50 @@ EntryBytes WindowsHostIO::read_entry(std::string_view path) {
         fail(site, FailureDomain::EntryIO, failure.reason(), message, failure.os_code());
     }
 }
+EntryBytes WindowsHostIO::read_import(std::string_view path, std::string_view base_directory) {
+    // 导入读取与入口读取的区别只在错误归属：本接口只抛无分配 IoFailure，
+    // 不记录会话首错，也不把失败映射为 EntryIO；路径解析与读取流程保持一致。
+    if (path.find('\0') != std::string_view::npos ||
+        base_directory.find('\0') != std::string_view::npos)
+        throw IoFailure(ReasonCode::IO, "import path contains NUL");
+    // 先在窄字节层拒绝超过转换上限的输入，避免宿主容量故障进入会话首错。
+    if (path.size() > INT_MAX || base_directory.size() > INT_MAX)
+        throw IoFailure(ReasonCode::Capacity, "import path exceeds conversion capacity");
+    const ErrorSite site{failure_, {}};
+    auto wide_path = wide_text(path, site);
+    if (wide_path.empty())
+        io_error("empty import path", ERROR_PATH_NOT_FOUND);
+    // 绝对路径原样解析；相对路径拼到基准目录之后，再交给 GetFullPathNameW 归一化。
+    std::wstring target;
+    const bool absolute = wide_path[0] == L'/' || wide_path[0] == L'\\' ||
+                          (wide_path.size() > 1 && wide_path[1] == L':');
+    if (absolute) {
+        target = std::move(wide_path);
+    } else {
+        target = wide_text(base_directory, site);
+        if (!target.empty())
+            target += L'\\';
+        target += wide_path;
+    }
+    const auto capacity = GetFullPathNameW(target.c_str(), 0, nullptr, nullptr);
+    if (!capacity)
+        io_error("cannot resolve import path", GetLastError());
+    std::wstring absolute_wide(capacity, L'\0');
+    const auto used = GetFullPathNameW(target.c_str(), capacity, absolute_wide.data(), nullptr);
+    if (!used || used >= capacity)
+        io_error("cannot resolve import path", GetLastError());
+    absolute_wide.resize(used);
+    auto absolute_path_utf8 = utf8_text(absolute_wide, site);
+    Handle file{CreateFileW(absolute_wide.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+    if (file.value == INVALID_HANDLE_VALUE)
+        io_error("cannot open imported source file", GetLastError());
+    std::string bytes, block;
+    while (fill_bytes(file.value, block))
+        bytes.append(block);
+    file.close();
+    return {std::move(absolute_path_utf8), std::move(bytes)};
+}
 void WindowsHostIO::write_stdout(std::string_view bytes, bool append_lf) {
     const auto handle = GetStdHandle(STD_OUTPUT_HANDLE);
     write_handle(handle, bytes, {failure_, {}});

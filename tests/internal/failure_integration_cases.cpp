@@ -48,6 +48,9 @@ class IntegrationIO final : public HostIO {
     bool armed{true};
     std::size_t observed{}, entered{}, arm_count{};
     EntryBytes read_entry(std::string_view) override { throw std::logic_error("unexpected read"); }
+    EntryBytes read_import(std::string_view, std::string_view) override {
+        throw std::logic_error("unexpected import read");
+    }
     LineStatus read_line(Utf8Sink &) override { throw std::logic_error("unexpected input"); }
     void read_text(std::string_view, Utf8Sink &) override {
         throw std::logic_error("unexpected file read");

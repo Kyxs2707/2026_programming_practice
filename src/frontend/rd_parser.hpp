@@ -89,6 +89,8 @@ class RdParser {
     std::unique_ptr<FunctionDecl> parse_function();
     /** @brief 解析结构声明。 */
     std::unique_ptr<StructDecl> parse_struct();
+    /** @brief 解析 import 声明；路径必须是单个字符串字面量，节点范围到分号。 */
+    std::unique_ptr<ImportDecl> parse_import();
     /** @brief 解析参数列表，空列表合法且不建节点。 */
     std::vector<Parameter> parse_parameters();
     /** @brief 解析结构字段声明序列，空序列合法且不建节点。 */

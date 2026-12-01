@@ -41,6 +41,16 @@ class HostIO {
     virtual ~HostIO() noexcept = default;
     /** @brief 读取入口的原始字节并返回拥有存储的路径与内容。 */
     virtual EntryBytes read_entry(std::string_view) = 0;
+    /**
+     * @brief 读取一条 import 目标的原始字节，返回绝对路径与内容。
+     * @param[in] path import 路径字面量的解码文本；可为相对或绝对路径。
+     * @param[in] base_directory 导入方文件所在目录的绝对 UTF-8 路径；相对路径以此为基准。
+     * @return 按 Windows 路径解析得到的绝对 UTF-8 路径，以及未经换行转换的源码字节。
+     * @throws IoFailure 路径为空、含 NUL、无法解析、打开/读取/关闭失败或路径编码转换
+     * 失败。本接口不记录会话首错，也不把失败归为入口 I/O；语言阶段映射由调用方决定。
+     * 不自动补扩展名、不搜索路径、不展开环境变量，也不改变进程工作目录。
+     */
+    virtual EntryBytes read_import(std::string_view path, std::string_view base_directory) = 0;
     /** @brief 严格读取一行 UTF-8，移去 LF/CRLF；正常 EOF 返回 End，失败抛 IoFailure。 */
     virtual LineStatus read_line(Utf8Sink &) = 0;
     /** @brief 严格读取 UTF-8 文件，去一次开头 BOM，保留其余字节；失败抛 IoFailure。 */
@@ -85,6 +95,7 @@ class WindowsHostIO final : public HostIO {
     /** @brief 绑定会话首错记录，不预读标准流。 */
     explicit WindowsHostIO(EmergencyFailure &failure);
     EntryBytes read_entry(std::string_view) override;
+    EntryBytes read_import(std::string_view, std::string_view) override;
     LineStatus read_line(Utf8Sink &) override;
     void read_text(std::string_view, Utf8Sink &) override;
     void write_text(std::string_view, std::string_view) override;

@@ -1,7 +1,7 @@
 #include "cli/session.hpp"
 #include "bytecode/compiler.hpp"
 #include "diagnostic/diagnostic.hpp"
-#include "frontend/driver.hpp"
+#include "frontend/importer.hpp"
 #include "platform/stack_probe.hpp"
 #include "runtime/decimal_codec.hpp"
 #include "semantic/checker.hpp"
@@ -18,10 +18,10 @@ Session::~Session() noexcept {
 }
 const CompiledProgram &Session::compile_entry(std::string_view path) {
     DecimalCodec::initialize(first_);
-    auto entry = io_.read_entry(path);
-    auto source = sources_.add(std::move(entry.path_utf8), std::move(entry.bytes));
-    Driver driver(sources_, source);
-    auto ast = driver.parse();
+    // 入口读取、导入闭包读取与 B1 合并统一由加载器完成；失败在加载阶段终止，
+    // 不执行任何顶层语句。--check 与运行模式共用这条路径。
+    Importer importer(first_, sources_, io_);
+    auto ast = importer.load(path);
     Checker checker(first_);
     auto checked = checker.check(*ast);
     BytecodeCompiler compiler(heap_, roots_, first_);

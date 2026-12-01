@@ -1,0 +1,3 @@
+fn dup() {
+    return 2;
+}

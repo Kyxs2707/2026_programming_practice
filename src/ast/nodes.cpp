@@ -6,6 +6,9 @@ AstProgram::~AstProgram() noexcept = default;
 void AstProgram::accept(AstVisitor &v) const {
     v.visit(*this);
 }
+std::vector<std::unique_ptr<TopItem>> AstProgram::release_items() {
+    return items_.release();
+}
 FunctionDecl::FunctionDecl(SourceSpan s, std::uint16_t h, std::string name, SourceSpan name_span,
                            std::vector<Parameter> parameters, std::unique_ptr<BlockStmt> body)
     : TopItem(s, h), name_(std::move(name)), name_span_(std::move(name_span)),
@@ -20,6 +23,12 @@ StructDecl::StructDecl(SourceSpan s, std::uint16_t h, std::string name, SourceSp
       fields_(std::move(fields)) {}
 StructDecl::~StructDecl() noexcept = default;
 void StructDecl::accept(AstVisitor &v) const {
+    v.visit(*this);
+}
+ImportDecl::ImportDecl(SourceSpan s, std::uint16_t h, std::string path, SourceSpan path_span)
+    : TopItem(s, h), path_(std::move(path)), path_span_(std::move(path_span)) {}
+ImportDecl::~ImportDecl() noexcept = default;
+void ImportDecl::accept(AstVisitor &v) const {
     v.visit(*this);
 }
 IntExpr::IntExpr(SourceSpan s, std::uint16_t h, std::string digits)

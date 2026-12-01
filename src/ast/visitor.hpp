@@ -3,6 +3,7 @@ namespace myb {
 class AstProgram;
 class FunctionDecl;
 class StructDecl;
+class ImportDecl;
 class IntExpr;
 class FloatExpr;
 class StringExpr;
@@ -44,6 +45,7 @@ class AstVisitor {
     virtual void visit(const AstProgram &) = 0;
     virtual void visit(const FunctionDecl &) = 0;
     virtual void visit(const StructDecl &) = 0;
+    virtual void visit(const ImportDecl &) = 0;
     virtual void visit(const IntExpr &) = 0;
     virtual void visit(const FloatExpr &) = 0;
     virtual void visit(const StringExpr &) = 0;

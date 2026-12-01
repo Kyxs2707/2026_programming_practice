@@ -1,0 +1,4 @@
+import "mut-a.myb";
+import "mut-b.myb";
+print(even(10));
+print(odd(7));

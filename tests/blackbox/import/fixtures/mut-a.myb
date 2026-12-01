@@ -1,0 +1,6 @@
+fn even(n) {
+    if (n == 0) {
+        return true;
+    }
+    return odd(n - 1);
+}

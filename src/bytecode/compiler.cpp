@@ -170,6 +170,11 @@ void BytecodeCompiler::visit(const AstProgram &n) {
 }
 void BytecodeCompiler::visit(const FunctionDecl &) {}
 void BytecodeCompiler::visit(const StructDecl &) {}
+void BytecodeCompiler::visit(const ImportDecl &n) {
+    // 导入加载器应在合并阶段删除全部 ImportDecl；到达生成器属于内部不变量失败。
+    fail({first_, n.span()}, FailureDomain::Internal, ReasonCode::Invariant,
+         "import declaration reached bytecode compiler");
+}
 void BytecodeCompiler::visit(const IntExpr &n) {
     literal(n);
 }

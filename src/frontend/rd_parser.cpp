@@ -141,6 +141,8 @@ std::unique_ptr<TopItem> RdParser::parse_top_item() {
         return parse_function();
     case TokenKind::Struct:
         return parse_struct();
+    case TokenKind::Import:
+        return parse_import();
     default:
         return parse_statement();
     }
@@ -170,6 +172,21 @@ std::unique_ptr<StructDecl> RdParser::parse_struct() {
     const Token rbrace = expect_token(TokenKind::RBrace, "expected '}' after struct fields");
     return factory_.make<StructDecl>(cover(keyword.span, rbrace.span), std::move(name_text),
                                      name_span, std::move(fields));
+}
+std::unique_ptr<ImportDecl> RdParser::parse_import() {
+    // 路径必须是单个非空字符串字面量；字符串 token 的文本已完成转义解码。
+    // 节点范围覆盖 import 关键字到分号，路径位置取字符串字面量本身。
+    const Token keyword = expect_token(TokenKind::Import, "expected 'import'");
+    Token path = expect_token(TokenKind::String, "expected import path string");
+    const SourceSpan path_span = path.span;
+    std::string path_text = std::move(path.text);
+    if (path_text.empty())
+        fail({failure_, path_span}, FailureDomain::Frontend, ReasonCode::Syntax,
+             "import path must not be empty");
+    const Token semicolon =
+        expect_token(TokenKind::Semicolon, "expected ';' after import path");
+    return factory_.make<ImportDecl>(cover(keyword.span, semicolon.span), std::move(path_text),
+                                     path_span);
 }
 std::vector<Parameter> RdParser::parse_parameters() {
     // 空参数列表合法；逗号后必须继续出现参数名，尾随逗号在右圆括号处按当前单元报错。

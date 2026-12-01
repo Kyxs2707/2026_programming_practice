@@ -1,0 +1,3 @@
+print(add(2, 3));
+import "lib/fwd-lib.myb";
+print("entry");

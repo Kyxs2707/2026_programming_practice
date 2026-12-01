@@ -1,0 +1,3 @@
+print("before");
+import "missing-mod.myb";
+print("after");
