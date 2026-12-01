@@ -1,0 +1,10 @@
+fn bump() {
+    i = 1;
+    return 10;
+}
+let values = [1, 2];
+let i = 0;
+values[i] += bump();
+print(values[0]);
+print(values[1]);
+print(i);

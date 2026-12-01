@@ -3,6 +3,7 @@
 #include "runtime/sequence_ops.hpp"
 #include <algorithm>
 #include <limits>
+#include <utility>
 #ifdef MYB_TEST_HOOKS
 #include "test_hooks.hpp"
 #endif
@@ -255,6 +256,39 @@ void VM::execute(const CompiledProgram &program) {
                 need(1);
                 push(store_.value(top_index - 1));
                 break;
+            case Op::SWAP: {
+                need(2);
+                std::swap(store_.value(top_index - 2), store_.value(top_index - 1));
+                break;
+            }
+            case Op::DUP2: {
+                need(2);
+                // 先取值再依次压入，避免值区写入覆盖尚未复制的第二项。
+                const auto first = store_.value(top_index - 2);
+                const auto second = store_.value(top_index - 1);
+                push(first);
+                push(second);
+                break;
+            }
+            case Op::ROT3: {
+                need(3);
+                // a,b,c → c,a,b：保留 a 的副本后整体上移。
+                const auto a = store_.value(top_index - 3);
+                store_.value(top_index - 3) = store_.value(top_index - 1);
+                store_.value(top_index - 1) = store_.value(top_index - 2);
+                store_.value(top_index - 2) = a;
+                break;
+            }
+            case Op::ROT4: {
+                need(4);
+                // a,b,c,d → d,a,b,c：保留 d 的副本后整体上移。
+                const auto d = store_.value(top_index - 1);
+                store_.value(top_index - 1) = store_.value(top_index - 2);
+                store_.value(top_index - 2) = store_.value(top_index - 3);
+                store_.value(top_index - 3) = store_.value(top_index - 4);
+                store_.value(top_index - 4) = d;
+                break;
+            }
             case Op::DROP:
                 drop();
                 break;

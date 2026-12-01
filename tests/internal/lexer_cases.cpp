@@ -149,6 +149,7 @@ MYB_TEST(lexer_keyword_tokens) {
                        keyword(TokenKind::If, "if"),
                        keyword(TokenKind::Else, "else"),
                        keyword(TokenKind::While, "while"),
+                       keyword(TokenKind::Do, "do"),
                        keyword(TokenKind::For, "for"),
                        keyword(TokenKind::In, "in"),
                        keyword(TokenKind::Return, "return"),
@@ -166,6 +167,8 @@ MYB_TEST(lexer_operator_tokens) {
                        symbol(TokenKind::Slash, "/"),
                        symbol(TokenKind::FloorDivide, "//"),
                        symbol(TokenKind::Percent, "%"),
+                       symbol(TokenKind::PlusPlus, "++"),
+                       symbol(TokenKind::MinusMinus, "--"),
                        symbol(TokenKind::Not, "!"),
                        symbol(TokenKind::Less, "<"),
                        symbol(TokenKind::LessEqual, "<="),
@@ -176,6 +179,12 @@ MYB_TEST(lexer_operator_tokens) {
                        symbol(TokenKind::AndAnd, "&&"),
                        symbol(TokenKind::OrOr, "||"),
                        symbol(TokenKind::Assign, "="),
+                       symbol(TokenKind::PlusAssign, "+="),
+                       symbol(TokenKind::MinusAssign, "-="),
+                       symbol(TokenKind::StarAssign, "*="),
+                       symbol(TokenKind::SlashAssign, "/="),
+                       symbol(TokenKind::FloorDivideAssign, "//="),
+                       symbol(TokenKind::PercentAssign, "%="),
                        symbol(TokenKind::Dot, "."),
                        symbol(TokenKind::Colon, ":"),
                        symbol(TokenKind::Question, "?"),
@@ -228,6 +237,33 @@ MYB_TEST(lexer_operator_longest_match) {
                     {TokenKind::Question, 2, 3, {}},
                     {TokenKind::Question, 3, 4, {}},
                     {TokenKind::EndOfFile, 4, 4, {}}});
+    // 复合赋值与自增自减按最长匹配整体识别，不再拆成两个单字符运算符。
+    require_tokens(50, "//=",
+                   {{TokenKind::FloorDivideAssign, 0, 3, {}},
+                    {TokenKind::EndOfFile, 3, 3, {}}});
+    require_tokens(51, "//==",
+                   {{TokenKind::FloorDivideAssign, 0, 3, {}},
+                    {TokenKind::Assign, 3, 4, {}},
+                    {TokenKind::EndOfFile, 4, 4, {}}});
+    require_tokens(52, "+++",
+                   {{TokenKind::PlusPlus, 0, 2, {}},
+                    {TokenKind::Plus, 2, 3, {}},
+                    {TokenKind::EndOfFile, 3, 3, {}}});
+    require_tokens(53, "----",
+                   {{TokenKind::MinusMinus, 0, 2, {}},
+                    {TokenKind::MinusMinus, 2, 4, {}},
+                    {TokenKind::EndOfFile, 4, 4, {}}});
+    require_tokens(54, "++=",
+                   {{TokenKind::PlusPlus, 0, 2, {}},
+                    {TokenKind::Assign, 2, 3, {}},
+                    {TokenKind::EndOfFile, 3, 3, {}}});
+    require_tokens(55, "=+",
+                   {{TokenKind::Assign, 0, 1, {}},
+                    {TokenKind::Plus, 1, 2, {}},
+                    {TokenKind::EndOfFile, 2, 2, {}}});
+    require_tokens(56, "+=",
+                   {{TokenKind::PlusAssign, 0, 2, {}},
+                    {TokenKind::EndOfFile, 2, 2, {}}});
 }
 
 MYB_TEST(lexer_identifier_and_number_text) {
@@ -374,18 +410,7 @@ MYB_TEST(lexer_lexical_error_table) {
         {std::string("a\0b", 3), 1, 2},
         {std::string("\0x", 2), 0, 1},
         {std::string(";\0", 2), 1, 2},
-        // 未支持运算符整体覆盖。
-        {"++", 0, 2},
-        {"--", 0, 2},
-        {"+=", 0, 2},
-        {"-=", 0, 2},
-        {"*=", 0, 2},
-        {"/=", 0, 2},
-        {"%=", 0, 2},
-        {"//=", 0, 3},
-        {"a//=", 1, 4},
-        {"1++", 1, 3},
-        {"1+=", 1, 3},
+        // 非法字节组合。
         {"&&&", 2, 3},
         {"|||", 2, 3},
     };

@@ -1,0 +1,6 @@
+let values = [1];
+for (let item in values) {
+    do {
+        append(values, item);
+    } while (false);
+}

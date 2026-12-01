@@ -2,6 +2,7 @@
 #include "ast/node.hpp"
 #include "ast/visitor.hpp"
 #include "runtime/operators.hpp"
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -230,6 +231,37 @@ class UnaryExpr final : public Expr {
     SourceSpan operator_span_;
     std::unique_ptr<Expr> operand_;
 };
+/**
+ * @brief 保存自增或自减的写入目标、前后缀形式和运算符位置。
+ *
+ * 目标形状按赋值目标规则检查，最外层分组不改变可写性；节点只表达源码结构，
+ * 读取旧值、计算新值和写回由字节码生成阶段安排。
+ */
+class IncrementExpr final : public Expr {
+  public:
+    IncrementExpr(SourceSpan, std::uint16_t, bool decrement, bool prefix,
+                  SourceSpan operator_span, std::unique_ptr<Expr> target);
+    ~IncrementExpr() noexcept override;
+    void accept(AstVisitor &) const override;
+    bool decrement() const noexcept {
+        return decrement_;
+    }
+    bool prefix() const noexcept {
+        return prefix_;
+    }
+    SourceSpan operator_span() const noexcept {
+        return operator_span_;
+    }
+    const Expr &target() const noexcept {
+        return *target_;
+    }
+
+  private:
+    bool decrement_;
+    bool prefix_;
+    SourceSpan operator_span_;
+    std::unique_ptr<Expr> target_;
+};
 /** @brief 独占算术或比较操作的左右表达式，并保存操作符诊断位置。 */
 class BinaryExpr final : public Expr {
   public:
@@ -441,11 +473,11 @@ class LetStmt final : public Stmt {
     SourceSpan name_span_;
     std::unique_ptr<Expr> initializer_;
 };
-/** @brief 保留原始赋值目标、右侧和赋值符位置。 */
+/** @brief 保留原始赋值目标、右侧和赋值符位置；复合赋值另存对应二元运算。 */
 class AssignStmt final : public Stmt {
   public:
     AssignStmt(SourceSpan, std::uint16_t, std::unique_ptr<Expr> target, std::unique_ptr<Expr> value,
-               SourceSpan operator_span);
+               SourceSpan operator_span, std::optional<BinaryOp> compound);
     ~AssignStmt() noexcept override;
     void accept(AstVisitor &) const override;
     const Expr &target() const noexcept {
@@ -457,11 +489,16 @@ class AssignStmt final : public Stmt {
     SourceSpan operator_span() const noexcept {
         return operator_span_;
     }
+    /** @brief 复合赋值的二元运算种类；普通赋值返回空值。 */
+    std::optional<BinaryOp> compound() const noexcept {
+        return compound_;
+    }
 
   private:
     std::unique_ptr<Expr> target_;
     std::unique_ptr<Expr> value_;
     SourceSpan operator_span_;
+    std::optional<BinaryOp> compound_;
 };
 /** @brief 独占一条以分号结束的表达式语句所含的非空表达式。 */
 class ExprStmt final : public Stmt {
@@ -531,6 +568,24 @@ class WhileStmt final : public Stmt {
   private:
     std::unique_ptr<Expr> condition_;
     std::unique_ptr<BlockStmt> body_;
+};
+/** @brief 保存 do-while 条件和非空循环体；条件在循环体块作用域之外求值。 */
+class DoWhileStmt final : public Stmt {
+  public:
+    DoWhileStmt(SourceSpan, std::uint16_t, std::unique_ptr<BlockStmt> body,
+                std::unique_ptr<Expr> condition);
+    ~DoWhileStmt() noexcept override;
+    void accept(AstVisitor &) const override;
+    const BlockStmt &body() const noexcept {
+        return *body_;
+    }
+    const Expr &condition() const noexcept {
+        return *condition_;
+    }
+
+  private:
+    std::unique_ptr<BlockStmt> body_;
+    std::unique_ptr<Expr> condition_;
 };
 /** @brief 保存循环变量名、来源表达式和循环体。 */
 class ForStmt final : public Stmt {

@@ -95,8 +95,8 @@ MYB_TEST(frontend_edges) {
             REQUIRE(f.header().reason == ReasonCode::Range);
         }
     }
-    for (auto input : {"print(1,);", "1e;", "1e+;", "1.;", ".5;", "12abc;", "0x12;", "1++;", "1--;",
-                       "1+=2;", ";", "\"bad\\q\";", "\"bad\\u{D800}\";", "\"bad\\u{110000}\";",
+    for (auto input : {"print(1,);", "1e;", "1e+;", "1.;", ".5;", "12abc;", "0x12;", ";",
+                       "\"bad\\q\";", "\"bad\\u{D800}\";", "\"bad\\u{110000}\";",
                        "\"bad\\u{}\";", "\"bad\\0\";", "\"bad\n\";", "\"bad"}) {
         try {
             parse(sources, input);
@@ -135,11 +135,11 @@ MYB_TEST(ast_dispatch_and_cleanup) {
         COUNT(AstProgram)
         COUNT(FunctionDecl) COUNT(StructDecl) COUNT(IntExpr) COUNT(FloatExpr) COUNT(StringExpr)
             COUNT(BoolExpr) COUNT(NullExpr) COUNT(NameExpr) COUNT(GroupExpr) COUNT(UnaryExpr)
-                COUNT(BinaryExpr) COUNT(LogicalExpr) COUNT(CallExpr) COUNT(ArrayExpr)
-                    COUNT(ConstructExpr) COUNT(FieldExpr) COUNT(IndexExpr) COUNT(SliceExpr)
-                        COUNT(LetStmt) COUNT(AssignStmt) COUNT(ExprStmt) COUNT(BlockStmt)
-                            COUNT(IfStmt) COUNT(WhileStmt) COUNT(ForStmt) COUNT(ReturnStmt)
-                                COUNT(BreakStmt) COUNT(ContinueStmt)
+                COUNT(IncrementExpr) COUNT(BinaryExpr) COUNT(LogicalExpr) COUNT(CallExpr)
+                    COUNT(ArrayExpr) COUNT(ConstructExpr) COUNT(FieldExpr) COUNT(IndexExpr)
+                        COUNT(SliceExpr) COUNT(LetStmt) COUNT(AssignStmt) COUNT(ExprStmt)
+                            COUNT(BlockStmt) COUNT(IfStmt) COUNT(WhileStmt) COUNT(DoWhileStmt)
+                                COUNT(ForStmt) COUNT(ReturnStmt) COUNT(BreakStmt) COUNT(ContinueStmt)
 #undef COUNT
     };
     struct DestructionProbe final : Expr {

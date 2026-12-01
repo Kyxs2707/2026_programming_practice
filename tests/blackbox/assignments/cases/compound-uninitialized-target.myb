@@ -1,0 +1,6 @@
+fn side() {
+    print("rhs");
+    return 1;
+}
+let value;
+value += side();

@@ -1,0 +1,13 @@
+let total = 0;
+do {
+    let j = 0;
+    do {
+        j += 1;
+        if (j == 2) {
+            break;
+        }
+        total += 1;
+    } while (j < 5);
+    total += 10;
+} while (total < 10);
+print(total);

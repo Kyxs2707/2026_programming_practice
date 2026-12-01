@@ -103,6 +103,8 @@ class RdParser {
     std::unique_ptr<IfStmt> parse_if();
     /** @brief 解析 else 分支；无 else 时返回空指针。 */
     std::unique_ptr<Stmt> parse_else_body();
+    /** @brief 解析 do-while 语句；循环体必须是块，末尾分号强制。 */
+    std::unique_ptr<DoWhileStmt> parse_do_while();
     /** @brief 解析完整表达式。 */
     std::unique_ptr<Expr> parse_expression();
     /** @brief 解析可省略的表达式；当前单元为冒号或右方括号时返回空指针。 */

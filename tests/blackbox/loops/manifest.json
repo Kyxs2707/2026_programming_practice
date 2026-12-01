@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "loops-do-while-at-least-once",
+      "script": "cases/at-least-once.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/at-least-once.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-rechecks-condition",
+      "script": "cases/rechecks-condition.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/rechecks-condition.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-continue-targets-condition",
+      "script": "cases/continue-targets-condition.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/continue-targets-condition.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-break-skips-condition",
+      "script": "cases/break-skips-condition.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/break-skips-condition.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-condition-scope",
+      "script": "cases/condition-scope.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/condition-scope.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-condition-type",
+      "script": "cases/condition-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/condition-type.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-nested",
+      "script": "cases/nested.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/nested.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-return",
+      "script": "cases/return-from-function.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/return-from-function.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "loops-do-while-missing-while",
+      "script": "cases/missing-while.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/missing-while.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-missing-semicolon",
+      "script": "cases/missing-semicolon.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/missing-semicolon.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-body-not-block",
+      "script": "cases/body-not-block.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/body-not-block.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "loops-do-while-check-mode",
+      "script": "cases/check-mode.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "expect_files": [
+        {
+          "path": "created.txt",
+          "absent": true
+        }
+      ]
+    },
+    {
+      "id": "loops-do-while-active-for-mutation",
+      "script": "cases/active-for-mutation.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/active-for-mutation.stdout",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[IterationMutation\\]: .*\\n(?:.*\\n)*"
+    }
+  ]
+}

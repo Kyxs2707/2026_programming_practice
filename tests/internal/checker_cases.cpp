@@ -45,6 +45,32 @@ MYB_TEST(checker_contract) {
         rejects(text, FailureDomain::Structure, ReasonCode::Syntax);
     check_text("let x; ((x))=1; (make()[0])=2; obj.field=3; arr[0].field=4;");
 }
+MYB_TEST(checker_do_while_and_updates) {
+    check_text("let i=0; do { i++; if(i==2){continue;} break; } while(i<3);");
+    check_text("do { while(false){break;} } while(false);");
+    check_text("struct P{n:Int64;f:Float64;} let p=P{n:1,f:1.0}; p.n+=1; p.f*=2; p.n++; ++p.f;");
+    check_text("let a=[1]; a[0]+=1; a[0]--; a[(0)]++; a[0]+=a[0];");
+    check_text(
+        "let i=0; ((i)) += 1; (i)++; ++(i); (i)--; x = i++; f(i++); a[i++]; while(i++<3){break;}");
+    check_text("fn f(){let i=0; do { continue; } while(false); return i;}");
+    check_text("let i=0; do { let i=1; } while(i<0);");
+    check_text("do {} while(true);");
+    // 目标形状错误在加载阶段按结构错误拒绝。
+    for (auto text : {"1++;", "--1;", "i++++;", "++i++;", "i-- = 1;", "(1+2) += 1;", "f() += 1;",
+                      "[1] -= 1;", "true++;", "null++;", "(i+1)++;", "++(i+1);"})
+        rejects(text, FailureDomain::Structure, ReasonCode::Syntax);
+    // 循环深度：do-while 之外的 break/continue 仍非法。
+    for (auto text : {"do {} while(false); break;", "do {} while(false); continue;"})
+        rejects(text, FailureDomain::Structure, ReasonCode::Syntax);
+    for (auto text : {"do { let x; let x; } while(false);", "do { let print; } while(false);"})
+        rejects(text, FailureDomain::Structure, ReasonCode::Declaration);
+    // 新节点的字面量范围检查覆盖条件和右侧。
+    for (auto text : {"do {} while(9223372036854775808);", "i += 9223372036854775808;",
+                      "i %= (9223372036854775808);", "a[9223372036854775808]++;",
+                      "a[1] += 9223372036854775808;"})
+        rejects(text, FailureDomain::Frontend, ReasonCode::Range);
+}
+
 MYB_TEST(frontend_parse) {
     std::ifstream input("tests/fixtures/frontend/all_syntax.myb", std::ios::binary);
     REQUIRE(input.good());

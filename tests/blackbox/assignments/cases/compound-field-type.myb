@@ -1,0 +1,5 @@
+struct Pair {
+    count: Int64;
+}
+let p = Pair{count: 1};
+p.count /= 2;

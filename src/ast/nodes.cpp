@@ -71,6 +71,14 @@ UnaryExpr::~UnaryExpr() noexcept = default;
 void UnaryExpr::accept(AstVisitor &v) const {
     v.visit(*this);
 }
+IncrementExpr::IncrementExpr(SourceSpan s, std::uint16_t h, bool decrement, bool prefix,
+                             SourceSpan operator_span, std::unique_ptr<Expr> target)
+    : Expr(s, h), decrement_(decrement), prefix_(prefix), operator_span_(std::move(operator_span)),
+      target_(std::move(target)) {}
+IncrementExpr::~IncrementExpr() noexcept = default;
+void IncrementExpr::accept(AstVisitor &v) const {
+    v.visit(*this);
+}
 BinaryExpr::BinaryExpr(SourceSpan s, std::uint16_t h, ArithmeticOrCompare op,
                        SourceSpan operator_span, std::unique_ptr<Expr> left,
                        std::unique_ptr<Expr> right)
@@ -143,9 +151,10 @@ void LetStmt::accept(AstVisitor &v) const {
     v.visit(*this);
 }
 AssignStmt::AssignStmt(SourceSpan s, std::uint16_t h, std::unique_ptr<Expr> target,
-                       std::unique_ptr<Expr> value, SourceSpan operator_span)
+                       std::unique_ptr<Expr> value, SourceSpan operator_span,
+                       std::optional<BinaryOp> compound)
     : Stmt(s, h), target_(std::move(target)), value_(std::move(value)),
-      operator_span_(std::move(operator_span)) {}
+      operator_span_(std::move(operator_span)), compound_(compound) {}
 AssignStmt::~AssignStmt() noexcept = default;
 void AssignStmt::accept(AstVisitor &v) const {
     v.visit(*this);
@@ -175,6 +184,13 @@ WhileStmt::WhileStmt(SourceSpan s, std::uint16_t h, std::unique_ptr<Expr> condit
     : Stmt(s, h), condition_(std::move(condition)), body_(std::move(body)) {}
 WhileStmt::~WhileStmt() noexcept = default;
 void WhileStmt::accept(AstVisitor &v) const {
+    v.visit(*this);
+}
+DoWhileStmt::DoWhileStmt(SourceSpan s, std::uint16_t h, std::unique_ptr<BlockStmt> body,
+                         std::unique_ptr<Expr> condition)
+    : Stmt(s, h), body_(std::move(body)), condition_(std::move(condition)) {}
+DoWhileStmt::~DoWhileStmt() noexcept = default;
+void DoWhileStmt::accept(AstVisitor &v) const {
     v.visit(*this);
 }
 ForStmt::ForStmt(SourceSpan s, std::uint16_t h, std::string name, SourceSpan name_span,

@@ -1,0 +1,5 @@
+let n = 0;
+do {
+    write_text("created.txt", "x");
+    n += 1;
+} while (n < 3);
