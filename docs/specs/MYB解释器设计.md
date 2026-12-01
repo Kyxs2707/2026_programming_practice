@@ -12,11 +12,11 @@
 
 2026-11-30，按[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.30 澄清错误调用链文本的契约边界，示例改为当前实现格式；同时更新过期的实现状态说明。
 
-2026-12-01，按语言设计讨论记录 D73–D77 同步语言 0.3 的循环扩展：do-while 的关键字/AST/分支生成，复合赋值与 `++`/`--` 的求值顺序、栈重排指令，`range` 的内置签名范围、Range 值/对象/GC/显示/相等/复制与迭代。同日再按 D78 同步语言 0.4 的 Unicode 标识符：生成表、词法判定、E1/E2/E3 排除与专用错误分类。语言行为以 [MYB 语言规范 v0.4](MYB语言规范.md) 的 D01–D78 为准；批准日期与既有架构决定保持原记录。
+2026-12-01，按语言设计讨论记录 D73–D77 同步语言 0.3 的循环扩展：do-while 的关键字/AST/分支生成，复合赋值与 `++`/`--` 的求值顺序、栈重排指令，`range` 的内置签名范围、Range 值/对象/GC/显示/相等/复制与迭代。同日再按 D78 同步语言 0.4 的 Unicode 标识符：生成表、词法判定、E1/E2/E3 排除与专用错误分类。同日再按 D79–D85 同步语言 0.5 的多文件导入：导入加载器、SourceManager 多源、B1 静态展开合并为单个 AST、路径与错误映射、导入深度上限与测试验收。语言行为以 [MYB 语言规范 v0.5](MYB语言规范.md) 的 D01–D85 为准；批准日期与既有架构决定保持原记录。
 
 ## 设计依据与审阅范围
 
-本稿把已讨论的架构落实为可据以编写实施计划的接口、数据结构和算法。语言行为以 [MYB 语言规范 v0.4](MYB语言规范.md) 的 D01–D78 为准，课程目标见 [原始需求](../requirements/原始需求文档.md)。[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.1–4.29 保存用户逐轮确认的路线及参考依据；语言讨论历史仍单独保存。
+本稿把已讨论的架构落实为可据以编写实施计划的接口、数据结构和算法。语言行为以 [MYB 语言规范 v0.5](MYB语言规范.md) 的 D01–D85 为准，课程目标见 [原始需求](../requirements/原始需求文档.md)。[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.1–4.29 保存用户逐轮确认的路线及参考依据；语言讨论历史仍单独保存。
 
 MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服务于数据处理与终端交互应用，先支持 Windows，平台能力与语言核心分离。宿主使用 C++20，手写词法分析器与递归下降解析器构造 AST，全文件结构检查后由独立生成器生成栈式字节码，再由 VM 执行。普通变量动态改绑，结构字段写入受约束；不增加全局静态类型系统。
 
@@ -33,7 +33,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 
 本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导；现行实现与验收记录见[需求覆盖表](../reports/需求覆盖表.md)。
 
-首版不增加 REPL、模块导入、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。随机数、计时、非阻塞按键及终端绘制仍是后续独立语言能力讨论；本稿不替它们决定游戏实现。
+首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。随机数、计时、非阻塞按键及终端绘制仍是后续独立语言能力讨论；本稿不替它们决定游戏实现。
 
 ## 模块、依赖与完整执行链
 
@@ -41,7 +41,8 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 |---|---|---|
 | 入口与驱动 | Unicode argv → 运行模式、退出状态 | CLI、Session 寿命、阶段切换；不解析 MYB 语法 |
 | 源码与诊断 | 原始字节/SourceSpan → 源码记录/文本诊断 | 严格 UTF-8、行索引、首错；不执行用户代码 |
-| 前端与 AST | SourceId → unique_ptr<AstProgram> | 手写词法分析器、递归下降解析器、树形所有权；借用 SourceManager |
+| 前端与 AST | SourceId → unique_ptr<AstProgram> | 手写词法分析器、递归下降解析器、树形所有权；借用 SourceManager（单文件） |
+| 导入加载器 | 入口路径 → 合并后的 unique_ptr<AstProgram> | 读取导入闭包、相对路径解析、绝对路径去重、环与深度检查、B1 内联合并；借用 HostIO、SourceManager 与前端解析器 |
 | 结构检查与绑定布局 | AST → CheckedAst、声明/字面量侧表 | 全文件结构合法性、声明点解析、槽位分配；不推断运行值 |
 | 字节码生成 | CheckedAst → CompiledProgram | 指令、副表、位置、容量分析；借用受保护 Heap 建常量 |
 | VM | CompiledProgram → 程序副作用或首错 | 动态运算、统一值区、显式帧、遍历及清理 |
@@ -50,9 +51,11 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 
 ```mermaid
 flowchart LR
-    A[Unicode 命令行与原始源文件] --> B[SourceManager / UTF-8 验证]
-    B --> C[手写 Lexer + 递归下降 Parser / AST]
-    C --> D[全文件结构检查 / CheckedAst]
+    A[Unicode 命令行与入口路径] --> L[导入加载器 / 读取入口与导入闭包]
+    L --> B[SourceManager / UTF-8 验证]
+    B --> C[手写 Lexer + 递归下降 Parser / 每文件 AST]
+    C --> M[导入加载器 / 路径去重、环检测与 B1 合并 / 单个 AstProgram]
+    M --> D[全文件结构检查 / CheckedAst]
     D --> E[独立字节码生成 / 容量核验]
     E --> F{模式}
     F -->|执行| G[栈式 VM / 显式帧]
@@ -63,13 +66,13 @@ flowchart LR
     I -. 临时根 .-> J
 ```
 
-执行链必须是读取 → 编码验证 → 全文件词法与语法解析 → 全文件结构检查 → 所有单元字节码生成与内部核验 → 执行。任一执行前阶段失败，连文件前部的 print 都不得执行。`--check` 在生成和内部核验成功后释放产物，不进入 VM、不读取程序 stdin、不调用内置、不写出字节码。
+执行链必须是读取入口与导入闭包 → 每个文件的编码验证与全文件词法/语法解析 → 导入去重、环检测与 B1 合并为单个程序 → 全文件结构检查 → 所有单元字节码生成与内部核验 → 执行。读取入口文件、读取导入文件、解析任一文件、检测环或合并失败都发生在执行前阶段，连文件前部的 print 都不得执行。`--check` 在生成和内部核验成功后释放产物，不进入 VM、不读取程序 stdin、不调用内置、不写出字节码。
 
-阶段接口推荐为 `Driver::parse()`、`Checker::check(const AstProgram&)`、`BytecodeCompiler::compile(const CheckedAst&, CompiledProgram&)`、`VM::execute(const CompiledProgram&)`。编译器写入 Session 内地址稳定的 CompiledProgram，避免生成期根提供者指向一个随后移动的返回值。失败通过下文的专用故障对象传播，不返回可执行的半成品。
+阶段接口推荐为导入加载器（`src/frontend/importer.*`）、`Driver::parse()`、`Checker::check(const AstProgram&)`、`BytecodeCompiler::compile(const CheckedAst&, CompiledProgram&)`、`VM::execute(const CompiledProgram&)`。加载器对每个文件调用 `Driver::parse()`，再用合并后的单个 `AstProgram` 进入后续阶段；编译器写入 Session 内地址稳定的 CompiledProgram，避免生成期根提供者指向一个随后移动的返回值。失败通过下文的专用故障对象传播，不返回可执行的半成品。
 
 ### 会话寿命与共享约定
 
-一个 CLI 命令对应一个单线程 Session，不并行执行 MYB、不允许内置重入 VM。RootRegistry 先于所有根创建、最后销毁。SourceManager 和 Program/Schema 均覆盖执行和诊断所需寿命，Heap 对象地址不搬移；VM、全局表、常量提供者和宿主临时集合分别登记根。
+一个 CLI 命令对应一个单线程 Session，不并行执行 MYB、不允许内置重入 VM。RootRegistry 先于所有根创建、最后销毁。SourceManager 覆盖执行和诊断所需寿命并持有入口与全部导入文件的源码记录；Program/Schema 同样覆盖执行和诊断所需寿命，Heap 对象地址不搬移；VM、全局表、常量提供者和宿主临时集合分别登记根。
 
 生成完成后可释放 CheckedAst 与 AST；编译产物不得借用其名称或节点。统一边界在状态仍可用时保存诊断，随后执行无分配清理：结束活动遍历、清空帧/全局及编译临时根、销毁 VM；撤销 ProgramConstants 根；禁止后续 GC 并清空 Heap；再销毁 Heap、Program/Schema、SourceManager 和 RootRegistry。诊断记录只保存独立拥有的宿主文本副本及值类型元数据，不借用受管 Value；低内存时只保留固定首错记录。实际对象清空早于 Schema 销毁，根注销早于 Registry 销毁。
 
@@ -81,7 +84,7 @@ Value 的普通赋值、参数和返回都复制值表示，对象引用保留�
 
 ### 源码与位置接口
 
-`SourceManager` 在本次命令期间拥有源码记录；源码读取不经过 Windows 文本换行转换，保留开头 BOM 及全部原始字节。记录发布后字节不可修改，程序编译产物和运行诊断存续期间 `SourceManager` 同样存活。首版只有一个入口源文件，`SourceId` 仍用于明确位置归属，不意味着支持 import。
+`SourceManager` 在本次命令期间拥有源码记录；源码读取不经过 Windows 文本换行转换，保留开头 BOM 及全部原始字节。记录发布后字节不可修改，程序编译产物和运行诊断存续期间 `SourceManager` 同样存活。一次命令可登记多个源文件：入口文件与每个导入文件各占一个 `SourceId`，源码位置、诊断路径与行列按各自记录计算，导入支持不改变记录发布后字节不可修改的约束。
 
 ```cpp
 using SourceId = std::uint32_t;
@@ -136,7 +139,7 @@ class RdParser {
 std::unique_ptr<AstProgram> Driver::parse();
 ```
 
-`TokenKind` 区分关键字、名称、整数字面量、浮点字面量、字符串字面量、运算符与标点及 `EndOfFile`。`Token` 拥有文本，不借用词法缓冲或 `yytext`；解析器把文本移入 AST 节点。关键字表包含 `let fn struct if else while for in return break continue do true false null` 共 15 个；`do` 作为关键字优先于名称。`Lexer` 在已校验的 UTF-8 原字节上按最长匹配切分：关键字优先于名称，浮点优先于整数，双字符运算符优先于单字符，未支持的多字符组合整体拒绝。
+`TokenKind` 区分关键字、名称、整数字面量、浮点字面量、字符串字面量、运算符与标点及 `EndOfFile`。`Token` 拥有文本，不借用词法缓冲或 `yytext`；解析器把文本移入 AST 节点。关键字表包含 `let fn struct if else while for in return break continue do true false null import` 共 16 个；`do` 与 `import` 作为关键字优先于名称。`Lexer` 在已校验的 UTF-8 原字节上按最长匹配切分：关键字优先于名称，浮点优先于整数，双字符运算符优先于单字符，未支持的多字符组合整体拒绝。
 
 `Lexer::next()` 跳过 trivia：空格、Tab、LF、CRLF、单独 CR、`#` 单行注释，以及位于字节 0 的开头 BOM；顶层其他位置的 BOM 报词法错误，字符串内容与注释内的 BOM 按普通内容处理。EOF 返回 `{source, bytes.size(), bytes.size()}` 的空范围；到达 EOF 后再次调用仍返回同一空范围，不重复报错。源码中的内部 NUL 按单字节非法源字符报错，不当作 EOF 截断源码。
 
@@ -148,7 +151,7 @@ std::unique_ptr<AstProgram> Driver::parse();
 
 关键字仍按整段 ASCII 字节比较；全角形式不会进入关键字表，而是按 E3 拒绝。名称身份、列号与跨度规则分别由语言规范第 2.1 节与第 11.1 节规定，`SourceManager` 与名称池不做规范化或转写。
 
-`RdParser` 只向前看一个 token，构造时读取第一个 token。声明与语句用递归下降逐层解析，`parse_statement` 在 `while` 分支之外增加 `do` 分支：块、`while`、括号条件与结尾分号；表达式按优先级分层：`||`、`&&`、比较（最多一个操作符）、加减、乘除整除取余、一元（含前缀 `++`/`--`）、后缀访问（含后缀 `++`/`--`）与 primary。每个 AST 节点先构造子节点，再经未改动的 `AstFactory` 构造父节点，不创建临时合成节点。节点范围从首 token 起点到末 token 终点；空程序使用 `{source,0,0}`；空块与空数组节点的范围包含其分隔符；省略的初始化、else、返回表达式、切片端点及空参数/实参/字段列表不生成节点；名称、操作符、字段/下标/切片访问符号的位置分别记录。语法错误在当前 token 的范围报告 `FrontendFailure(Frontend, Syntax)`；解析不恢复、不收集第二个错误，异常展开时已构造的子树由 `unique_ptr` 清理。
+`RdParser` 只向前看一个 token，构造时读取第一个 token。顶层解析依次识别函数声明、结构声明、`import` 声明与普通语句，`import` 声明产生 `ImportDecl`；import 出现在函数体、代码块或表达式等非顶层位置时按当前 token 的语法错误拒绝。声明与语句用递归下降逐层解析，`parse_statement` 在 `while` 分支之外增加 `do` 分支：块、`while`、括号条件与结尾分号；表达式按优先级分层：`||`、`&&`、比较（最多一个操作符）、加减、乘除整除取余、一元（含前缀 `++`/`--`）、后缀访问（含后缀 `++`/`--`）与 primary。每个 AST 节点先构造子节点，再经未改动的 `AstFactory` 构造父节点，不创建临时合成节点。节点范围从首 token 起点到末 token 终点；空程序使用 `{source,0,0}`；空块与空数组节点的范围包含其分隔符；省略的初始化、else、返回表达式、切片端点及空参数/实参/字段列表不生成节点；名称、操作符、字段/下标/切片访问符号的位置分别记录。语法错误在当前 token 的范围报告 `FrontendFailure(Frontend, Syntax)`；解析不恢复、不收集第二个错误，异常展开时已构造的子树由 `unique_ptr` 清理。
 
 每个可能递归的入口（表达式、一元、语句、块、if 等）使用 RAII 深度计数，上限 4096。合法程序的 AST 高度最多 1024；嵌套结构每层约消耗 2–4 层解析递归，2026-11-30 实测在 4096 上限下嵌套分组与嵌套调用均可达到 AST 1024，不再先于 AST 上限被拒绝。超过上限时按当前位置报 `HostFailure(Resource, Capacity)`，退出 3，不等 AST 工厂先失败，也不让宿主调用栈先溢出。删除 Flex 生成后端原有的 `INT_MAX` 词法缓冲上限；手写实现使用 `size_t`/`uint64_t` 偏移，超大源码仍由容器和内存边界按 Resource 故障处理。
 
@@ -165,6 +168,7 @@ std::unique_ptr<AstProgram> Driver::parse();
 | `AstProgram` | `vector<unique_ptr<TopItem>> items` |
 | `FunctionDecl` | 名称及位置；有序参数名称/位置；`unique_ptr<BlockStmt> body` |
 | `StructDecl` | 名称及位置；有序 `FieldDecl{name, name_span, TypeRef}` |
+| `ImportDecl` | 路径文本及路径 `SourceSpan`；导入加载器合并后移除，不留在可执行 AST 中 |
 | `IntExpr` / `FloatExpr` / `StringExpr` | 原整数词素 / 原浮点词素 / 已解码 UTF-8 字符串 |
 | `BoolExpr` / `NullExpr` / `NameExpr` | Bool 值 / 无额外载荷 / 名称及位置 |
 | `GroupExpr` | 内部表达式；保留括号覆盖范围 |
@@ -203,11 +207,51 @@ std::unique_ptr<AstProgram> Driver::parse();
 
 检查辅助表可以临时以 `const Node*` 为键，前提是其所属 `CheckedAst` 不超过 AST 寿命。生成完成后先得到完全独立的编译产物，再释放辅助表及 AST；编译后函数、字段、常量、源码映射拥有独立存储，不能留下节点地址、字符串视图或词法缓冲引用。`SourceManager` 单独保留至程序结束。
 
+## 多文件导入加载与合并
+
+语言 0.5 的 `import` 由 `src/frontend/importer.*` 的导入加载器实现。`Session::compile_entry` 改用加载器产出合并后的单个 `AstProgram`，后续 Checker、BytecodeCompiler 与 VM 不变。CLI 仍只接受一个入口文件，命令行多文件参数仍是用法故障 2；导入闭包由程序源码中的 import 路径展开，不增加 `-I`、搜索路径或命令行参数。`--check` 与运行模式走同一加载路径。
+
+加载流程：
+
+1. 用 `HostIO::read_entry` 读取入口文件，沿用入口 I/O 错误语义（`EntryIO`，退出码 2）。
+2. 以入口程序为根做深度优先遍历：对每个尚未加载的 import 目标解析路径，用 `HostIO::read_import(path, base_directory)` 读取源码，经 `SourceManager::add` 登记并验证 UTF-8，再用 `Driver::parse()` 解析为独立 `AstProgram`。
+3. 同一文件按解析后的绝对路径去重，只登记、解析与合并一次。重复导入为取得目标绝对路径仍会重新读取文件字节，但不再登记、解析或展开。加载中的文件构成导入链，链上再次遇到同一文件即为环。
+4. 导入链深度上限 256 层；超限报 `resource error [Capacity]`、退出码 3。
+5. 按 B1 规则静态展开合并：按源码顺序扫描入口文件的顶层项；遇到 `ImportDecl` 且目标尚未展开时，把目标文件的顶层项原地插入（其中的 `ImportDecl` 同样递归展开）；目标已展开则移除该 `ImportDecl`；最终得到单个 `AstProgram`，并删除全部 `ImportDecl`。合并后程序的 span 取入口程序 span，height 取各文件程序高度最大值。
+
+路径与文件身份：
+
+- import 路径相对当前源文件所在目录解析；入口文件的命令行路径仍相对启动工作目录（沿用入口读取规则）。
+- 支持绝对路径；不自动补扩展名、不搜索路径、不展开环境变量或用户目录。
+- 同一文件按解析后的绝对路径文本去重：去重键为 `read_entry`/`read_import` 返回的绝对 UTF-8 路径。`GetFullPathNameW` 不折叠大小写、不展开短文件名、不解析符号链接，因此这些写法在路径文本不同时按不同文件处理；相对写法不同、归一化后路径文本相同的路径只加载一次。
+- 导入文件读取失败（缺失、不可读、目录、读取错误）由加载器映射为 `FrontendFailure(Frontend, IO)`，位置取 import 语句中路径字面量的 span，消息附目标路径与 OS 代码，退出码 1；入口文件读取失败仍是 `EntryIO`、退出码 2。导入文件非法 UTF-8 由 `SourceManager::add` 按前端编码错误拒绝，退出码 1。
+- 子目录、Unicode 与含空格路径按既有 UTF-8 与宽字符桥接规则处理。
+
+检查与执行边界：
+
+- 加载阶段完成整个导入闭包的词法、语法与结构检查（含跨文件声明冲突）后才执行任何语句；任一文件失败都不产生输出，入口文件在 import 之前的输出也不执行。
+- 环在加载阶段拒绝：报告 `StructureFailure(Structure, Declaration)`，位置取形成环的 import 路径 span，退出码 1。同一文件的重复导入不是环；入口文件被自己直接或间接导入属于环。
+- 导入文件的函数与结构在结构检查阶段全程序预登记；顶层 let 是普通全局绑定，执行到其语句时建立。合并后的 AST 与单文件程序一致，Checker 的三遍检查不需要模块概念。
+- 执行阶段按合并后的顶层项顺序执行；B1 展开位置即执行位置，函数/结构声明项不产生动作，重复导入无动作。`--check` 在加载、合并、结构检查、字节码生成与核验后释放产物，不进入 VM。
+- `ImportDecl` 合并后不应再出现在 AST 中；`AstVisitor` 仍保留 `visit(const ImportDecl&)`，Checker 与 BytecodeCompiler 在该访问入口按内部不变量处理，不把残留导入项当作可执行语句。
+
+诊断与容量：
+
+- 导入读取失败、环与深度超限的位置取 import 语句的路径字面量（环消息附目标绝对路径）；被导入文件内部的编码、语法与结构错误使用该文件自身位置。诊断显示的路径按启动 cwd 解析为绝对路径。合并后 AST 各节点保留原文件 `SourceId`，运行错误指向实际源文件与行列。
+- 每个源文件受既有 AST 高度 1024 与解析递归 4096 限制；导入链深度上限 256。没有单独的导入文件数量上限，文件数、名称池与容器总量受宿主资源与 `uint32` 编号约束，超限按既有 Resource 分类报告。
+- `SourceManager` 在一次命令内持有入口与全部导入文件记录，诊断在会话清理前仍可定位每个 `SourceId`；会话收尾顺序不变。
+
+测试验收责任：
+
+- 内部测试覆盖：B1 内联顺序、菱形依赖与重复导入只执行一次、模块顶层 let 全局绑定、跨文件前向调用、非顶层 import 语法错误、缺失导入 `Frontend [IO]` 退出码 1、环 `Structure [Declaration]` 退出码 1、跨文件声明冲突、导入深度上限、`--check` 不执行模块顶层代码、入口缺失仍为 2。
+- 黑盒用例用 manifest 的 `files` 把模块源码复制到隔离目录，覆盖内联顺序、菱形依赖、路径去重、Unicode/空格路径、缺失/非法 UTF-8/语法错误/环/声明冲突与 `--check` 模式；默认清单与分组清单同时登记。
+- 运行错误按合并后源码顺序定位实际文件与行列；断言阶段、类别、退出码与位置前缀，不逐字匹配消息文本。
+
 ## 全文件结构检查与字面量规范化
 
 ### 三遍检查与登记
 
-检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 22 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
+检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。多文件导入时，检查对象是导入加载器合并后的程序，第 1 遍收集的全局名称集合覆盖全部文件，跨文件重名按同一规则拒绝；导入环、导入读取与深度错误由加载器在进入检查前报告。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 22 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
 
 第 2 遍在所有结构名已知后检查结构字段：同一结构不得重复字段名；类型只能是五个已支持基类型或已登记结构，允许一个 `?`。保存字段声明顺序及解析后的 `FieldType{base_kind, optional_struct_id, nullable}`，支持前向、自身和相互引用；不构造实例，不追踪递归展开，不将 `Null` 当基类型。函数固定形参数量来自有序参数列表，不在登记时执行函数体。
 
@@ -936,7 +980,7 @@ MYB 自己先验证完整数字文法，源码模式不允许符号/首尾空白
 
 ## 22 个内置的实现责任
 
-所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。
+所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。22 个内置保持全局 prelude：多文件导入不改变内置名称集合、调用方式或受保护名称规则，也不引入模块访问语法。
 
 | 实现组 | 固定数量 | 关键实现责任 |
 |---|---|---|
@@ -959,13 +1003,13 @@ join 在创建结果前逐项确认所有元素是 String，并以 checked 算�
 
 ### 平台接口
 
-HostIO 为单会话对象，保存启动工作目录和标准流状态；VM、内置和诊断只调用它，不直接使用 Windows API。建议方法为 `read_entry(path)`、`read_line(Utf8Sink&) -> LineStatus`、`read_text(path, Utf8Sink&)`、`write_text(path, utf8)`、`write_stdout(utf8, append_lf)`、`write_stderr(utf8)`。LineStatus 仅区分 Line/End；read_entry 返回拥有存储的原字节与解析后的路径。平台模块不认识 Value、RootedValue 或 Heap，不负责 MYB 类型检查和对象构造。
+HostIO 为单会话对象，保存启动工作目录和标准流状态；VM、内置、诊断与导入加载器只调用它，不直接使用 Windows API。建议方法为 `read_entry(path)`、`read_import(path, base_directory)`、`read_line(Utf8Sink&) -> LineStatus`、`read_text(path, Utf8Sink&)`、`write_text(path, utf8)`、`write_stdout(utf8, append_lf)`、`write_stderr(utf8)`。LineStatus 仅区分 Line/End；read_entry 与 read_import 返回拥有存储的原字节与解析后的绝对路径。read_import 按 base_directory 解析导入文件的相对路径，失败只抛 IoFailure、不记录 EntryIO。平台模块不认识 Value、RootedValue 或 Heap，不负责 MYB 类型检查和对象构造。
 
-Utf8Sink 的接口仅为按长度 `append(std::span<const char>)`，允许传播故障；内置桥接用 TextBuilder 实现它，故输入增长仍经受控入口，可能 GC。平台层只保持 OS/编码状态完整，不借用 VM 槽位。read_line 得到 Line 或 read_text 成功后，由内置桥接调用 `Heap::make_string(..., out)`；End 由桥接写 null。HostIO 抛含错误种类/OS 代码的宿主 IoFailure，不自身决定 MYB 退出状态；入口读源将打开/读取失败映射为 2，内置将操作失败映射为 1，容量/实际分配失败仍交统一边界映射为 3。
+Utf8Sink 的接口仅为按长度 `append(std::span<const char>)`，允许传播故障；内置桥接用 TextBuilder 实现它，故输入增长仍经受控入口，可能 GC。平台层只保持 OS/编码状态完整，不借用 VM 槽位。read_line 得到 Line 或 read_text 成功后，由内置桥接调用 `Heap::make_string(..., out)`；End 由桥接写 null。HostIO 抛含错误种类/OS 代码的宿主 IoFailure，不自身决定 MYB 退出状态；入口读源将打开/读取失败映射为 2，导入读源失败由加载器映射为前端 I/O 错误 1，内置将操作失败映射为 1，容量/实际分配失败仍交统一边界映射为 3。
 
-Windows 入口使用 `wmain` 与 UCRT GCC 的 `-municode`，在宽参数仍完整时严格转 UTF-8；文件系统操作使用宽路径 CreateFileW 等。相对路径按启动工作目录解析，不主动改变进程 cwd。文本 U+0000 按长度保留，路径包含 NUL 时拒绝；不经过 ANSI 代码页，不用窄 fopen 解释中文路径。非法 UTF-16 argv 是用法故障 2；程序传入的不可用路径是运行 I/O 故障 1。
+Windows 入口使用 `wmain` 与 UCRT GCC 的 `-municode`，在宽参数仍完整时严格转 UTF-8；文件系统操作使用宽路径 CreateFileW 等。命令行入口的相对路径按启动工作目录解析，不主动改变进程 cwd；导入文件的相对路径由加载器按当前源文件目录解析后传入 read_import。文本 U+0000 按长度保留，路径包含 NUL 时拒绝；不经过 ANSI 代码页，不用窄 fopen 解释中文路径。非法 UTF-16 argv 是用法故障 2；程序传入的不可用路径是运行 I/O 故障 1。
 
-`read_entry` 在打开源文件前完成 GetFullPathNameW 解析与严格 UTF-16→UTF-8 转换，将绝对路径文本保存到本次读取拥有的缓存；成功时把缓存转交 EntryBytes。打开、读取或关闭产生 IoFailure 时，先保存 EntryIO 首错及原 OS 代码，再复用缓存构造消息；路径解析或编码转换尚未完成时使用原参数，由诊断通路统一转义控制字符。首次宿主分配或容量失败为 3；已记录入口故障后，消息分配失败仍保留退出 2。入口失败不构造源码行列或用户调用链。
+`read_entry` 在打开源文件前完成 GetFullPathNameW 解析与严格 UTF-16→UTF-8 转换，将绝对路径文本保存到本次读取拥有的缓存；成功时把缓存转交 EntryBytes。打开、读取或关闭产生 IoFailure 时，先保存 EntryIO 首错及原 OS 代码，再复用缓存构造消息；路径解析或编码转换尚未完成时使用原参数，由诊断通路统一转义控制字符。首次宿主分配或容量失败为 3；已记录入口故障后，消息分配失败仍保留退出 2。入口失败不构造源码行列或用户调用链。`read_import` 共用同一宽路径桥接与二进制字节通路，先按 base_directory 解析再打开；失败只抛 IoFailure，不写 EntryIO 首错，由导入加载器转换为 `Frontend [IO]`、退出码 1。
 
 分别对 stdin/stdout/stderr 使用 GetConsoleMode 识别真实控制台；识别成功走 ReadConsoleW/WriteConsoleW，并严格转换 UTF-16/UTF-8。重定向文件和管道走 ReadFile/WriteFile，字节解释固定 UTF-8。流按实际操作时验证，不因没有使用的 stdin/stdout 无效就阻止 --check 通过，也不为探测而消费输入。普通文件同样采用二进制字节通路；不修改控制台代码页，不经 CRT 文本模式转换 CRLF，也不把字节 0x1A 当管道/文件 EOF。[Windows 控制台接口依据](https://learn.microsoft.com/en-us/windows/console/writeconsole)、[CPython 相近的 Windows 桥接思路](https://peps.python.org/pep-0528/)
 
@@ -985,16 +1029,18 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 ### 命令行具体规则
 
-本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --help`、`myb --version`；`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。--check 不重复，必须在文件前；help/version 单独使用，不能与文件或其他模式混合。未知选项、多文件、无文件和其他多余参数为用法故障 2。首版没有传入 MYB 用户程序的 argv。
+本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --help`、`myb --version`；`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。--check 不重复，必须在文件前；help/version 单独使用，不能与文件或其他模式混合。未知选项、多文件、无文件和其他多余参数为用法故障 2。语言 0.5 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。
 
-版本显示 `myb 0.3.0 (language 0.4)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；从未取得的行列不伪造为 1:1。
+版本显示 `myb 0.4.0 (language 0.5)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
 
 | 退出状态 | 分类 |
 |---|---|
 | 0 | 执行、检查、帮助或版本成功 |
-| 1 | 源码 UTF-8/词法/语法/结构、MYB 运行错误（含程序 I/O） |
+| 1 | 源码 UTF-8/词法/语法/结构、导入文件读取/编码/解析/结构错误与导入环、MYB 运行错误（含程序 I/O） |
 | 2 | 用法、入口源文件打开/读取失败 |
 | 3 | 受控宿主资源不足、容量边界、内部实现/环境/诊断通路故障 |
+
+导入文件读取失败不是入口 I/O 错误：它来自程序源码中的 import 路径，映射为 `Frontend [IO]`，退出码 1；导入环映射为 `Structure [Declaration]`，退出码 1；导入链深度超限映射为 `Resource [Capacity]`，退出码 3。入口文件读取失败仍映射为 `EntryIO`，退出码 2。
 
 ### 错误载荷、位置与文本
 
@@ -1028,8 +1074,10 @@ VM::execute 只在最外层执行边界捕获运行/宿主故障，此时显式�
 
 | 资源 | 默认值与检测位置 | 失败 |
 |---|---|---|
-| AST | 根到叶最多 1024 个真实节点，构造新父节点前检查；Visitor 与 unique_ptr 析构深度随之受限 | Resource/Capacity，3 |
-| 解析递归 | 可递归入口深度最多 4096；超限在宿主调用栈耗尽前拒绝 | Resource/Capacity，3 |
+| AST | 每个源文件根到叶最多 1024 个真实节点，构造新父节点前检查；合并后程序高度取各文件程序高度最大值，仍受 1024 限制；Visitor 与 unique_ptr 析构深度随之受限 | Resource/Capacity，3 |
+| 解析递归 | 每个源文件可递归入口深度最多 4096；超限在宿主调用栈耗尽前拒绝 | Resource/Capacity，3 |
+| 导入链深度 | 从入口到最远被导入文件最多 256 层 import；导入加载器在展开前检查 | Resource/Capacity，3 |
+| 导入文件数量 | 不设单独文件数上限；每个文件受 AST/解析限制，总文件数、名称池与容器受宿主内存与 uint32 编号约束 | Resource/Capacity 或 Allocation，3 |
 | 主线程栈 | Windows 可执行文件 reserve 8 MiB（MinGW `-Wl,--stack,8388608`）；仅测量构建可记录峰值 | 栈溢出是宿主崩溃（`0xC00000FD`），不是 MYB 退出码 |
 | 字节码编号 | 程序名称/单元、单元内各表/槽位/最大栈深均 uint32；写入前检查可表示上界 | Resource/Capacity，3 |
 | 源码/宿主容器 | 不设另一个固定文件或总内存配额；检查 size_t/uint64、max_size、额外哨兵及所有加乘 | Resource/Capacity 或 Allocation，3 |
@@ -1055,6 +1103,7 @@ src/source/  src/diagnostic/         UTF-8、源码位置、故障载荷与报�
 src/frontend/lexer.hpp/.cpp          手写词法分析器与 Token
 src/frontend/rd_parser.hpp/.cpp      递归下降解析器，构造 AST
 src/frontend/driver.hpp/.cpp         一次解析的协调与生命周期
+src/frontend/importer.hpp/.cpp       多文件导入加载、路径解析、去重、环检测与 B1 合并
 src/ast/  src/semantic/              节点、Visitor、结构检查与侧表
 src/bytecode/                       单元、生成器、容量分析与内部核验
 src/vm/                             调度、统一值区、帧和清理
@@ -1099,7 +1148,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 }
 ```
 
-文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。读取结果逐字节比较。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
+文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。多文件导入用例把模块源码放进 fixtures 目录，用 files 复制到隔离目录，入口脚本再用相对路径 import。读取结果逐字节比较。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
 
 驱动入口推荐 `python tools/run_blackbox.py --interpreter <myb.exe> [--manifest <file>]`，默认 manifest 指向 tests/blackbox/manifest.json。全部通过驱动返回 0，失败/超时返回 1，驱动参数或 manifest 格式错误返回 2；这些是 Python 测试驱动的状态，与 MYB 的 0/1/2/3 分类分开。保存总数、失败差异、实际退出/超时，不把外部终止伪装成某个 MYB 故障。
 
@@ -1107,7 +1156,8 @@ tmp/                                临时、可销毁文件，不纳入版本�
 
 | 主题 | 需证明的行为 |
 |---|---|
-| 词法/结构 | 全文错误阻止先前输出；Unicode/BOM/CRLF/EOF/字面量边界；合法最小整数与错误正幅值；全部产生式可解析且首错终止；关键字 `do` 与新增运算符的最长匹配；复合赋值与自增自减非法目标在执行前拒绝；Unicode 标识符字符集、E1/E2/E3 专用提示与精确码点 |
+| 词法/结构 | 全文错误阻止先前输出；Unicode/BOM/CRLF/EOF/字面量边界；合法最小整数与错误正幅值；全部产生式可解析且首错终止；关键字 `do`、`import` 与新增运算符的最长匹配；复合赋值与自增自减非法目标在执行前拒绝；Unicode 标识符字符集、E1/E2/E3 专用提示与精确码点 |
+| 多文件导入 | B1 内联顺序与输出；重复导入、菱形依赖只执行一次；模块顶层 let 成为全局绑定、跨文件前向调用；路径相对当前文件、绝对路径去重；缺失/不可读/非法 UTF-8/语法/结构/环/跨文件声明冲突在加载阶段拒绝且无输出；`Frontend [IO]` 退出 1、环 `Structure [Declaration]` 退出 1、入口缺失仍 2、深度超限 `Resource [Capacity]` 退出 3；`--check` 覆盖闭包且不执行顶层代码；CLI 仍单入口 |
 | 动态阶段 | 未执行路径未知名可检查通过；声明前读外层、自己初始化报错；受保护赋值先 RHS；已发生副作用保留 |
 | 循环扩展 | do-while 至少一次、continue 跳条件、条件在块外、break 不求条件；复合赋值六种类型与 C1 顺序、目标只求值一次；`++`/`--` 前缀新值/后缀旧值与使用位置；`range` 1/2/3 参数、端点、空区间、负步长、零步长、显示、三元组相等、`len`、`deep_copy`、迭代与 0/4 参数拒绝 |
 | 求值/对象 | 调用预检先于实参；构造集合与逐字段检查时序；RHS/索引副作用；共享、浅切片、深图复制、混合数值比较 |
@@ -1156,7 +1206,7 @@ print(saved);
 
 ## 风险、参考与后续入口
 
-关键实现风险集中在手写前端的空形式位置与错误范围、解析递归深度、声明点解析、分配发布/根交接、VM 多向量增长的提交，以及数值文本依赖的精确契约。2026-12-01 的循环扩展另增加三类风险：栈重排指令的栈效应与最大深度核验、复合赋值/自增自减“目标只求值一次”的生成顺序、Range 迭代的 Int64 边界与 `len` 计数不溢出。每项都已对应可观察行为或内部协议验收；1 MiB、1024、8 MiB、1.5 倍等是当前工程默认值，可随测量结果修订。
+关键实现风险集中在手写前端的空形式位置与错误范围、解析递归深度、声明点解析、分配发布/根交接、VM 多向量增长的提交，以及数值文本依赖的精确契约。2026-12-01 的循环扩展另增加三类风险：栈重排指令的栈效应与最大深度核验、复合赋值/自增自减“目标只求值一次”的生成顺序、Range 迭代的 Int64 边界与 `len` 计数不溢出。同日语言 0.5 的多文件导入再增加四类风险：Windows 路径同一性（大小写、短文件名、符号链接）与相对基准目录、导入错误的阶段与退出码映射、`import` 关键字造成的既有程序不兼容、导入链深度与每文件容量边界。每项都已对应可观察行为或内部协议验收；1 MiB、1024、4096、256、8 MiB、1.5 倍等是当前工程默认值，可随测量结果修订。
 
 本稿不重新给所有已批准架构投票。主流实现的逐项比较与原始链接保留在讨论记录：CPython 的代码/常量、源码和 Windows 通路，JVM 逻辑帧/容量故障契约，以及 V8 的根与构建组织各有不同适用范围。相近思想不等于完整采用同一实现；MYB 的具体接口与阈值是本项目建议，不能归因于那些实现。新增数值资料仅用于核验算法契约，不据此扩展用户指定的解释器比较范围。
 
