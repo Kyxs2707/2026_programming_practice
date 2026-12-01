@@ -17,7 +17,7 @@ MYB 是本仓库自带的小型解释型通用脚本语言：单文件、UTF-8 �
 ```powershell
 & .\build\debug\myb.exe .\tmp\hello.myb          # 运行脚本
 & .\build\debug\myb.exe --check .\tmp\hello.myb  # 加载阶段检查，不执行
-& .\build\debug\myb.exe --version                # myb 0.2.0 (language 0.3)
+& .\build\debug\myb.exe --version                # myb 0.3.0 (language 0.4)
 & .\build\debug\myb.exe --help
 ```
 
@@ -59,7 +59,7 @@ MYB 是本仓库自带的小型解释型通用脚本语言：单文件、UTF-8 �
 
 - 源文件由顶层函数声明、顶层结构声明和可执行语句组成，按源码顺序执行。函数与结构只能写在顶层，且先登记后执行：支持前向调用、递归和相互递归。没有 `main` 要求；名为 `main` 的函数也要显式调用。
 - 简单语句以 `;` 结束；代码块用 `{}`，缩进不决定块结构。`#` 开始单行注释；`//` 是整除运算符，不是注释。
-- 标识符为 `[A-Za-z_][A-Za-z0-9_]*`，区分大小写，首版不支持 Unicode 标识符。关键字共 15 个，不能作自定义名称：`let fn struct if else while for in return break continue do true false null`。
+- 标识符按 Unicode 15.1.0 判定：首字符为 `XID_Start` 或 ASCII 下划线 `_`，后续字符为 `XID_Continue`；名称按精确码点区分大小写，不做 Unicode 规范化。中文、日文、韩文、希腊字母等可直接用作名称，但以下三类码点不能用于标识符：E1 不可见变体与连接符、E2 与统一汉字重复的兼容汉字、E3 全角 ASCII 变体；报错与替代写法见 `references/诊断与限制.md`。关键词共 15 个，不能作自定义名称：`let fn struct if else while for in return break continue do true false null`。
 - 字符串用单引号或双引号，不能跨行，转义为 `\n \r \t \\ \" \'` 和 `\u{HEX}`（1–6 位十六进制 Unicode 标量）。
 - 整数为十进制（前导零仍是十进制）；浮点须小数点两侧都有数字，或带 `e/E` 指数。`.5`、`1.`、`1e`、`12abc`、`0x12`、`1_000` 都非法。恰好 `-9223372036854775808` 可写。
 - 源码 UTF-8，允许开头一个 BOM；LF、CRLF、单独 CR 都算换行。
@@ -236,7 +236,7 @@ point.x = 7;
 
 ### 3.10 错误阶段
 
-- 加载阶段（`--check` 可发现）：词法/语法错误、非法声明位置、重复声明、受保护名称冲突、未知字段类型、`break`/`continue` 不在循环、`return` 不在函数、复合赋值或自增自减的非法目标（含 `i++++`、`++i++`、`i++ = 1`）等。任何此类错误都不执行任何语句，包括错误之前的输出。
+- 加载阶段（`--check` 可发现）：词法/语法错误、标识符使用 E1/E2/E3 排除字符、非法声明位置、重复声明、受保护名称冲突、未知字段类型、`break`/`continue` 不在循环、`return` 不在函数、复合赋值或自增自减的非法目标（含 `i++++`、`++i++`、`i++ = 1`）等。任何此类错误都不执行任何语句，包括错误之前的输出。
 - 运行时（按实际执行路径）：未声明名称、未初始化、类型不匹配、索引越界、算术错误、遍历中改长度、断言失败、文件 I/O 失败、`range` 参数类型错误或 step 为 0、`len(Range)` 个数超出 Int64 等。首个错误停止程序，已产生的输出和写入不回滚。
 - 运行时错误包含 `文件:行:列` 与错误类别；用户函数内错误附加 `  at 函数 (调用处)` 调用栈。完整错误清单与限制见 `references/诊断与限制.md`。
 
@@ -264,6 +264,9 @@ point.x = 7;
 | 递归过深或循环过大 | 运行时间或内存持续增长，资源耗尽时退出码 3，或被外部超时终止 | 改写为迭代，降低单次增长，分段处理；脚本必须自己保证终止 |
 | 超长表达式链、超长 `else if` 链 | `resource error [Capacity]: AST height exceeds 1024` 或 `parser nesting exceeds limit`，退出码 3 | 拆成多个语句、临时变量或辅助函数 |
 | 读取不存在的文件 | `runtime error [IO]: cannot open text file (OS 2)`，程序终止且无法捕获 | 先 `write_text` 创建，或把文件当作必需输入并随程序提供 |
+| 全角字母/数字写名称（如 `ｌｅｔ`、`变量Ａ`） | 加载阶段 `frontend error [Syntax]: U+FF4C is a fullwidth form; use U+006C instead`，退出 1 | 改用 ASCII 字母与数字 |
+| 名称含兼容汉字码位（如 U+F900） | 加载阶段 `frontend error [Syntax]: U+F900 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U+8C48 instead` | 改用对应的统一汉字码位 |
+| 名称含变体选择符/连接符（如 `中` 后跟 U+FE0F） | 加载阶段 `frontend error [Syntax]: U+FE0F is an invisible variation selector; it cannot be used in identifiers` | 删除不可见字符，只保留基础汉字 |
 
 ## 5. 应用开发建议
 
@@ -286,11 +289,12 @@ point.x = 7;
 3. 空输入、非法输入、边界值各有一次运行记录；交互程序在 stdin 为空时正常结束。
 4. 长表达式链、长 `else if` 链、嵌套块、嵌套分组、嵌套调用均保持在约 1000 层以内，避免容量错误；栈溢出不属于 MYB 退出码，不能靠它兜底。
 5. 使用 do-while 时确认结尾分号、条件变量在循环外声明；使用 `++`/`--` 时确认目标可写且没有连写；`range` 只传 1–3 个 Int64 且步长非零，需要元素个数时用 `len` 而不是先转数组。
-6. 关键结果有 `assert` 或独立测试脚本覆盖。
-7. 文件读写路径相对于启动工作目录正确；失败时能看到 `[IO]` 诊断，而不是静默失败。
-8. stderr 无意外诊断；stdout 没有调试残留。
-9. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
-10. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
+6. 中文名称只使用输入法正常输出的统一汉字与 ASCII 字母/数字/下划线；全角字母、兼容汉字与不可见变体选择符在加载阶段拒绝。
+7. 关键结果有 `assert` 或独立测试脚本覆盖。
+8. 文件读写路径相对于启动工作目录正确；失败时能看到 `[IO]` 诊断，而不是静默失败。
+9. stderr 无意外诊断；stdout 没有调试残留。
+10. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
+11. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
 
 ## 7. 参考资源
 
