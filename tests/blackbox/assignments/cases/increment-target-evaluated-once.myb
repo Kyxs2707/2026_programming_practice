@@ -1,0 +1,12 @@
+let calls = 0;
+fn index() {
+    calls += 1;
+    return 0;
+}
+let values = [5];
+values[index()] += 1;
+print(calls);
+print(values[0]);
+values[index()]++;
+print(calls);
+print(values[0]);

@@ -43,6 +43,32 @@ void insert_value(NativeContext &context, ArrayRef array, std::size_t index, Val
     elements.insert(elements.begin() + static_cast<std::ptrdiff_t>(index), item.get());
     out.set(Value{NullValue{}});
 }
+/**
+ * @brief 计算不可变区间的元素个数，用无符号差值避免中间减法溢出。
+ * @pre range.step 非零；端点由创建入口保证为 Int64。
+ * @return 已检查不超过 Int64 上限的元素个数。
+ * @throws Failure 元素个数超过 Int64 上限时报告范围错误。
+ */
+std::size_t range_length(const RangeObject &range, ErrorSite site) {
+    std::uint64_t count = 0;
+    if (range.step > 0) {
+        if (range.start < range.end) {
+            const auto span = static_cast<std::uint64_t>(range.end) -
+                              static_cast<std::uint64_t>(range.start);
+            const auto step = static_cast<std::uint64_t>(range.step);
+            count = span / step + (span % step ? 1 : 0);
+        }
+    } else if (range.start > range.end) {
+        const auto span = static_cast<std::uint64_t>(range.start) -
+                          static_cast<std::uint64_t>(range.end);
+        // 对最小步长取反会溢出有符号范围，用无符号取负得到 2^63。
+        const auto step = std::uint64_t{0} - static_cast<std::uint64_t>(range.step);
+        count = span / step + (span % step ? 1 : 0);
+    }
+    if (count > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+        fail(site, FailureDomain::Runtime, ReasonCode::Range, "range length exceeds Int64");
+    return static_cast<std::size_t>(count);
+}
 } // namespace
 void builtin_len(NativeContext &context, std::span<const Value> args, RootedValue &out) {
     std::size_t length;
@@ -50,9 +76,11 @@ void builtin_len(NativeContext &context, std::span<const Value> args, RootedValu
         length = array->ptr->elements.size();
     else if (const auto string = std::get_if<StringRef>(&args[0].data))
         length = string->ptr->codepoint_count;
+    else if (const auto range = std::get_if<RangeRef>(&args[0].data))
+        length = range_length(*range->ptr, {context.failure, context.span});
     else
         fail({context.failure, context.span}, FailureDomain::Runtime, ReasonCode::Type,
-             "len requires Array or String");
+             "len requires Array, String or Range");
     out.set(Value{static_cast<std::int64_t>(length)});
 }
 void builtin_append(NativeContext &context, std::span<const Value> args, RootedValue &out) {

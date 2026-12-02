@@ -150,8 +150,6 @@ void ExecutionIndex::prepare(const CompiledProgram &program, const BuiltinRegist
                 result.schema = type.schema;
                 result.status = ConstructionStatus::FieldSetMismatch;
                 const auto &schema = *program.schemas[*type.schema];
-                if (plan.fields.size() != schema.fields.size())
-                    continue;
                 allocating();
                 std::vector<unsigned char> seen(schema.fields.size());
                 allocating();
@@ -160,16 +158,35 @@ void ExecutionIndex::prepare(const CompiledProgram &program, const BuiltinRegist
                 for (const auto field : plan.fields) {
                     prepared_work();
                     const auto found = next.fields_[*type.schema].find(program.names[field]);
-                    if (found == next.fields_[*type.schema].end() || seen[found->second]) {
+                    if (found == next.fields_[*type.schema].end()) {
+                        result.mismatch = FieldSetMismatch::Unknown;
+                        result.mismatch_field = field;
+                        valid = false;
+                        break;
+                    }
+                    if (seen[found->second]) {
+                        result.mismatch = FieldSetMismatch::Duplicate;
+                        result.mismatch_field = field;
                         valid = false;
                         break;
                     }
                     seen[found->second] = 1;
                     result.slots.push_back(found->second);
                 }
-                if (valid)
-                    result.status = ConstructionStatus::Ready;
-                else
+                if (valid) {
+                    if (plan.fields.size() == schema.fields.size()) {
+                        result.status = ConstructionStatus::Ready;
+                    } else {
+                        result.mismatch = FieldSetMismatch::Missing;
+                        for (std::size_t slot = 0; slot < seen.size(); ++slot) {
+                            if (!seen[slot]) {
+                                result.mismatch_field = static_cast<std::uint32_t>(slot);
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (result.status != ConstructionStatus::Ready)
                     result.slots.clear();
             }
         }
@@ -194,6 +211,18 @@ const ResolvedCallTarget &ExecutionIndex::call(NameId id, ErrorSite site) const 
 #endif
     return name(id, site).call;
 }
+ResolvedNameKind ExecutionIndex::kind(NameId id, ErrorSite site) const {
+    const auto &resolved = name(id, site);
+    if (resolved.call.kind == CallTargetKind::User)
+        return ResolvedNameKind::UserFunction;
+    if (resolved.call.kind == CallTargetKind::Builtin)
+        return ResolvedNameKind::Builtin;
+    if (resolved.schema)
+        return ResolvedNameKind::Structure;
+    if (resolved.nonconstructible)
+        return ResolvedNameKind::BaseType;
+    return ResolvedNameKind::Other;
+}
 const StructSchema &ExecutionIndex::schema(NameId id, ErrorSite site) const {
     const auto &resolved = name(id, site);
 #ifdef MYB_TEST_HOOKS
@@ -201,10 +230,11 @@ const StructSchema &ExecutionIndex::schema(NameId id, ErrorSite site) const {
 #endif
     if (resolved.schema)
         return *program_->schemas[*resolved.schema];
-    fail(site, FailureDomain::Runtime,
-         resolved.nonconstructible ? ReasonCode::Type : ReasonCode::Name,
-         resolved.nonconstructible ? "name is not a constructible structure"
-                                   : "unknown structure name");
+    if (resolved.nonconstructible)
+        fail(site, FailureDomain::Runtime, ReasonCode::Type,
+             "'" + program_->names[id] + "' is not a constructible structure");
+    fail(site, FailureDomain::Runtime, ReasonCode::Name,
+         "unknown structure name '" + program_->names[id] + "'");
 }
 std::size_t ExecutionIndex::field_slot(const StructSchema &schema, NameId id,
                                        ErrorSite site) const {
@@ -217,7 +247,8 @@ std::size_t ExecutionIndex::field_slot(const StructSchema &schema, NameId id,
     const auto &fields = fields_[schema.id];
     if (const auto found = fields.find(program_->names[id]); found != fields.end())
         return found->second;
-    fail(site, FailureDomain::Runtime, ReasonCode::Name, "unknown structure field");
+    fail(site, FailureDomain::Runtime, ReasonCode::Name,
+         "unknown structure field '" + program_->names[id] + "'");
 }
 const PreparedConstruction &ExecutionIndex::construction(std::uint32_t unit, std::uint32_t plan,
                                                          ErrorSite site) const {

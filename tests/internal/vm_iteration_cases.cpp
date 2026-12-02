@@ -17,6 +17,9 @@ class IterationIO final : public HostIO {
     std::size_t arms{}, observations{};
     std::string out;
     EntryBytes read_entry(std::string_view) override { throw std::logic_error("unexpected read"); }
+    EntryBytes read_import(std::string_view, std::string_view) override {
+        throw std::logic_error("unexpected import read");
+    }
     LineStatus read_line(Utf8Sink &) override { throw std::logic_error("unexpected input"); }
     void read_text(std::string_view, Utf8Sink &) override { throw std::logic_error("unexpected read"); }
     void write_text(std::string_view, std::string_view) override {
@@ -112,7 +115,45 @@ MYB_TEST(vm_iteration) {
     result = fixture.run("let a=[1,2];for(let x in a){a=[];print(x);}"
                          "for(let c in \"北邮😀\"){print(c);}");
     REQUIRE(result.exit_code == 0 && result.stdout_bytes == "1\n2\n北\n邮\n😀\n");
+    // 区间来源每轮产生 Int64；重绑循环变量不影响下一轮取值，source 只求值一次。
+    result = fixture.run("let r=range(0,3);for(let i in r){print(i);}"
+                         "for(let i in range(3,0,-2)){print(i);}"
+                         "for(let i in range(2,2)){print(i);}print(\"end\");");
+    REQUIRE(result.exit_code == 0 && result.stdout_bytes == "0\n1\n2\n3\n1\nend\n");
+    result = fixture.run("for(let i in range(0,3)){print(i);i=i+10;}");
+    REQUIRE(result.exit_code == 0 && result.stdout_bytes == "0\n1\n2\n");
+    result = fixture.run("fn source(){print(\"once\");return range(0,2);}"
+                         "for(let i in source()){print(i);}");
+    REQUIRE(result.exit_code == 0 && result.stdout_bytes == "once\n0\n1\n");
+    result = fixture.run(
+        "for(let a in range(0,2)){for(let b in range(3,0,-2)){"
+        "if(b==3){continue;}break;}print(a);}");
+    REQUIRE(result.exit_code == 0 && result.stdout_bytes == "0\n1\n");
+    result = fixture.run(
+        "for(let x in range(1,4)){if(x==2){continue;}if(x==3){break;}print(x);}");
+    REQUIRE(result.exit_code == 0 && result.stdout_bytes == "1\n");
+    result = fixture.run("for(let i in range(9223372036854775806,9223372036854775807,2)){print(i);}");
+    REQUIRE(result.exit_code == 0 && result.stdout_bytes == "9223372036854775806\n");
+    result = fixture.run(
+        "for(let i in range(-9223372036854775807,-9223372036854775808,-2)){print(i);}");
+    REQUIRE(result.exit_code == 0 && result.stdout_bytes == "-9223372036854775807\n");
     TestHooks::force_gc(false);
+}
+
+// 区间来源只占 O(1) 记录，不登记活动数组计数；强制回收期间来源由记录根保活。
+MYB_TEST(vm_iteration_range) {
+    IterationFixture fixture;
+    fixture.compile(
+        "let total=0;"
+        "for(let value in range(0,4)){let pad=[value,total];total=total+value;}"
+        "for(let a in range(0,2)){for(let b in range(3,0,-1)){"
+        "if(b==2){continue;}if(b==1){break;}let inner=[a,b];}}"
+        "let r=range(0,4);for(let x in r){r=null;}");
+    TestHooks::force_gc(true);
+    fixture.vm.execute(fixture.program);
+    TestHooks::force_gc(false);
+    fixture.require_clean();
+    REQUIRE(fixture.io.observations == 0);
 }
 
 MYB_TEST(vm_iteration_roots) {

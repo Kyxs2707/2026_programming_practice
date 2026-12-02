@@ -8,6 +8,7 @@ namespace myb {
 struct StringObject;
 struct ArrayObject;
 struct StructObject;
+struct RangeObject;
 /** @brief 表示 MYB 的 null 值，不承载对象引用。 */
 struct NullValue {};
 /**
@@ -43,9 +44,20 @@ struct StructRef {
         assert(p);
     }
 };
-/** @brief 保存七类 MYB 值的表示；对象引用不拥有对象，也不自行登记根。 */
-using ValueData =
-    std::variant<NullValue, bool, std::int64_t, double, StringRef, ArrayRef, StructRef>;
+/**
+ * @brief 借用 Heap 拥有的不可变整数区间，复制引用不复制区间内容。
+ * @pre 构造时指针非空；使用期间对象须由同一会话的根保持可达。
+ * 对象回收或 Heap 清空后引用失效；区间内容在对象存活期间不变。
+ */
+struct RangeRef {
+    RangeObject *ptr;
+    explicit RangeRef(RangeObject *p) noexcept : ptr(p) {
+        assert(p);
+    }
+};
+/** @brief 保存八类 MYB 值的表示；对象引用不拥有对象，也不自行登记根。 */
+using ValueData = std::variant<NullValue, bool, std::int64_t, double, StringRef, ArrayRef,
+                               StructRef, RangeRef>;
 /**
  * @brief 以值表示复制标量或共享对象引用的运行时值。
  * 复制、替换和析构不触发 MYB GC；跨可回收调用保存对象值时须另行登记根。

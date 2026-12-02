@@ -1,0 +1,4 @@
+do {
+    let inner = 1;
+    print(inner);
+} while (inner == 1);

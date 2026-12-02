@@ -1,10 +1,13 @@
 #include "ast/factory.hpp"
+#include "fixtures.hpp"
 #include "frontend/driver.hpp"
 #include "semantic/checker.hpp"
 #include "source/source.hpp"
 #include "test_hooks.hpp"
 #include "test_support.hpp"
 #include <cstdint>
+#include <string>
+#include <string_view>
 #include <type_traits>
 using namespace myb;
 static_assert(std::has_virtual_destructor_v<Node>);
@@ -95,8 +98,8 @@ MYB_TEST(frontend_edges) {
             REQUIRE(f.header().reason == ReasonCode::Range);
         }
     }
-    for (auto input : {"print(1,);", "1e;", "1e+;", "1.;", ".5;", "12abc;", "0x12;", "1++;", "1--;",
-                       "1+=2;", ";", "\"bad\\q\";", "\"bad\\u{D800}\";", "\"bad\\u{110000}\";",
+    for (auto input : {"print(1,);", "1e;", "1e+;", "1.;", ".5;", "12abc;", "0x12;", ";",
+                       "\"bad\\q\";", "\"bad\\u{D800}\";", "\"bad\\u{110000}\";",
                        "\"bad\\u{}\";", "\"bad\\0\";", "\"bad\n\";", "\"bad"}) {
         try {
             parse(sources, input);
@@ -133,13 +136,14 @@ MYB_TEST(ast_dispatch_and_cleanup) {
         ++count;                                                                                   \
     }
         COUNT(AstProgram)
-        COUNT(FunctionDecl) COUNT(StructDecl) COUNT(IntExpr) COUNT(FloatExpr) COUNT(StringExpr)
+        COUNT(FunctionDecl) COUNT(StructDecl) COUNT(ImportDecl) COUNT(IntExpr) COUNT(FloatExpr)
+            COUNT(StringExpr)
             COUNT(BoolExpr) COUNT(NullExpr) COUNT(NameExpr) COUNT(GroupExpr) COUNT(UnaryExpr)
-                COUNT(BinaryExpr) COUNT(LogicalExpr) COUNT(CallExpr) COUNT(ArrayExpr)
-                    COUNT(ConstructExpr) COUNT(FieldExpr) COUNT(IndexExpr) COUNT(SliceExpr)
-                        COUNT(LetStmt) COUNT(AssignStmt) COUNT(ExprStmt) COUNT(BlockStmt)
-                            COUNT(IfStmt) COUNT(WhileStmt) COUNT(ForStmt) COUNT(ReturnStmt)
-                                COUNT(BreakStmt) COUNT(ContinueStmt)
+                COUNT(IncrementExpr) COUNT(BinaryExpr) COUNT(LogicalExpr) COUNT(CallExpr)
+                    COUNT(ArrayExpr) COUNT(ConstructExpr) COUNT(FieldExpr) COUNT(IndexExpr)
+                        COUNT(SliceExpr) COUNT(LetStmt) COUNT(AssignStmt) COUNT(ExprStmt)
+                            COUNT(BlockStmt) COUNT(IfStmt) COUNT(WhileStmt) COUNT(DoWhileStmt)
+                                COUNT(ForStmt) COUNT(ReturnStmt) COUNT(BreakStmt) COUNT(ContinueStmt)
 #undef COUNT
     };
     struct DestructionProbe final : Expr {
@@ -172,4 +176,102 @@ MYB_TEST(ast_dispatch_and_cleanup) {
     REQUIRE(root->height() == kMaxAstHeight);
     auto *one = static_cast<const ReadOnlyNodes<TopItem> *>(&root->items());
     static_assert(std::is_same_v<decltype((*one)[0]), const TopItem &>);
+}
+
+MYB_TEST(frontend_unicode_identifiers) {
+    EmergencyFailure first;
+    SourceManager sources(first);
+    const std::string program =
+        "struct 记录 { 名称: String; 数值: Int64; }\n"
+        "fn 计算(左, 右) { let 和 = 左 + 右; return 和; }\n"
+        "for (let 项 in [1, 2]) { print(项); }\n";
+    auto id = sources.add("unicode", program);
+    Driver driver(sources, id);
+    auto ast = driver.parse();
+    REQUIRE(ast->items().size() == 3);
+    auto &record = dynamic_cast<const StructDecl &>(ast->items()[0]);
+    REQUIRE(record.name() == "记录");
+    REQUIRE(record.fields().size() == 2);
+    REQUIRE(record.fields()[0].name == "名称");
+    REQUIRE(record.fields()[1].name == "数值");
+    auto &function = dynamic_cast<const FunctionDecl &>(ast->items()[1]);
+    REQUIRE(function.name() == "计算");
+    REQUIRE(function.parameters().size() == 2);
+    REQUIRE(function.parameters()[0].name == "左");
+    REQUIRE(function.parameters()[1].name == "右");
+    auto &loop = dynamic_cast<const ForStmt &>(ast->items()[2]);
+    REQUIRE(loop.name() == "项");
+    Checker checker(first);
+    auto checked = checker.check(*ast);
+    REQUIRE(checked.literals.size() == 2);
+}
+
+MYB_TEST(frontend_unicode_identifiers_run) {
+    VmFixture fixture;
+    const std::string program =
+        "struct 记录 { 名称: String; 数值: Int64; }\n"
+        "fn 计算(左, 右) { return 左 + 右; }\n"
+        "let 一条 = 记录 { 名称: \"甲\", 数值: 计算(1, 2) };\n"
+        "print(一条.名称);\n"
+        "print(一条.数值);\n";
+    const auto run = fixture.run(program);
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.stdout_bytes == std::string("甲\n3\n"));
+    REQUIRE(run.stderr_bytes.empty());
+}
+
+MYB_TEST(frontend_unicode_identifier_errors) {
+    EmergencyFailure first;
+    SourceManager sources(first);
+    auto duplicate = sources.add("unicode-duplicate", "let 变量 = 1;\nlet 变量 = 2;\n");
+    Driver duplicate_driver(sources, duplicate);
+    auto duplicate_ast = duplicate_driver.parse();
+    Checker duplicate_checker(first);
+    try {
+        duplicate_checker.check(*duplicate_ast);
+        REQUIRE(false);
+    } catch (const FrontendFailure &failure) {
+        REQUIRE(failure.header().reason == ReasonCode::Declaration);
+        REQUIRE(failure.header().span.has_value());
+        const auto position = sources.locate(duplicate, failure.header().span->begin);
+        REQUIRE(position.line == 2);
+        REQUIRE(position.column == 5);
+    }
+    auto protected_name = sources.add("unicode-protected", "let print = 1;");
+    Driver protected_driver(sources, protected_name);
+    auto protected_ast = protected_driver.parse();
+    Checker protected_checker(first);
+    try {
+        protected_checker.check(*protected_ast);
+        REQUIRE(false);
+    } catch (const FrontendFailure &failure) {
+        REQUIRE(failure.header().reason == ReasonCode::Declaration);
+    }
+    auto fullwidth = sources.add("unicode-fullwidth", "let Ａ = 1;");
+    try {
+        Driver fullwidth_driver(sources, fullwidth);
+        fullwidth_driver.parse();
+        REQUIRE(false);
+    } catch (const FrontendFailure &failure) {
+        REQUIRE(failure.header().reason == ReasonCode::Syntax);
+        REQUIRE(failure.header().span.has_value());
+        const auto position = sources.locate(fullwidth, failure.header().span->begin);
+        REQUIRE(position.line == 1);
+        REQUIRE(position.column == 5);
+        REQUIRE(std::string_view(failure.message()).find("U+FF21 is a fullwidth form") !=
+                std::string_view::npos);
+    }
+    auto compat = sources.add("unicode-compat", "let 丽 = 1;");
+    try {
+        Driver compat_driver(sources, compat);
+        compat_driver.parse();
+        REQUIRE(false);
+    } catch (const FrontendFailure &failure) {
+        REQUIRE(failure.header().reason == ReasonCode::Syntax);
+        REQUIRE(failure.header().span.has_value());
+        const auto position = sources.locate(compat, failure.header().span->begin);
+        REQUIRE(position.line == 1);
+        REQUIRE(position.column == 5);
+        REQUIRE(std::string_view(failure.message()).find("U+4E3D") != std::string_view::npos);
+    }
 }

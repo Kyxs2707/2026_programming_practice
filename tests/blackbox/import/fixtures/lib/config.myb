@@ -1,0 +1,2 @@
+let limit = 5;
+print("config：已加载");

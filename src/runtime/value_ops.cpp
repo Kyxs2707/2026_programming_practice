@@ -3,11 +3,76 @@
 #include "runtime/text_builder.hpp"
 #include <cmath>
 #include <limits>
+#include <string>
 
 namespace myb {
+std::string_view value_kind_name(Value value) {
+    if (std::holds_alternative<NullValue>(value.data))
+        return "Null";
+    if (std::holds_alternative<bool>(value.data))
+        return "Bool";
+    if (std::holds_alternative<std::int64_t>(value.data))
+        return "Int64";
+    if (std::holds_alternative<double>(value.data))
+        return "Float64";
+    if (std::holds_alternative<StringRef>(value.data))
+        return "String";
+    if (std::holds_alternative<ArrayRef>(value.data))
+        return "Array";
+    if (std::holds_alternative<RangeRef>(value.data))
+        return "Range";
+    return std::get<StructRef>(value.data).ptr->schema->name;
+}
 namespace {
-[[noreturn]] void type_error(ErrorSite site) {
-    fail(site, FailureDomain::Runtime, ReasonCode::Type, "numeric operands required");
+std::string_view unary_symbol(UnaryOp op) noexcept {
+    switch (op) {
+    case UnaryOp::Plus:
+        return "+";
+    case UnaryOp::Minus:
+        return "-";
+    case UnaryOp::Not:
+        return "!";
+    }
+    return "?";
+}
+std::string_view binary_symbol(BinaryOp op) noexcept {
+    switch (op) {
+    case BinaryOp::Add:
+        return "+";
+    case BinaryOp::Subtract:
+        return "-";
+    case BinaryOp::Multiply:
+        return "*";
+    case BinaryOp::Divide:
+        return "/";
+    case BinaryOp::FloorDivide:
+        return "//";
+    case BinaryOp::Modulo:
+        return "%";
+    }
+    return "?";
+}
+[[noreturn]] void unary_type_error(UnaryOp op, Value operand, std::string_view requirement,
+                                   ErrorSite site) {
+    std::string message = "operator '";
+    message += unary_symbol(op);
+    message += "' requires ";
+    message += requirement;
+    message += ", got ";
+    message += value_kind_name(operand);
+    fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
+}
+[[noreturn]] void binary_type_error(BinaryOp op, Value lhs, Value rhs,
+                                    std::string_view requirement, ErrorSite site) {
+    std::string message = "operator '";
+    message += binary_symbol(op);
+    message += "' requires ";
+    message += requirement;
+    message += ", got ";
+    message += value_kind_name(lhs);
+    message += " and ";
+    message += value_kind_name(rhs);
+    fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
 }
 [[noreturn]] void arithmetic_error(ErrorSite site) {
     fail(site, FailureDomain::Runtime, ReasonCode::Arithmetic,
@@ -83,7 +148,7 @@ int text_order(const std::string &lhs, const std::string &rhs) noexcept {
     return order(lhs.size(), rhs.size());
 }
 /**
- * @brief 比较非数值类别的相等性，字符串按内容，数组和结构按地址。
+ * @brief 比较非数值类别的相等性，字符串按内容，数组和结构按地址，Range 按三元组。
  * @pre 对象引用仍有效；调用期间不触发 GC。
  * @return 同类别且值或身份一致时返回 true，跨类别返回 false。
  */
@@ -100,6 +165,11 @@ bool nonnumeric_equal(Value lhs, Value rhs) noexcept {
         return a->ptr == std::get<ArrayRef>(rhs.data).ptr;
     if (auto a = std::get_if<StructRef>(&lhs.data))
         return a->ptr == std::get<StructRef>(rhs.data).ptr;
+    if (auto a = std::get_if<RangeRef>(&lhs.data)) {
+        const auto &left = *a->ptr;
+        const auto &right = *std::get<RangeRef>(rhs.data).ptr;
+        return left.start == right.start && left.end == right.end && left.step == right.step;
+    }
     return false;
 }
 } // namespace
@@ -107,11 +177,11 @@ Value ValueOps::unary(UnaryOp op, Value value, ErrorSite site) {
     if (op == UnaryOp::Not) {
         auto p = std::get_if<bool>(&value.data);
         if (!p)
-            fail(site, FailureDomain::Runtime, ReasonCode::Type, "Bool operand required");
+            unary_type_error(op, value, "a Bool operand", site);
         return Value{!*p};
     }
     if (!numeric(value))
-        type_error(site);
+        unary_type_error(op, value, "a numeric operand", site);
     if (op == UnaryOp::Plus)
         return value;
     if (op != UnaryOp::Minus)
@@ -125,12 +195,12 @@ Value ValueOps::unary(UnaryOp op, Value value, ErrorSite site) {
 }
 Value ValueOps::binary(BinaryOp op, Value lhs, Value rhs, ErrorSite site) {
     if (!numeric(lhs) || !numeric(rhs))
-        type_error(site);
+        binary_type_error(op, lhs, rhs, "numeric operands", site);
     auto a = std::get_if<std::int64_t>(&lhs.data);
     auto b = std::get_if<std::int64_t>(&rhs.data);
     if (op == BinaryOp::FloorDivide || op == BinaryOp::Modulo) {
         if (!a || !b)
-            type_error(site);
+            binary_type_error(op, lhs, rhs, "Int64 operands", site);
         if (*b == 0)
             arithmetic_error(site);
         // MIN 与 -1 的宿主除法和余数均有未定义行为，先分别给出语言规定的结果。
@@ -226,7 +296,8 @@ Value ValueOps::compare(CompareOp op, Value lhs, Value rhs, ErrorSite site) {
         comparison = text_order(a->ptr->utf8, std::get<StringRef>(rhs.data).ptr->utf8);
     else
         fail(site, FailureDomain::Runtime, ReasonCode::Type,
-             "ordering requires numeric operands or two Strings");
+             "ordering requires numeric operands or two Strings, got " +
+                 std::string(value_kind_name(lhs)) + " and " + std::string(value_kind_name(rhs)));
     switch (op) {
     case CompareOp::Less:
         return Value{comparison < 0};
@@ -240,7 +311,8 @@ Value ValueOps::compare(CompareOp op, Value lhs, Value rhs, ErrorSite site) {
         fail(site, FailureDomain::Internal, ReasonCode::Invariant, "unknown comparison operator");
     }
 }
-Value ValueOps::check_field_value(const FieldConstraint &constraint, Value value, ErrorSite site) {
+Value ValueOps::check_field_value(const FieldConstraint &constraint, std::string_view field_name,
+                                  Value value, ErrorSite site) {
     if (std::holds_alternative<NullValue>(value.data) && constraint.nullable)
         return value;
     bool accepted = false;
@@ -269,8 +341,41 @@ Value ValueOps::check_field_value(const FieldConstraint &constraint, Value value
     case TypeKind::Null:
         break;
     }
-    if (!accepted)
-        fail(site, FailureDomain::Runtime, ReasonCode::Type, "value does not satisfy field type");
+    if (!accepted) {
+        std::string_view expected;
+        switch (constraint.kind) {
+        case TypeKind::Null:
+            expected = "null";
+            break;
+        case TypeKind::Bool:
+            expected = "Bool";
+            break;
+        case TypeKind::Int64:
+            expected = "Int64";
+            break;
+        case TypeKind::Float64:
+            expected = "Float64";
+            break;
+        case TypeKind::String:
+            expected = "String";
+            break;
+        case TypeKind::Array:
+            expected = "Array";
+            break;
+        case TypeKind::Struct:
+            expected = "structure";
+            break;
+        }
+        std::string message = "field '";
+        message += field_name;
+        message += "' expects ";
+        message += expected;
+        if (constraint.nullable)
+            message += " or null";
+        message += ", got ";
+        message += value_kind_name(value);
+        fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
+    }
     return value;
 }
 } // namespace myb

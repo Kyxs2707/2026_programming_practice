@@ -1,0 +1,6 @@
+let n = 0;
+do {
+    n += 1;
+    break;
+} while (missing);
+print(n);

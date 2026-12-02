@@ -1,0 +1,2 @@
+import "syntax-mod.myb";
+print("never");

@@ -3,10 +3,16 @@
 #include "runtime/operators.hpp"
 #include "runtime/schema.hpp"
 #include "runtime/value.hpp"
+#include <string_view>
 namespace myb {
 class Heap;
 class RootRegistry;
 class RootedValue;
+/**
+ * @brief 返回诊断用的值类别文本；结构返回其定义名称，文本借用 Schema 存储。
+ * @pre 值的对象引用仍有效；调用期间不触发 GC。
+ */
+std::string_view value_kind_name(Value);
 /**
  * @brief 集中实现动态算术、严格 Bool 取反和数值、文本及对象身份比较。
  * 实例借用同一会话的 Heap 与根表；二者寿命须覆盖本对象。
@@ -49,7 +55,8 @@ class ValueOps {
     /**
      * @brief 按 MYB 规则返回 Bool 比较结果，不分配受管对象、不触发 GC。
      * 混合数值比较保留 Int64 精度；String 按无规范化的 Unicode 码点序比较。
-     * Array 与结构只比较身份；跨类别仅数值组合可相等，其他组合不相等。
+     * Array 与结构只比较身份；Range 按 (start, end, step) 三元组比较。
+     * 跨类别仅数值组合可相等，其他组合不相等。
      * @pre 对象引用仍有效；double 为有限值。
      * @return 相等判断或有序比较的 Bool 值。
      * @throws MybRuntimeFailure 对数值组合及两个 String 之外的值执行有序比较。
@@ -58,11 +65,13 @@ class ValueOps {
     static Value compare(CompareOp, Value, Value, ErrorSite);
     /**
      * @brief 检查结构字段的类别、可空约束和具名结构身份，按需提升 Int64 至 Float64。
+     * @param[in] field_name 字段声明名，仅用于失败消息，调用期间借用。
      * @return 已通过约束的值；除数值提升外保留原表示和共享关系。
      * @pre 引用对象与其 Schema 仍有效；接口不分配受管对象或触发 GC。
      * @throws MybRuntimeFailure 字段值不符合约束。
      */
-    static Value check_field_value(const FieldConstraint &, Value, ErrorSite);
+    static Value check_field_value(const FieldConstraint &, std::string_view field_name, Value,
+                                   ErrorSite);
 
   private:
     Heap &heap_;

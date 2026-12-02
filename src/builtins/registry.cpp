@@ -14,7 +14,7 @@ constexpr BuiltinDescriptor descriptors[] = {
     {"try_float", 1, builtin_try_float}, {"assert", 2, builtin_assert},
     {"read_text", 1, builtin_read_text}, {"write_text", 2, builtin_write_text},
     {"split", 2, builtin_split}, {"join", 2, builtin_join}, {"trim", 1, builtin_trim},
-    {"split_lines", 1, builtin_split_lines}};
+    {"split_lines", 1, builtin_split_lines}, {"range", 1, builtin_range, 3}};
 }
 std::span<const BuiltinDescriptor> builtin_descriptors() noexcept {
     return descriptors;
@@ -22,7 +22,8 @@ std::span<const BuiltinDescriptor> builtin_descriptors() noexcept {
 void invoke_builtin(const BuiltinDescriptor &descriptor, NativeContext &context,
                     std::span<const Value> args, RootedValue &out) {
     const ErrorSite site{context.failure, context.span};
-    if (descriptor.arity != args.size() || !descriptor.invoke || !out.belongs_to(context.roots))
+    if (!descriptor.accepts(args.size()) || !descriptor.invoke ||
+        !out.belongs_to(context.roots))
         fail(site, FailureDomain::Internal, ReasonCode::Invariant, "invalid builtin call protocol");
 #ifndef NDEBUG
     out.begin_output();
@@ -49,7 +50,7 @@ const BuiltinDescriptor &BuiltinRegistry::precheck(std::string_view name, std::u
     auto descriptor = find(name);
     if (!descriptor)
         fail(site, FailureDomain::Runtime, ReasonCode::Name, "unknown call target");
-    if (descriptor->arity != count)
+    if (!descriptor->accepts(count))
         fail(site, FailureDomain::Runtime, ReasonCode::Type, "wrong number of arguments");
     return *descriptor;
 }

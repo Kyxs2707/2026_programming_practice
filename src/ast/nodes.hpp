@@ -2,6 +2,7 @@
 #include "ast/node.hpp"
 #include "ast/visitor.hpp"
 #include "runtime/operators.hpp"
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -65,6 +66,13 @@ class AstProgram final : public Node {
     const ReadOnlyNodes<TopItem> &items() const noexcept {
         return items_;
     }
+    /**
+     * @brief 转移全部顶层项的所有权，供导入加载器把多个文件合并为一棵树。
+     * @return 按源码顺序独占顶层项的指针序列。
+     * @post items() 为空；span() 与 height() 保持构造时的值。
+     * 返回的元素由调用方合并或销毁，本对象不再引用它们。
+     */
+    std::vector<std::unique_ptr<TopItem>> release_items();
 
   private:
     ReadOnlyNodes<TopItem> items_;
@@ -116,6 +124,28 @@ class StructDecl final : public TopItem {
     std::string name_;
     SourceSpan name_span_;
     std::vector<FieldDecl> fields_;
+};
+/**
+ * @brief 保存一条 import 语句已解码的路径文本及其字面量位置。
+ *
+ * 路径相对当前文件所在目录解析，由导入加载阶段处理；本节点只表达源码结构。
+ * 加载器按 B1 把目标文件的顶层项内联到首次导入处，合并后的树不再含本节点。
+ */
+class ImportDecl final : public TopItem {
+  public:
+    ImportDecl(SourceSpan, std::uint16_t, std::string path, SourceSpan path_span);
+    ~ImportDecl() noexcept override;
+    void accept(AstVisitor &) const override;
+    std::string_view path() const noexcept {
+        return path_;
+    }
+    SourceSpan path_span() const noexcept {
+        return path_span_;
+    }
+
+  private:
+    std::string path_;
+    SourceSpan path_span_;
 };
 /** @brief 拥有无符号十进制整数词素，幅值合法性由检查器判定。 */
 class IntExpr final : public Expr {
@@ -229,6 +259,37 @@ class UnaryExpr final : public Expr {
     UnaryOp op_;
     SourceSpan operator_span_;
     std::unique_ptr<Expr> operand_;
+};
+/**
+ * @brief 保存自增或自减的写入目标、前后缀形式和运算符位置。
+ *
+ * 目标形状按赋值目标规则检查，最外层分组不改变可写性；节点只表达源码结构，
+ * 读取旧值、计算新值和写回由字节码生成阶段安排。
+ */
+class IncrementExpr final : public Expr {
+  public:
+    IncrementExpr(SourceSpan, std::uint16_t, bool decrement, bool prefix,
+                  SourceSpan operator_span, std::unique_ptr<Expr> target);
+    ~IncrementExpr() noexcept override;
+    void accept(AstVisitor &) const override;
+    bool decrement() const noexcept {
+        return decrement_;
+    }
+    bool prefix() const noexcept {
+        return prefix_;
+    }
+    SourceSpan operator_span() const noexcept {
+        return operator_span_;
+    }
+    const Expr &target() const noexcept {
+        return *target_;
+    }
+
+  private:
+    bool decrement_;
+    bool prefix_;
+    SourceSpan operator_span_;
+    std::unique_ptr<Expr> target_;
 };
 /** @brief 独占算术或比较操作的左右表达式，并保存操作符诊断位置。 */
 class BinaryExpr final : public Expr {
@@ -441,11 +502,11 @@ class LetStmt final : public Stmt {
     SourceSpan name_span_;
     std::unique_ptr<Expr> initializer_;
 };
-/** @brief 保留原始赋值目标、右侧和赋值符位置。 */
+/** @brief 保留原始赋值目标、右侧和赋值符位置；复合赋值另存对应二元运算。 */
 class AssignStmt final : public Stmt {
   public:
     AssignStmt(SourceSpan, std::uint16_t, std::unique_ptr<Expr> target, std::unique_ptr<Expr> value,
-               SourceSpan operator_span);
+               SourceSpan operator_span, std::optional<BinaryOp> compound);
     ~AssignStmt() noexcept override;
     void accept(AstVisitor &) const override;
     const Expr &target() const noexcept {
@@ -457,11 +518,16 @@ class AssignStmt final : public Stmt {
     SourceSpan operator_span() const noexcept {
         return operator_span_;
     }
+    /** @brief 复合赋值的二元运算种类；普通赋值返回空值。 */
+    std::optional<BinaryOp> compound() const noexcept {
+        return compound_;
+    }
 
   private:
     std::unique_ptr<Expr> target_;
     std::unique_ptr<Expr> value_;
     SourceSpan operator_span_;
+    std::optional<BinaryOp> compound_;
 };
 /** @brief 独占一条以分号结束的表达式语句所含的非空表达式。 */
 class ExprStmt final : public Stmt {
@@ -531,6 +597,24 @@ class WhileStmt final : public Stmt {
   private:
     std::unique_ptr<Expr> condition_;
     std::unique_ptr<BlockStmt> body_;
+};
+/** @brief 保存 do-while 条件和非空循环体；条件在循环体块作用域之外求值。 */
+class DoWhileStmt final : public Stmt {
+  public:
+    DoWhileStmt(SourceSpan, std::uint16_t, std::unique_ptr<BlockStmt> body,
+                std::unique_ptr<Expr> condition);
+    ~DoWhileStmt() noexcept override;
+    void accept(AstVisitor &) const override;
+    const BlockStmt &body() const noexcept {
+        return *body_;
+    }
+    const Expr &condition() const noexcept {
+        return *condition_;
+    }
+
+  private:
+    std::unique_ptr<BlockStmt> body_;
+    std::unique_ptr<Expr> condition_;
 };
 /** @brief 保存循环变量名、来源表达式和循环体。 */
 class ForStmt final : public Stmt {

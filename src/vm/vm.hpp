@@ -55,6 +55,10 @@ class VM final {
     const StructSchema &construction_schema(const CodeUnit &, std::uint32_t, ErrorSite) const;
     /** @brief 按名称查找声明字段槽，缺失字段报告 Name；不分配或触发 GC。 */
     std::size_t field_slot(const StructSchema &, NameId, ErrorSite) const;
+    /** @brief 读取缺失全局名称时按名称种类报告运行时错误；不返回。 */
+    [[noreturn]] void name_read_error(NameId, ErrorSite) const;
+    /** @brief 写入缺失全局名称时报告受保护名称或未声明名称；不返回。 */
+    [[noreturn]] void name_write_error(NameId, ErrorSite) const;
     /** @brief 按名称和数量预检，失败不求实参。 */
     void precheck(const CallSite &, ErrorSite) const;
     /**
@@ -68,13 +72,15 @@ class VM final {
     void ensure_frames(std::size_t required, ErrorSite);
     /**
      * @brief 核验栈顶来源并准备记录容量，成功后才接管来源根及数组计数。
+     * 来源可以是 Array、String 或 Range；只有 Array 增加活动遍历计数。
      * @pre 当前帧和来源操作数完整可扫描；id 属于当前代码单元。
      * @throws Failure 来源类型或容量错误；宿主分配失败保留原操作数和已有记录。
      * 提交过程不触发 GC，记录在结束前负责保护来源对象。
      */
     void begin_iteration(IterationSiteId id);
     /**
-     * @brief 读取原来源的当前元素，或分配一个码点 String，成功后初始化本轮局部。
+     * @brief 读取原来源的当前元素或分配一个码点 String，成功后初始化本轮局部。
+     * Range 每轮现算并返回 Int64，不分配对象，也不登记活动数组计数。
      * @return 来源耗尽时返回 false，成功发布当前元素时返回 true。
      * @pre id 是当前帧最内层活动记录，循环变量槽已由词法出口清空。
      * 字符串分配可触发 GC，来源由记录保活，失败前不更新游标或绑定状态。

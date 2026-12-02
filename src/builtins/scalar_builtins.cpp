@@ -3,6 +3,7 @@
 #include "runtime/decimal_codec.hpp"
 #include "runtime/graph_copy.hpp"
 #include "runtime/text_builder.hpp"
+#include "runtime/value_ops.hpp"
 #include <stdexcept>
 #include <cmath>
 
@@ -10,8 +11,8 @@ namespace myb {
 namespace {
 /** @brief 将受控解析错误映射为转换错误，try 入口仅把这两类结果转为 null。 */
 template <class T>
-void parsed_result(NativeContext &context, const NumericParseResult<T> &parsed,
-                   bool optional, RootedValue &out) {
+void parsed_result(NativeContext &context, const NumericParseResult<T> &parsed, bool optional,
+                   RootedValue &out, std::string_view builtin, std::string_view target) {
     if (parsed.value) {
         out.set(Value{*parsed.value});
         return;
@@ -20,16 +21,26 @@ void parsed_result(NativeContext &context, const NumericParseResult<T> &parsed,
         out.set(Value{NullValue{}});
         return;
     }
+    std::string message(builtin);
+    if (parsed.error == NumericParseError::Range) {
+        message += " String is outside ";
+        message += target;
+        message += " range";
+    } else {
+        message += " cannot parse String as ";
+        message += target;
+    }
     fail({context.failure, context.span}, FailureDomain::Runtime,
-         parsed.error == NumericParseError::Range ? ReasonCode::Range : ReasonCode::Type,
-         "invalid numeric conversion");
+         parsed.error == NumericParseError::Range ? ReasonCode::Range : ReasonCode::Type, message);
 }
-/** @brief 借用字符串实参的不可变字节；调用期间由 VM 参数根保活。 */
-std::string_view numeric_text(Value value, NativeContext &context) {
-    if (const auto text = std::get_if<StringRef>(&value.data))
-        return text->ptr->utf8;
-    fail({context.failure, context.span}, FailureDomain::Runtime, ReasonCode::Type,
-         "expected String");
+[[noreturn]] void conversion_type_error(NativeContext &context, Value value,
+                                        std::string_view builtin, std::string_view expected) {
+    std::string message(builtin);
+    message += " expects ";
+    message += expected;
+    message += ", got ";
+    message += value_kind_name(value);
+    fail({context.failure, context.span}, FailureDomain::Runtime, ReasonCode::Type, message);
 }
 } // namespace
 
@@ -47,7 +58,12 @@ void builtin_int(NativeContext &context, std::span<const Value> args, RootedValu
         out.set(Value{static_cast<std::int64_t>(truncated)});
         return;
     }
-    parsed_result(context, DecimalCodec::parse_int(numeric_text(args[0], context)), false, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context, DecimalCodec::parse_int(text->ptr->utf8), false, out, "int()",
+                      "Int64");
+        return;
+    }
+    conversion_type_error(context, args[0], "int()", "Int64, Float64 or String");
 }
 
 void builtin_float(NativeContext &context, std::span<const Value> args, RootedValue &out) {
@@ -59,19 +75,32 @@ void builtin_float(NativeContext &context, std::span<const Value> args, RootedVa
         out.set(Value{static_cast<double>(*number)});
         return;
     }
-    parsed_result(context,
-                  DecimalCodec::parse_float(numeric_text(args[0], context), ParseMode::Conversion),
-                  false, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context,
+                      DecimalCodec::parse_float(text->ptr->utf8, ParseMode::Conversion), false, out,
+                      "float()", "Float64");
+        return;
+    }
+    conversion_type_error(context, args[0], "float()", "Float64, Int64 or String");
 }
 
 void builtin_try_int(NativeContext &context, std::span<const Value> args, RootedValue &out) {
-    parsed_result(context, DecimalCodec::parse_int(numeric_text(args[0], context)), true, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context, DecimalCodec::parse_int(text->ptr->utf8), true, out, "try_int()",
+                      "Int64");
+        return;
+    }
+    conversion_type_error(context, args[0], "try_int()", "String");
 }
 
 void builtin_try_float(NativeContext &context, std::span<const Value> args, RootedValue &out) {
-    parsed_result(context,
-                  DecimalCodec::parse_float(numeric_text(args[0], context), ParseMode::Conversion),
-                  true, out);
+    if (const auto text = std::get_if<StringRef>(&args[0].data)) {
+        parsed_result(context,
+                      DecimalCodec::parse_float(text->ptr->utf8, ParseMode::Conversion), true, out,
+                      "try_float()", "Float64");
+        return;
+    }
+    conversion_type_error(context, args[0], "try_float()", "String");
 }
 
 void builtin_assert(NativeContext &context, std::span<const Value> args, RootedValue &out) {
@@ -101,5 +130,24 @@ void builtin_str(NativeContext &context, std::span<const Value> args, RootedValu
     TextBuilder text(context.heap);
     display(args[0], text, {context.failure, context.span});
     context.heap.make_string(std::move(text), out);
+}
+void builtin_range(NativeContext &context, std::span<const Value> args, RootedValue &out) {
+    const ErrorSite site{context.failure, context.span};
+    if (args.empty() || args.size() > 3)
+        fail(site, FailureDomain::Internal, ReasonCode::Invariant, "invalid range argument count");
+    // 数量和类型都在构造对象前检查，失败时输出根保留原值。
+    for (const auto &argument : args) {
+        if (std::holds_alternative<std::int64_t>(argument.data))
+            continue;
+        std::string message = "range expects Int64 arguments, got ";
+        message += value_kind_name(argument);
+        fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
+    }
+    const auto start = args.size() == 1 ? std::int64_t{0} : std::get<std::int64_t>(args[0].data);
+    const auto end = std::get<std::int64_t>(args[args.size() == 1 ? 0 : 1].data);
+    const auto step = args.size() == 3 ? std::get<std::int64_t>(args[2].data) : std::int64_t{1};
+    if (step == 0)
+        fail(site, FailureDomain::Runtime, ReasonCode::Range, "range step must not be zero");
+    context.heap.make_range(start, end, step, out);
 }
 } // namespace myb

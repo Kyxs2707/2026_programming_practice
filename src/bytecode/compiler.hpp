@@ -50,6 +50,7 @@ class BytecodeCompiler final : private AstVisitor {
     void visit(const AstProgram &) override;
     void visit(const FunctionDecl &) override;
     void visit(const StructDecl &) override;
+    void visit(const ImportDecl &) override;
     void visit(const IntExpr &) override;
     void visit(const FloatExpr &) override;
     void visit(const StringExpr &) override;
@@ -58,6 +59,7 @@ class BytecodeCompiler final : private AstVisitor {
     void visit(const NameExpr &) override;
     void visit(const GroupExpr &) override;
     void visit(const UnaryExpr &) override;
+    void visit(const IncrementExpr &) override;
     void visit(const BinaryExpr &) override;
     void visit(const LogicalExpr &) override;
     void visit(const CallExpr &) override;
@@ -72,6 +74,7 @@ class BytecodeCompiler final : private AstVisitor {
     void visit(const BlockStmt &) override;
     void visit(const IfStmt &) override;
     void visit(const WhileStmt &) override;
+    void visit(const DoWhileStmt &) override;
     void visit(const ForStmt &) override;
     void visit(const ReturnStmt &) override;
     void visit(const BreakStmt &) override;
@@ -87,9 +90,11 @@ class BytecodeCompiler final : private AstVisitor {
     std::vector<std::unordered_map<std::string, std::uint32_t>> scopes_;
     /** @brief 保存最内循环的重入目标、退出修补列表和局部清理范围。 */
     struct Loop {
-        std::uint32_t next;
-        LocalRange locals;
-        std::vector<std::uint32_t> breaks;
+        std::uint32_t next;             ///< continue 的重入目标；未知时由 continues 修补。
+        LocalRange locals;              ///< break/continue 需要清除的局部区间。
+        std::vector<std::uint32_t> breaks;    ///< 待修补到出口的 break 跳转。
+        std::vector<std::uint32_t> continues; ///< do-while 前向 continue 跳转。
+        bool next_known{true};                ///< false 表示 next 在体后回填。
     };
     std::vector<Loop> loops_;
     std::vector<std::uint32_t> active_iterations_;

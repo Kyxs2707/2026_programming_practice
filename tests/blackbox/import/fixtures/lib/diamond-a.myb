@@ -1,0 +1,2 @@
+import "shared.myb";
+print("a");

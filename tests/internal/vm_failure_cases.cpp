@@ -19,6 +19,9 @@ class FailureIO final : public HostIO {
     EntryBytes read_entry(std::string_view) override {
         throw std::logic_error("unexpected entry read");
     }
+    EntryBytes read_import(std::string_view, std::string_view) override {
+        throw std::logic_error("unexpected import read");
+    }
     LineStatus read_line(Utf8Sink &) override {
         throw std::logic_error("unexpected input");
     }

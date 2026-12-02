@@ -13,6 +13,16 @@ std::uint32_t index_of(std::size_t n, ErrorSite site) {
         fail(site, FailureDomain::Resource, ReasonCode::Capacity, "bytecode table is too large");
     return static_cast<std::uint32_t>(n);
 }
+/**
+ * @brief 仅剥去赋值目标最外层分组，返回实际写入形状。
+ * @pre 已由检查器确认剥去分组后是名称、字段或下标目标。
+ */
+const Expr &unwrap_target(const Expr &target) {
+    const Expr *current = &target;
+    while (auto *group = dynamic_cast<const GroupExpr *>(current))
+        current = &group->expr();
+    return *current;
+}
 } // namespace
 void BytecodeCompiler::compile(const CheckedAst &checked, CompiledProgram &out) {
     if (!out.units.empty())
@@ -160,6 +170,11 @@ void BytecodeCompiler::visit(const AstProgram &n) {
 }
 void BytecodeCompiler::visit(const FunctionDecl &) {}
 void BytecodeCompiler::visit(const StructDecl &) {}
+void BytecodeCompiler::visit(const ImportDecl &n) {
+    // 导入加载器应在合并阶段删除全部 ImportDecl；到达生成器属于内部不变量失败。
+    fail({first_, n.span()}, FailureDomain::Internal, ReasonCode::Invariant,
+         "import declaration reached bytecode compiler");
+}
 void BytecodeCompiler::visit(const IntExpr &n) {
     literal(n);
 }
@@ -189,6 +204,60 @@ void BytecodeCompiler::visit(const UnaryExpr &n) {
     }
     n.operand().accept(*this);
     emit(Op::UNARY, n.operator_span(), static_cast<std::uint32_t>(n.op()));
+}
+void BytecodeCompiler::visit(const IncrementExpr &n) {
+    // 目标只定位一次：名称直接读写；字段/下标在读取旧值前保留接收对象与下标。
+    // 后缀先复制旧值，前缀在写回前复制新值；-- 使用 BINARY Subtract。
+    const auto operation =
+        static_cast<std::uint32_t>(n.decrement() ? BinaryOp::Subtract : BinaryOp::Add);
+    const auto prefix = n.prefix();
+    const auto one = [this, &n] { constant(Value{std::int64_t{1}}, n.operator_span()); };
+    const Expr &target = unwrap_target(n.target());
+    if (auto name = dynamic_cast<const NameExpr *>(&target)) {
+        binding(name->name(), name->name_span(), false);
+        if (!prefix)
+            emit(Op::DUP, n.operator_span());
+        one();
+        emit(Op::BINARY, n.operator_span(), operation);
+        if (prefix)
+            emit(Op::DUP, n.operator_span());
+        binding(name->name(), name->name_span(), true);
+        return;
+    }
+    if (auto field = dynamic_cast<const FieldExpr *>(&target)) {
+        const auto name = program_->intern_name(field->name(), first_);
+        field->receiver().accept(*this);
+        emit(Op::DUP, field->access_span());
+        emit(Op::GET_FIELD, field->access_span(), name);
+        if (!prefix)
+            emit(Op::DUP, n.operator_span());
+        one();
+        emit(Op::BINARY, n.operator_span(), operation);
+        if (prefix)
+            emit(Op::DUP, n.operator_span());
+        emit(Op::ROT3, n.operator_span());
+        emit(Op::ROT3, n.operator_span());
+        emit(Op::SET_FIELD, field->access_span(), name);
+        return;
+    }
+    if (auto index = dynamic_cast<const IndexExpr *>(&target)) {
+        index->receiver().accept(*this);
+        index->index().accept(*this);
+        emit(Op::DUP2, index->access_span());
+        emit(Op::GET_INDEX, index->access_span());
+        if (!prefix)
+            emit(Op::DUP, n.operator_span());
+        one();
+        emit(Op::BINARY, n.operator_span(), operation);
+        if (prefix)
+            emit(Op::DUP, n.operator_span());
+        emit(Op::ROT4, n.operator_span());
+        emit(Op::ROT4, n.operator_span());
+        emit(Op::SET_INDEX, index->access_span());
+        return;
+    }
+    fail({first_, n.operator_span()}, FailureDomain::Internal, ReasonCode::Invariant,
+         "invalid checked increment");
 }
 void BytecodeCompiler::visit(const BinaryExpr &n) {
     n.left().accept(*this);
@@ -290,8 +359,46 @@ void BytecodeCompiler::assign(const Expr &target) {
 }
 void BytecodeCompiler::visit(const AssignStmt &n) {
     statement();
-    n.value().accept(*this);
-    assign(n.target());
+    const auto compound = n.compound();
+    if (!compound) {
+        n.value().accept(*this);
+        assign(n.target());
+        return;
+    }
+    // 复合赋值按 C1：先定位并读取目标旧值，再求右侧，最后写回；目标只求值一次。
+    const auto operation = static_cast<std::uint32_t>(*compound);
+    const Expr &target = unwrap_target(n.target());
+    if (auto name = dynamic_cast<const NameExpr *>(&target)) {
+        binding(name->name(), name->name_span(), false);
+        n.value().accept(*this);
+        emit(Op::BINARY, n.operator_span(), operation);
+        binding(name->name(), name->name_span(), true);
+        return;
+    }
+    if (auto field = dynamic_cast<const FieldExpr *>(&target)) {
+        const auto name = program_->intern_name(field->name(), first_);
+        field->receiver().accept(*this);
+        emit(Op::DUP, field->access_span());
+        emit(Op::GET_FIELD, field->access_span(), name);
+        n.value().accept(*this);
+        emit(Op::BINARY, n.operator_span(), operation);
+        emit(Op::SWAP, n.operator_span());
+        emit(Op::SET_FIELD, field->access_span(), name);
+        return;
+    }
+    if (auto index = dynamic_cast<const IndexExpr *>(&target)) {
+        index->receiver().accept(*this);
+        index->index().accept(*this);
+        emit(Op::DUP2, index->access_span());
+        emit(Op::GET_INDEX, index->access_span());
+        n.value().accept(*this);
+        emit(Op::BINARY, n.operator_span(), operation);
+        emit(Op::ROT3, n.operator_span());
+        emit(Op::SET_INDEX, index->access_span());
+        return;
+    }
+    fail({first_, n.operator_span()}, FailureDomain::Internal, ReasonCode::Invariant,
+         "invalid checked assignment");
 }
 void BytecodeCompiler::visit(const ExprStmt &n) {
     statement();
@@ -323,11 +430,30 @@ void BytecodeCompiler::visit(const WhileStmt &n) {
     auto start = index_of(unit_->instructions.size(), {first_, n.span()});
     n.condition().accept(*this);
     auto done = emit(Op::JUMP_FALSE, n.condition().span());
-    loops_.push_back({start, unit_layout_->ranges.at(&n), {}});
+    loops_.push_back({start, unit_layout_->ranges.at(&n), {}, {}, true});
     n.body().accept(*this);
     emit(Op::JUMP, n.span(), start);
     const auto end = index_of(unit_->instructions.size(), {first_, n.span()});
     patch(done, end);
+    for (auto jump : loops_.back().breaks)
+        patch(jump, end);
+    loops_.pop_back();
+}
+void BytecodeCompiler::visit(const DoWhileStmt &n) {
+    statement();
+    const auto start = index_of(unit_->instructions.size(), {first_, n.span()});
+    // continue 的重入目标是循环体之后的条件，编译循环体时尚不知道其编号；
+    // 先登记未知目标，循环体编译完成后把 continue 跳转修补到条件入口。
+    loops_.push_back({0, unit_layout_->ranges.at(&n), {}, {}, false});
+    n.body().accept(*this);
+    const auto condition = index_of(unit_->instructions.size(), {first_, n.span()});
+    n.condition().accept(*this);
+    auto done = emit(Op::JUMP_FALSE, n.condition().span());
+    emit(Op::JUMP, n.span(), start);
+    const auto end = index_of(unit_->instructions.size(), {first_, n.span()});
+    patch(done, end);
+    for (auto jump : loops_.back().continues)
+        patch(jump, condition);
     for (auto jump : loops_.back().breaks)
         patch(jump, end);
     loops_.pop_back();
@@ -343,7 +469,7 @@ void BytecodeCompiler::visit(const ForStmt &n) {
     auto next = emit(Op::ITER_NEXT, n.span(), site);
     scopes_.emplace_back();
     scopes_.back().emplace(n.name(), slot);
-    loops_.push_back({next, unit_layout_->ranges.at(&n), {}});
+    loops_.push_back({next, unit_layout_->ranges.at(&n), {}, {}, true});
     n.body().accept(*this);
     // 回边前将循环变量与体内局部恢复为未声明状态，下一轮重新使用这些槽位。
     clear(unit_layout_->ranges.at(&n), n.span());
@@ -373,7 +499,11 @@ void BytecodeCompiler::visit(const BreakStmt &n) {
 void BytecodeCompiler::visit(const ContinueStmt &n) {
     statement();
     // for 的 next 指向 ITER_NEXT；清理局部后直接进入下一轮，保留当前遍历登记。
+    // do-while 的条件在循环体之后，此处先记录跳转，等条件入口确定后修补。
     clear(loops_.back().locals, n.span());
-    emit(Op::JUMP, n.span(), loops_.back().next);
+    if (loops_.back().next_known)
+        emit(Op::JUMP, n.span(), loops_.back().next);
+    else
+        loops_.back().continues.push_back(emit(Op::JUMP, n.span()));
 }
 } // namespace myb

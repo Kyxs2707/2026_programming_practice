@@ -113,6 +113,11 @@ void Checker::visit(const FunctionDecl &n) {
     in_function_ = false;
 }
 void Checker::visit(const StructDecl &) {}
+void Checker::visit(const ImportDecl &n) {
+    // 导入加载器应在合并阶段删除全部 ImportDecl；到达检查器属于内部不变量失败。
+    fail({failure_, n.span()}, FailureDomain::Internal, ReasonCode::Invariant,
+         "import declaration reached structure checker");
+}
 std::uint64_t Checker::magnitude(const IntExpr &n) {
     constexpr std::uint64_t limit = std::uint64_t{1} << 63;
     std::uint64_t value = 0;
@@ -163,6 +168,17 @@ void Checker::visit(const UnaryExpr &n) {
         }
     }
     n.operand().accept(*this);
+}
+void Checker::visit(const IncrementExpr &n) {
+    // 仅剥去目标最外层分组以识别写入形状，保留原树供后续子树检查。
+    const Expr *target = &n.target();
+    while (auto *group = dynamic_cast<const GroupExpr *>(target))
+        target = &group->expr();
+    if (!dynamic_cast<const NameExpr *>(target) && !dynamic_cast<const FieldExpr *>(target) &&
+        !dynamic_cast<const IndexExpr *>(target))
+        structure_error(n.operator_span(), ReasonCode::Syntax, "invalid increment target");
+    // 形状合法后检查原始目标；此处不读取绑定或运行值。
+    n.target().accept(*this);
 }
 void Checker::visit(const BinaryExpr &n) {
     n.left().accept(*this);
@@ -234,6 +250,13 @@ void Checker::visit(const IfStmt &n) {
         n.else_body()->accept(*this);
 }
 void Checker::visit(const WhileStmt &n) {
+    n.condition().accept(*this);
+    ++loop_depth_;
+    n.body().accept(*this);
+    --loop_depth_;
+}
+void Checker::visit(const DoWhileStmt &n) {
+    // 条件在循环体块作用域之外检查，看不到循环体内声明的 let。
     n.condition().accept(*this);
     ++loop_depth_;
     n.body().accept(*this);

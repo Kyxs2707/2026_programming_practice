@@ -4,6 +4,9 @@ void Globals::declare(NameId name, ErrorSite site) {
     if (!bindings_.try_emplace(name).second)
         fail(site, FailureDomain::Internal, ReasonCode::Invariant, "global binding already exists");
 }
+bool Globals::contains(NameId name) const noexcept {
+    return bindings_.find(name) != bindings_.end();
+}
 Value Globals::load(NameId name, ErrorSite site) const {
     const auto found = bindings_.find(name);
     if (found == bindings_.end())

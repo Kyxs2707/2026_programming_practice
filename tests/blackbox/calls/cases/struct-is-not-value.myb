@@ -1,0 +1,2 @@
+struct Point { x: Int64; }
+let value = Point;

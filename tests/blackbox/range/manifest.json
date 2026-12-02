@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "range-basic",
+      "script": "cases/basic.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/basic.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-endpoints",
+      "script": "cases/endpoints.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/endpoints.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-empty",
+      "script": "cases/empty.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-negative-step",
+      "script": "cases/negative-step.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/negative-step.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-step-zero",
+      "script": "cases/step-zero.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: .*\\n"
+    },
+    {
+      "id": "range-type-error",
+      "script": "cases/type-error.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-arity-zero",
+      "script": "cases/arity-zero.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-arity-four",
+      "script": "cases/arity-four.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-for-control",
+      "script": "cases/for-control.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/for-control.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-display",
+      "script": "cases/display.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/display.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-equality",
+      "script": "cases/equality.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/equality.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-len",
+      "script": "cases/len.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/len.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-len-huge",
+      "script": "cases/len-huge.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: .*\\n"
+    },
+    {
+      "id": "range-deep-copy",
+      "script": "cases/deep-copy.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/deep-copy.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-function",
+      "script": "cases/function.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/function.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-nested-for",
+      "script": "cases/nested-for.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/nested-for.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-source-once",
+      "script": "cases/source-once.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/source-once.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-iteration-boundaries",
+      "script": "cases/iteration-boundaries.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/iteration-boundaries.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "range-unsupported-index",
+      "script": "cases/unsupported-index.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-unsupported-slice",
+      "script": "cases/unsupported-slice.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-unsupported-arithmetic",
+      "script": "cases/unsupported-arithmetic.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-unsupported-ordering",
+      "script": "cases/unsupported-ordering.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: .*\\n"
+    },
+    {
+      "id": "range-protected-name",
+      "script": "cases/protected-name.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Name\\]: .*\\n"
+    },
+    {
+      "id": "range-check",
+      "script": "cases/check.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin"
+    }
+  ]
+}

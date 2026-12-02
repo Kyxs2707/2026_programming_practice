@@ -1,4 +1,5 @@
 #include "frontend/rd_parser.hpp"
+#include <optional>
 #include <utility>
 namespace myb {
 namespace {
@@ -31,6 +32,43 @@ CompareOp compare_op(TokenKind kind) noexcept {
         return CompareOp::Equal;
     default:
         return CompareOp::NotEqual;
+    }
+}
+/** @brief 判断词法单元是否为普通或复合赋值符。 */
+bool is_assign_operator(TokenKind kind) noexcept {
+    switch (kind) {
+    case TokenKind::Assign:
+    case TokenKind::PlusAssign:
+    case TokenKind::MinusAssign:
+    case TokenKind::StarAssign:
+    case TokenKind::SlashAssign:
+    case TokenKind::FloorDivideAssign:
+    case TokenKind::PercentAssign:
+        return true;
+    default:
+        return false;
+    }
+}
+/**
+ * @brief 把复合赋值词法单元映射为对应二元运算。
+ * @return 普通赋值返回空值，其余返回 `=` 之前的算术运算。
+ */
+std::optional<BinaryOp> compound_operation(TokenKind kind) noexcept {
+    switch (kind) {
+    case TokenKind::PlusAssign:
+        return BinaryOp::Add;
+    case TokenKind::MinusAssign:
+        return BinaryOp::Subtract;
+    case TokenKind::StarAssign:
+        return BinaryOp::Multiply;
+    case TokenKind::SlashAssign:
+        return BinaryOp::Divide;
+    case TokenKind::FloorDivideAssign:
+        return BinaryOp::FloorDivide;
+    case TokenKind::PercentAssign:
+        return BinaryOp::Modulo;
+    default:
+        return std::nullopt;
     }
 }
 } // namespace
@@ -103,6 +141,8 @@ std::unique_ptr<TopItem> RdParser::parse_top_item() {
         return parse_function();
     case TokenKind::Struct:
         return parse_struct();
+    case TokenKind::Import:
+        return parse_import();
     default:
         return parse_statement();
     }
@@ -132,6 +172,21 @@ std::unique_ptr<StructDecl> RdParser::parse_struct() {
     const Token rbrace = expect_token(TokenKind::RBrace, "expected '}' after struct fields");
     return factory_.make<StructDecl>(cover(keyword.span, rbrace.span), std::move(name_text),
                                      name_span, std::move(fields));
+}
+std::unique_ptr<ImportDecl> RdParser::parse_import() {
+    // 路径必须是单个非空字符串字面量；字符串 token 的文本已完成转义解码。
+    // 节点范围覆盖 import 关键字到分号，路径位置取字符串字面量本身。
+    const Token keyword = expect_token(TokenKind::Import, "expected 'import'");
+    Token path = expect_token(TokenKind::String, "expected import path string");
+    const SourceSpan path_span = path.span;
+    std::string path_text = std::move(path.text);
+    if (path_text.empty())
+        fail({failure_, path_span}, FailureDomain::Frontend, ReasonCode::Syntax,
+             "import path must not be empty");
+    const Token semicolon =
+        expect_token(TokenKind::Semicolon, "expected ';' after import path");
+    return factory_.make<ImportDecl>(cover(keyword.span, semicolon.span), std::move(path_text),
+                                     path_span);
 }
 std::vector<Parameter> RdParser::parse_parameters() {
     // 空参数列表合法；逗号后必须继续出现参数名，尾随逗号在右圆括号处按当前单元报错。
@@ -211,6 +266,8 @@ std::unique_ptr<Stmt> RdParser::parse_statement() {
     }
     case TokenKind::If:
         return parse_if();
+    case TokenKind::Do:
+        return parse_do_while();
     case TokenKind::While: {
         const Token keyword = expect_token(TokenKind::While, "expected 'while'");
         expect(TokenKind::LParen, "expected '(' after 'while'");
@@ -267,16 +324,17 @@ std::unique_ptr<Stmt> RdParser::parse_statement() {
     }
     std::unique_ptr<Expr> expression = parse_expression();
     const SourceSpan expression_span = expression->span();
-    if (check(TokenKind::Assign)) {
+    if (is_assign_operator(current_.kind)) {
         // 语句先解析表达式再判断赋值符；左侧目标合法性留给结构检查阶段。
         const Token assign = take();
         std::unique_ptr<Expr> value = parse_expression();
-        // 右侧表达式后再次出现 '=' 即为链式赋值，按当前 token 位置报错。
-        if (check(TokenKind::Assign))
+        // 右侧表达式后再次出现赋值符即为链式赋值，按当前 token 位置报错。
+        if (is_assign_operator(current_.kind))
             syntax_error("assignment cannot be chained");
         const Token semicolon = expect_token(TokenKind::Semicolon, "expected ';' after assignment");
         return factory_.make<AssignStmt>(cover(expression_span, semicolon.span),
-                                         std::move(expression), std::move(value), assign.span);
+                                         std::move(expression), std::move(value), assign.span,
+                                         compound_operation(assign.kind));
     }
     const Token semicolon = expect_token(TokenKind::Semicolon, "expected ';'");
     return factory_.make<ExprStmt>(cover(expression_span, semicolon.span), std::move(expression));
@@ -305,6 +363,20 @@ std::unique_ptr<Stmt> RdParser::parse_else_body() {
     if (check(TokenKind::LBrace))
         return parse_block();
     syntax_error("expected '{' or 'if' after 'else'");
+}
+std::unique_ptr<DoWhileStmt> RdParser::parse_do_while() {
+    // 循环体必须是块；条件必须带括号；末尾分号属于语句范围。
+    DepthGuard guard(*this);
+    const Token keyword = expect_token(TokenKind::Do, "expected 'do'");
+    std::unique_ptr<BlockStmt> body = parse_block();
+    expect(TokenKind::While, "expected 'while' after do block");
+    expect(TokenKind::LParen, "expected '(' after 'while'");
+    std::unique_ptr<Expr> condition = parse_expression();
+    expect(TokenKind::RParen, "expected ')' after do-while condition");
+    const Token semicolon =
+        expect_token(TokenKind::Semicolon, "expected ';' after do-while statement");
+    return factory_.make<DoWhileStmt>(cover(keyword.span, semicolon.span), std::move(body),
+                                      std::move(condition));
 }
 std::unique_ptr<Expr> RdParser::parse_expression() {
     // 表达式按优先级分层：|| → && → 比较（至多一个）→ 加减 → 乘除整除取余
@@ -395,6 +467,14 @@ std::unique_ptr<Expr> RdParser::parse_multiplicative() {
 }
 std::unique_ptr<Expr> RdParser::parse_unary() {
     DepthGuard guard(*this);
+    if (check(TokenKind::PlusPlus) || check(TokenKind::MinusMinus)) {
+        // 前缀自增自减在 unary 层解析，操作数右结合；目标可写性留给检查器。
+        const Token operation = take();
+        std::unique_ptr<Expr> target = parse_unary();
+        const SourceSpan span = cover(operation.span, target->span());
+        return factory_.make<IncrementExpr>(span, operation.kind == TokenKind::MinusMinus, true,
+                                            operation.span, std::move(target));
+    }
     if (check(TokenKind::Plus) || check(TokenKind::Minus) || check(TokenKind::Not)) {
         const Token operation = take();
         UnaryOp kind = UnaryOp::Plus;
@@ -446,6 +526,12 @@ std::unique_ptr<Expr> RdParser::parse_postfix() {
         } else if (check(TokenKind::LParen)) {
             // 调用目标只能是名称；普通表达式或方法访问后接圆括号按语法错误处理。
             syntax_error("only a name can be called");
+        } else if (check(TokenKind::PlusPlus) || check(TokenKind::MinusMinus)) {
+            // 后缀自增自减在 postfix 层解析；再次后缀时形成对不可写目标的嵌套节点。
+            const Token operation = take();
+            const SourceSpan span = cover(expression->span(), operation.span);
+            expression = factory_.make<IncrementExpr>(span, operation.kind == TokenKind::MinusMinus,
+                                                      false, operation.span, std::move(expression));
         } else {
             break;
         }

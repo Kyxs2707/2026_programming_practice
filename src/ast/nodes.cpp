@@ -6,6 +6,9 @@ AstProgram::~AstProgram() noexcept = default;
 void AstProgram::accept(AstVisitor &v) const {
     v.visit(*this);
 }
+std::vector<std::unique_ptr<TopItem>> AstProgram::release_items() {
+    return items_.release();
+}
 FunctionDecl::FunctionDecl(SourceSpan s, std::uint16_t h, std::string name, SourceSpan name_span,
                            std::vector<Parameter> parameters, std::unique_ptr<BlockStmt> body)
     : TopItem(s, h), name_(std::move(name)), name_span_(std::move(name_span)),
@@ -20,6 +23,12 @@ StructDecl::StructDecl(SourceSpan s, std::uint16_t h, std::string name, SourceSp
       fields_(std::move(fields)) {}
 StructDecl::~StructDecl() noexcept = default;
 void StructDecl::accept(AstVisitor &v) const {
+    v.visit(*this);
+}
+ImportDecl::ImportDecl(SourceSpan s, std::uint16_t h, std::string path, SourceSpan path_span)
+    : TopItem(s, h), path_(std::move(path)), path_span_(std::move(path_span)) {}
+ImportDecl::~ImportDecl() noexcept = default;
+void ImportDecl::accept(AstVisitor &v) const {
     v.visit(*this);
 }
 IntExpr::IntExpr(SourceSpan s, std::uint16_t h, std::string digits)
@@ -69,6 +78,14 @@ UnaryExpr::UnaryExpr(SourceSpan s, std::uint16_t h, UnaryOp op, SourceSpan opera
       operand_(std::move(operand)) {}
 UnaryExpr::~UnaryExpr() noexcept = default;
 void UnaryExpr::accept(AstVisitor &v) const {
+    v.visit(*this);
+}
+IncrementExpr::IncrementExpr(SourceSpan s, std::uint16_t h, bool decrement, bool prefix,
+                             SourceSpan operator_span, std::unique_ptr<Expr> target)
+    : Expr(s, h), decrement_(decrement), prefix_(prefix), operator_span_(std::move(operator_span)),
+      target_(std::move(target)) {}
+IncrementExpr::~IncrementExpr() noexcept = default;
+void IncrementExpr::accept(AstVisitor &v) const {
     v.visit(*this);
 }
 BinaryExpr::BinaryExpr(SourceSpan s, std::uint16_t h, ArithmeticOrCompare op,
@@ -143,9 +160,10 @@ void LetStmt::accept(AstVisitor &v) const {
     v.visit(*this);
 }
 AssignStmt::AssignStmt(SourceSpan s, std::uint16_t h, std::unique_ptr<Expr> target,
-                       std::unique_ptr<Expr> value, SourceSpan operator_span)
+                       std::unique_ptr<Expr> value, SourceSpan operator_span,
+                       std::optional<BinaryOp> compound)
     : Stmt(s, h), target_(std::move(target)), value_(std::move(value)),
-      operator_span_(std::move(operator_span)) {}
+      operator_span_(std::move(operator_span)), compound_(compound) {}
 AssignStmt::~AssignStmt() noexcept = default;
 void AssignStmt::accept(AstVisitor &v) const {
     v.visit(*this);
@@ -175,6 +193,13 @@ WhileStmt::WhileStmt(SourceSpan s, std::uint16_t h, std::unique_ptr<Expr> condit
     : Stmt(s, h), condition_(std::move(condition)), body_(std::move(body)) {}
 WhileStmt::~WhileStmt() noexcept = default;
 void WhileStmt::accept(AstVisitor &v) const {
+    v.visit(*this);
+}
+DoWhileStmt::DoWhileStmt(SourceSpan s, std::uint16_t h, std::unique_ptr<BlockStmt> body,
+                         std::unique_ptr<Expr> condition)
+    : Stmt(s, h), body_(std::move(body)), condition_(std::move(condition)) {}
+DoWhileStmt::~DoWhileStmt() noexcept = default;
+void DoWhileStmt::accept(AstVisitor &v) const {
     v.visit(*this);
 }
 ForStmt::ForStmt(SourceSpan s, std::uint16_t h, std::string name, SourceSpan name_span,

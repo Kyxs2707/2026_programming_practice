@@ -1,0 +1,10 @@
+struct Counter {
+    value: Int64;
+}
+let counter = Counter{value: 1};
+print(counter.value++);
+print(++counter.value);
+let values = [10];
+print(values[0]++);
+print(--values[0]);
+print(values[0]);

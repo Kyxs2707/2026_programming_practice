@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(myb VERSION 0.1.0 LANGUAGES C CXX)
+project(myb VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -62,6 +62,7 @@ add_library(myb_core STATIC
     src/frontend/lexer.cpp
     src/frontend/rd_parser.cpp
     src/frontend/driver.cpp
+    src/frontend/importer.cpp
     src/semantic/checker.cpp
     src/bytecode/program.cpp
     src/bytecode/binding_layout.cpp
@@ -146,6 +147,7 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/value_ops_cases.cpp
         tests/internal/bytecode_smoke_cases.cpp
         tests/internal/fixtures.cpp
+        tests/internal/importer_cases.cpp
         tests/internal/smoke_cases.cpp
         tests/internal/native_handoff_cases.cpp
         tests/internal/vm_scalar_cases.cpp

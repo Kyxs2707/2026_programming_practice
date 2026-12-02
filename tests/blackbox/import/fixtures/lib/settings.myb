@@ -1,0 +1,5 @@
+let limit = 5;
+fn get_limit() {
+    return limit;
+}
+print("settings loaded");

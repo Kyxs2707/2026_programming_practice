@@ -99,6 +99,14 @@ template <class T> class ReadOnlyNodes {
     Iterator end() const {
         return Iterator(values_.end());
     }
+    /**
+     * @brief 转移全部元素的所有权，并让本序列变为空。
+     * @return 按原顺序独占全部元素的指针序列。
+     * @post 本序列的 size() 为 0；元素仍有效，但不再属于本序列，由调用方负责销毁。
+     */
+    std::vector<std::unique_ptr<T>> release() {
+        return std::move(values_);
+    }
 
   private:
     std::vector<std::unique_ptr<T>> values_;

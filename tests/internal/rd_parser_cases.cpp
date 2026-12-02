@@ -642,6 +642,143 @@ MYB_TEST(rd_parser_postfix_forms) {
     REQUIRE(as<NameExpr>(chained_receiver_field.receiver()).name() == "a");
 }
 
+MYB_TEST(rd_parser_do_while_forms) {
+    EmergencyFailure first;
+    SourceManager sources(first);
+    AstFactory factory(first);
+    ParseResult parsed = parse_source(sources, factory, "do { break; } while (x);");
+    const auto &loop = as<DoWhileStmt>(single_item(*parsed.tree));
+    require_span(loop.span(), parsed.source, 0, 24);
+    const auto &body = loop.body();
+    require_span(body.span(), parsed.source, 3, 13);
+    REQUIRE(body.statements().size() == 1);
+    REQUIRE(dynamic_cast<const BreakStmt *>(&body.statements()[0]) != nullptr);
+    const auto &condition = as<NameExpr>(loop.condition());
+    require_span(condition.span(), parsed.source, 21, 22);
+    REQUIRE(condition.name() == "x");
+
+    ParseResult empty = parse_source(sources, factory, "do {} while (false);");
+    const auto &empty_loop = as<DoWhileStmt>(single_item(*empty.tree));
+    REQUIRE(empty_loop.body().statements().empty());
+    REQUIRE(!as<BoolExpr>(empty_loop.condition()).value());
+
+    ParseResult nested = parse_source(
+        sources, factory, "fn f(){do{continue;}while(1<2);do{}while(false);}");
+    const auto &function = as<FunctionDecl>(single_item(*nested.tree));
+    REQUIRE(function.body().statements().size() == 2);
+    const auto &continued = as<DoWhileStmt>(function.body().statements()[0]);
+    require_span(continued.span(), nested.source, 7, 31);
+    REQUIRE(dynamic_cast<const ContinueStmt *>(&continued.body().statements()[0]) != nullptr);
+    const auto &comparison = as<BinaryExpr>(continued.condition());
+    REQUIRE(std::get<CompareOp>(comparison.op()) == CompareOp::Less);
+    const auto &second = as<DoWhileStmt>(function.body().statements()[1]);
+    REQUIRE(second.body().statements().empty());
+    REQUIRE(dynamic_cast<const BoolExpr *>(&second.condition()) != nullptr);
+}
+
+MYB_TEST(rd_parser_compound_assignment_forms) {
+    EmergencyFailure first;
+    SourceManager sources(first);
+    AstFactory factory(first);
+    ParseResult parsed = parse_source(
+        sources, factory,
+        "a += 1; b -= 2; c *= 3; d /= 4; e //= 5; f %= 6; g = 7; a.b += 1; a[0] %= 2;");
+    REQUIRE(parsed.tree->items().size() == 9);
+    const BinaryOp expected[] = {BinaryOp::Add,   BinaryOp::Subtract, BinaryOp::Multiply,
+                                 BinaryOp::Divide, BinaryOp::FloorDivide, BinaryOp::Modulo};
+    for (std::size_t i = 0; i < 6; ++i) {
+        const auto &assignment = as<AssignStmt>(parsed.tree->items()[i]);
+        REQUIRE(assignment.compound().has_value());
+        REQUIRE(*assignment.compound() == expected[i]);
+        REQUIRE(dynamic_cast<const NameExpr *>(&assignment.target()) != nullptr);
+        REQUIRE(as<IntExpr>(assignment.value()).digits() == std::to_string(i + 1));
+    }
+    const auto &plain = as<AssignStmt>(parsed.tree->items()[6]);
+    REQUIRE(!plain.compound().has_value());
+    const auto &field_assignment = as<AssignStmt>(parsed.tree->items()[7]);
+    REQUIRE(*field_assignment.compound() == BinaryOp::Add);
+    const auto &field = as<FieldExpr>(field_assignment.target());
+    REQUIRE(field.name() == "b");
+    REQUIRE(as<NameExpr>(field.receiver()).name() == "a");
+    const auto &index_assignment = as<AssignStmt>(parsed.tree->items()[8]);
+    REQUIRE(*index_assignment.compound() == BinaryOp::Modulo);
+    const auto &index = as<IndexExpr>(index_assignment.target());
+    REQUIRE(as<NameExpr>(index.receiver()).name() == "a");
+    REQUIRE(as<IntExpr>(index.index()).digits() == "0");
+
+    // 运算符位置和节点范围按复合赋值符所在语句记录。
+    ParseResult span_checked = parse_source(sources, factory, "total += 2;");
+    const auto &spanned = as<AssignStmt>(single_item(*span_checked.tree));
+    require_span(spanned.span(), span_checked.source, 0, 11);
+    require_span(spanned.operator_span(), span_checked.source, 6, 8);
+    require_span(spanned.target().span(), span_checked.source, 0, 5);
+    require_span(spanned.value().span(), span_checked.source, 9, 10);
+}
+
+MYB_TEST(rd_parser_increment_forms) {
+    EmergencyFailure first;
+    SourceManager sources(first);
+    AstFactory factory(first);
+    ParseResult postfix = parse_source(sources, factory, "i++;");
+    const auto &increment = as<IncrementExpr>(as<ExprStmt>(single_item(*postfix.tree)).expr());
+    REQUIRE(!increment.decrement());
+    REQUIRE(!increment.prefix());
+    require_span(increment.span(), postfix.source, 0, 3);
+    require_span(increment.operator_span(), postfix.source, 1, 3);
+    require_span(increment.target().span(), postfix.source, 0, 1);
+
+    ParseResult prefix = parse_source(sources, factory, "++i;");
+    const auto &before = as<IncrementExpr>(as<ExprStmt>(single_item(*prefix.tree)).expr());
+    REQUIRE(!before.decrement());
+    REQUIRE(before.prefix());
+    require_span(before.span(), prefix.source, 0, 3);
+    require_span(before.operator_span(), prefix.source, 0, 2);
+    require_span(before.target().span(), prefix.source, 2, 3);
+
+    ParseResult decrements = parse_source(sources, factory, "i--;--i;");
+    const auto &after = as<IncrementExpr>(as<ExprStmt>(decrements.tree->items()[0]).expr());
+    REQUIRE(after.decrement());
+    REQUIRE(!after.prefix());
+    const auto &before_decrement =
+        as<IncrementExpr>(as<ExprStmt>(decrements.tree->items()[1]).expr());
+    REQUIRE(before_decrement.decrement());
+    REQUIRE(before_decrement.prefix());
+
+    // 自增自减是表达式：可用于赋值右侧、实参、下标与条件。
+    ParseResult uses = parse_source(
+        sources, factory, "x = i++; f(i++); a[i++]; while (i++ < 3) { break; }");
+    REQUIRE(uses.tree->items().size() == 4);
+    const auto &assignment = as<AssignStmt>(uses.tree->items()[0]);
+    REQUIRE(!as<IncrementExpr>(assignment.value()).prefix());
+    const auto &call = as<CallExpr>(as<ExprStmt>(uses.tree->items()[1]).expr());
+    REQUIRE(call.args().size() == 1);
+    REQUIRE(dynamic_cast<const IncrementExpr *>(&call.args()[0]) != nullptr);
+    const auto &index = as<IndexExpr>(as<ExprStmt>(uses.tree->items()[2]).expr());
+    REQUIRE(dynamic_cast<const IncrementExpr *>(&index.index()) != nullptr);
+    const auto &loop = as<WhileStmt>(uses.tree->items()[3]);
+    const auto &condition = as<BinaryExpr>(loop.condition());
+    REQUIRE(std::get<CompareOp>(condition.op()) == CompareOp::Less);
+    REQUIRE(dynamic_cast<const IncrementExpr *>(&condition.left()) != nullptr);
+
+    // 再自增在语法上形成嵌套节点；目标可写性由检查器在加载阶段拒绝。
+    ParseResult chained = parse_source(sources, factory, "i++++;");
+    const auto &outer = as<IncrementExpr>(as<ExprStmt>(single_item(*chained.tree)).expr());
+    const auto &inner = as<IncrementExpr>(outer.target());
+    REQUIRE(inner.target().span().begin == 0);
+    ParseResult prefixed = parse_source(sources, factory, "++i++;");
+    const auto &outer_prefix = as<IncrementExpr>(as<ExprStmt>(single_item(*prefixed.tree)).expr());
+    REQUIRE(outer_prefix.prefix());
+    REQUIRE(dynamic_cast<const IncrementExpr *>(&outer_prefix.target()) != nullptr);
+
+    // 前缀与后缀混合的优先级：后缀先于一元运算，前缀低于后缀。
+    ParseResult precedence = parse_source(sources, factory, "-i++;++i + 1;");
+    const auto &negation = as<UnaryExpr>(as<ExprStmt>(precedence.tree->items()[0]).expr());
+    REQUIRE(negation.op() == UnaryOp::Minus);
+    REQUIRE(dynamic_cast<const IncrementExpr *>(&negation.operand()) != nullptr);
+    const auto &sum = as<BinaryExpr>(as<ExprStmt>(precedence.tree->items()[1]).expr());
+    REQUIRE(dynamic_cast<const IncrementExpr *>(&sum.left()) != nullptr);
+}
+
 MYB_TEST(rd_parser_ast_height_limits) {
     EmergencyFailure first;
     SourceManager sources(first);
@@ -799,6 +936,13 @@ MYB_TEST(rd_parser_syntax_errors) {
         {"for(let x in [])", 16, 16},
         {"for(let x in [] {}", 16, 17},
         {"while (true) 1;", 13, 14},
+        {"do {}", 5, 5},
+        {"do {} while;", 11, 12},
+        {"do {} while ();", 13, 14},
+        {"do {} while(false)", 18, 18},
+        {"do {} while false;", 12, 17},
+        {"do {} while (false) 1;", 20, 21},
+        {"do 1; while(false);", 3, 4},
         {"a[::];", 3, 4},
         {"a[];", 2, 3},
         {"a[1 2];", 4, 5},

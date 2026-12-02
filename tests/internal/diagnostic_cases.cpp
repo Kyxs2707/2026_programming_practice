@@ -16,6 +16,9 @@ class DiagnosticIO final : public HostIO {
     std::size_t reports{};
     bool reject_output{}, reject_report{};
     EntryBytes read_entry(std::string_view path) override { return {std::string(path), source}; }
+    EntryBytes read_import(std::string_view, std::string_view) override {
+        throw std::logic_error("unused");
+    }
     LineStatus read_line(Utf8Sink &) override { return LineStatus::End; }
     void read_text(std::string_view, Utf8Sink &) override { throw std::logic_error("unused"); }
     void write_text(std::string_view, std::string_view) override { throw std::logic_error("unused"); }

@@ -22,11 +22,23 @@ class CliTests(unittest.TestCase):
     def test_help_version_and_invalid_usage(self):
         version = self.invoke("--version")
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.1.0 (language 0.2)\n", b""))
+                         (0, b"myb 0.4.0 (language 0.5)\n", b""))
         help_result = self.invoke("--help")
         self.assertEqual(help_result.returncode, 0)
-        self.assertIn(b"Usage:", help_result.stdout)
         self.assertEqual(help_result.stderr, b"")
+        expected_help = (
+            "Usage: myb [--check] [--] <file>\n"
+            "       myb --help\n"
+            "       myb --version\n"
+            "Language: expressions, variables, control flow, functions, "
+            "structs, arrays, modules, 22 built-ins, and file/text I/O.\n"
+        ).encode("utf-8")
+        self.assertEqual(help_result.stdout, expected_help)
+        for fragment in (b"expressions", b"variables", b"control flow", b"functions",
+                         b"structs", b"arrays", b"modules", b"22 built-ins",
+                         b"file/text I/O"):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, help_result.stdout)
         for args in ((), ("--bogus",), ("--check",), ("--help", "x"),
                      ("a", "b"), ("a", "--check"), ("--check", "--check", "x")):
             with self.subTest(args=args):
@@ -47,7 +59,7 @@ class CliTests(unittest.TestCase):
         version = subprocess.run([str(interpreter), "--version"], cwd=application,
                                  env=environment, input=b"", capture_output=True, timeout=5)
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.1.0 (language 0.2)\n", b""))
+                         (0, b"myb 0.4.0 (language 0.5)\n", b""))
         script = application / "程序.myb"
         script.write_text('write_text("报告.txt", "北邮😀");print(read_text("报告.txt"));',
                           encoding="utf-8")
@@ -126,6 +138,46 @@ class CliTests(unittest.TestCase):
             result = subprocess.run([str(INTERPRETER), "missing.myb"], cwd=self.cwd,
                                     stdout=subprocess.PIPE, stderr=readonly, timeout=5)
         self.assertEqual((result.returncode, result.stdout), (2, b""))
+
+    def test_missing_import_is_frontend_io_exit_one(self):
+        entry = self.cwd / "entry 程序.myb"
+        entry.write_text('print("before");\nimport "missing-mod.myb";\nprint("after");',
+                         encoding="utf-8")
+        for mode in [(), ("--check",)]:
+            with self.subTest(mode=mode):
+                result = self.invoke(*mode, entry.name)
+                # 导入缺失属于程序源码中的加载错误，不是命令行入口 I/O 错误。
+                self.assertEqual((result.returncode, result.stdout), (1, b""))
+                self.assertIn(b":2:8: frontend error [IO]:", result.stderr)
+                self.assertIn(b"missing-mod.myb", result.stderr)
+                self.assertIn(b"(OS ", result.stderr)
+                self.assertNotIn(b"entry I/O error", result.stderr)
+
+    def test_multi_file_check_does_not_execute_modules(self):
+        module = self.cwd / "module 模块.myb"
+        module.write_text('print("module ran");\nlet broken = 1 / 0;', encoding="utf-8")
+        entry = self.cwd / "entry.myb"
+        entry.write_text('import "module 模块.myb";\nprint("main");', encoding="utf-8")
+        # --check 覆盖导入闭包但不执行模块顶层代码，也不读取程序 stdin。
+        checked = self.invoke("--check", entry.name, stdin=b"\xff\x00")
+        self.assertEqual((checked.returncode, checked.stdout, checked.stderr), (0, b"", b""))
+        executed = self.invoke(entry.name)
+        self.assertEqual((executed.returncode,), (1,))
+        self.assertEqual(executed.stdout, b"module ran\n")
+        self.assertIn("module 模块.myb:2:".encode("utf-8"), executed.stderr)
+        self.assertIn(b"runtime error [Arithmetic]", executed.stderr)
+
+    def test_multiple_source_arguments_are_usage_error(self):
+        first = self.cwd / "first.myb"
+        second = self.cwd / "second.myb"
+        first.write_text('print("first");', encoding="utf-8")
+        second.write_text('print("second");', encoding="utf-8")
+        for args in ((first.name, second.name), ("--check", first.name, second.name)):
+            with self.subTest(args=args):
+                # 导入闭包只由源码 import 展开；命令行仍只接受一个入口文件。
+                result = self.invoke(*args)
+                self.assertEqual((result.returncode, result.stdout), (2, b""))
+                self.assertIn(b"usage error", result.stderr)
 
     def test_unicode_filename_and_terminator_need_no_suffix(self):
         name = "-北邮 文件"

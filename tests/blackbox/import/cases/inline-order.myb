@@ -1,0 +1,5 @@
+import "lib/mathx.myb";
+
+print("main：开始");
+let total = sum_to(limit);
+print(total);
