@@ -91,6 +91,16 @@ class MissingEntryHost final : public HostIO {
     void write_text(std::string_view, std::string_view) override {
         throw std::logic_error("unexpected write_text");
     }
+    void write_text_lines(std::string_view, std::span<const std::string_view>) override {
+        throw std::logic_error("unexpected write_text_lines");
+    }
+    void append_text(std::string_view, std::string_view) override {
+        throw std::logic_error("unexpected append_text");
+    }
+    bool file_exists(std::string_view) override { throw std::logic_error("unexpected file_exists"); }
+    std::uint64_t file_size(std::string_view) override {
+        throw std::logic_error("unexpected file_size");
+    }
     void write_stdout(std::string_view text, bool newline) override {
         out += text;
         if (newline)

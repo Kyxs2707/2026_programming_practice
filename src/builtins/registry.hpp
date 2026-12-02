@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 namespace myb {
 /**
@@ -18,6 +19,7 @@ struct NativeContext {
     HostIO &io;                ///< 当前会话的宿主输入输出服务。
     EmergencyFailure &failure; ///< 固定首错记录。
     SourceSpan span;           ///< 当前 MYB 调用的源码范围。
+    std::span<const std::string> arguments; ///< 脚本参数视图，借用至执行结束。
 };
 /**
  * @brief 内置回调接口，借用实参数组并通过已登记的稳定输出根交接结果。
@@ -47,8 +49,8 @@ struct BuiltinDescriptor {
     }
 };
 /**
- * @brief 返回22个静态名称及数量范围的描述表，供结构保护和调用预检共用。
- * 22 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
+ * @brief 返回27个静态名称及数量范围的描述表，供结构保护和调用预检共用。
+ * 27 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
  */
 std::span<const BuiltinDescriptor> builtin_descriptors() noexcept;
 /**

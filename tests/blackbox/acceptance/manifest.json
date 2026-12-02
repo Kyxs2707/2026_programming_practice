@@ -1199,6 +1199,14 @@
       "expect_exit": 0,
       "expect_stdout_file": "expected/arithmetic-normal.stdout",
       "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "acceptance-data-io-5000",
+      "script": "cases/data-io-5k.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/data-io-5k.stdout",
+      "expect_stderr_file": "expected/empty.bin"
     }
   ]
 }

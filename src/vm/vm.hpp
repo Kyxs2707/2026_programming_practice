@@ -6,6 +6,8 @@
 #include "vm/globals.hpp"
 #include "vm/iteration.hpp"
 #include "vm/value_store.hpp"
+#include <span>
+#include <string>
 namespace myb {
 /**
  * @brief 以统一值区和显式帧循环执行字节码，登记局部、操作数及遍历来源根。
@@ -16,11 +18,13 @@ namespace myb {
 class VM final {
   public:
     /**
-     * @brief 登记根并借用服务；可选trace接收错误时的真实函数链。
-     * trace由调用方拥有，须覆盖execute调用；链记录可能因内存不足而省略。
+     * @brief 登记根并借用服务；trace 接收错误时的真实函数链，arguments 为脚本参数视图。
+     * trace 由调用方拥有，须覆盖 execute 调用；链记录可能因内存不足而省略。
+     * arguments 由调用方拥有，须覆盖 execute 调用，元素内容在调用期间不变。
      */
     VM(Heap &, RootRegistry &, HostIO &, EmergencyFailure &, const BuiltinRegistry &,
-       std::vector<CallTraceEntry> *trace = nullptr) noexcept;
+       std::vector<CallTraceEntry> *trace = nullptr,
+       std::span<const std::string> arguments = {}) noexcept;
     VM(const VM &) = delete;
     VM &operator=(const VM &) = delete;
     /**
@@ -114,5 +118,6 @@ class VM final {
     NativeRootSet root_set_;
     const CompiledProgram *program_{};
     std::vector<CallTraceEntry> *trace_;
+    std::span<const std::string> arguments_;
 };
 } // namespace myb

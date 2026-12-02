@@ -1,0 +1,3 @@
+write_lines("空 文件.txt", []);
+print(file_exists("空 文件.txt"));
+print(file_size("空 文件.txt"));

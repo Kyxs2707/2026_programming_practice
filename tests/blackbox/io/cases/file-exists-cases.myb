@@ -1,0 +1,3 @@
+print(file_exists("present.txt"));
+print(file_exists("missing.txt"));
+print(file_exists("."));

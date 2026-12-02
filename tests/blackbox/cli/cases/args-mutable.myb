@@ -1,0 +1,4 @@
+let values = args();
+append(values, "x");
+print(str(args()));
+print(len(values));

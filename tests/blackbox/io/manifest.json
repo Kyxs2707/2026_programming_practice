@@ -245,6 +245,134 @@
           "content_file": "fixtures/empty.bin"
         }
       ]
+    },
+    {
+      "id": "write-lines-exact",
+      "script": "cases/write-lines-exact.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/write-lines-exact.stdout",
+      "expect_stderr_file": "expected/empty.stderr",
+      "expect_files": [
+        {
+          "path": "输出 行.txt",
+          "content_file": "expected/write-lines-exact.bin"
+        }
+      ]
+    },
+    {
+      "id": "write-lines-empty",
+      "script": "cases/write-lines-empty.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/write-lines-empty.stdout",
+      "expect_stderr_file": "expected/empty.stderr",
+      "expect_files": [
+        {
+          "path": "空 文件.txt",
+          "content_file": "fixtures/empty.bin"
+        }
+      ]
+    },
+    {
+      "id": "write-lines-type",
+      "script": "cases/write-lines-type.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.stderr",
+      "expect_stderr_regex": "(?s).*Type.*",
+      "expect_files": [
+        {
+          "path": "file.txt",
+          "absent": true
+        }
+      ]
+    },
+    {
+      "id": "append-text-two",
+      "script": "cases/append-text-two.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/append-text-two.stdout",
+      "expect_stderr_file": "expected/empty.stderr",
+      "expect_files": [
+        {
+          "path": "日志.txt",
+          "content_file": "expected/append-text-two.bin"
+        }
+      ]
+    },
+    {
+      "id": "append-empty-creates",
+      "script": "cases/append-empty-creates.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/append-empty-creates.stdout",
+      "expect_stderr_file": "expected/empty.stderr",
+      "expect_files": [
+        {
+          "path": "空.txt",
+          "content_file": "fixtures/empty.bin"
+        }
+      ]
+    },
+    {
+      "id": "append-missing-parent",
+      "script": "cases/append-missing-parent.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.stderr",
+      "expect_stderr_regex": "(?s).*IO.*",
+      "expect_files": [
+        {
+          "path": "missing",
+          "absent": true
+        }
+      ]
+    },
+    {
+      "id": "file-exists-cases",
+      "script": "cases/file-exists-cases.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/file-exists-cases.stdout",
+      "expect_stderr_file": "expected/empty.stderr",
+      "files": [
+        {
+          "from": "fixtures/text.bin",
+          "to": "工作 目录/present.txt"
+        }
+      ],
+      "cwd": "工作 目录"
+    },
+    {
+      "id": "file-size-cases",
+      "script": "cases/file-size-cases.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/file-size-cases.stdout",
+      "expect_stderr_file": "expected/empty.stderr"
+    },
+    {
+      "id": "file-size-missing",
+      "script": "cases/file-size-missing.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.stderr",
+      "expect_stderr_regex": "(?s).*IO.*"
+    },
+    {
+      "id": "file-size-directory",
+      "script": "cases/file-size-directory.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.stderr",
+      "expect_stderr_regex": "(?s).*IO.*",
+      "cwd": "工作 目录"
+    },
+    {
+      "id": "file-nul",
+      "script": "cases/file-nul.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.stderr",
+      "expect_stderr_regex": "(?s).*IO.*"
+    },
+    {
+      "id": "append-path-type",
+      "script": "cases/append-path-type.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.stderr",
+      "expect_stderr_regex": "(?s).*Type.*"
     }
   ]
 }

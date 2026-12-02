@@ -1,6 +1,9 @@
 #include "builtins/functions.hpp"
 #include "runtime/display.hpp"
 #include "runtime/text_builder.hpp"
+#include <cstdint>
+#include <limits>
+#include <vector>
 
 namespace myb {
 namespace {
@@ -71,5 +74,65 @@ void builtin_write_text(NativeContext &context, std::span<const Value> args, Roo
         runtime_io(context, failure);
     }
     result.set(Value{NullValue{}});
+}
+void builtin_write_lines(NativeContext &context, std::span<const Value> args,
+                         RootedValue &result) {
+    const auto path = string_argument(args[0], context);
+    const auto array = std::get_if<ArrayRef>(&args[1].data);
+    if (!array)
+        fail({context.failure, context.span}, FailureDomain::Runtime, ReasonCode::Type,
+             "write_lines requires an Array of String lines");
+    // 先完成全部元素检查，再交给宿主创建或截断文件；视图借用 VM 保活的字符串对象。
+    std::vector<std::string_view> lines;
+    lines.reserve(array->ptr->elements.size());
+    for (const auto &element : array->ptr->elements) {
+        const auto text = std::get_if<StringRef>(&element.data);
+        if (!text)
+            fail({context.failure, context.span}, FailureDomain::Runtime, ReasonCode::Type,
+                 "write_lines requires an Array of String lines");
+        lines.push_back(text->ptr->utf8);
+    }
+    try {
+        context.io.write_text_lines(path, lines);
+    } catch (const IoFailure &failure) {
+        runtime_io(context, failure);
+    }
+    result.set(Value{NullValue{}});
+}
+void builtin_append_text(NativeContext &context, std::span<const Value> args,
+                         RootedValue &result) {
+    const auto path = string_argument(args[0], context);
+    const auto text = string_argument(args[1], context);
+    try {
+        context.io.append_text(path, text);
+    } catch (const IoFailure &failure) {
+        runtime_io(context, failure);
+    }
+    result.set(Value{NullValue{}});
+}
+void builtin_file_exists(NativeContext &context, std::span<const Value> args,
+                         RootedValue &result) {
+    const auto path = string_argument(args[0], context);
+    bool exists = false;
+    try {
+        exists = context.io.file_exists(path);
+    } catch (const IoFailure &failure) {
+        runtime_io(context, failure);
+    }
+    result.set(Value{exists});
+}
+void builtin_file_size(NativeContext &context, std::span<const Value> args,
+                       RootedValue &result) {
+    const auto path = string_argument(args[0], context);
+    std::uint64_t size = 0;
+    try {
+        size = context.io.file_size(path);
+    } catch (const IoFailure &failure) {
+        runtime_io(context, failure);
+    }
+    if (size > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+        fail({context.failure, context.span}, FailureDomain::Resource, ReasonCode::Capacity,
+             "file size exceeds Int64");
+    result.set(Value{static_cast<std::int64_t>(size)});
 }
 } // namespace myb

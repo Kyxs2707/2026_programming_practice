@@ -22,6 +22,16 @@ class DiagnosticIO final : public HostIO {
     LineStatus read_line(Utf8Sink &) override { return LineStatus::End; }
     void read_text(std::string_view, Utf8Sink &) override { throw std::logic_error("unused"); }
     void write_text(std::string_view, std::string_view) override { throw std::logic_error("unused"); }
+    void write_text_lines(std::string_view, std::span<const std::string_view>) override {
+        throw std::logic_error("unexpected write_text_lines");
+    }
+    void append_text(std::string_view, std::string_view) override {
+        throw std::logic_error("unexpected append_text");
+    }
+    bool file_exists(std::string_view) override { throw std::logic_error("unexpected file_exists"); }
+    std::uint64_t file_size(std::string_view) override {
+        throw std::logic_error("unexpected file_size");
+    }
     void write_stdout(std::string_view text, bool newline) override {
         if (reject_output)
             throw IoFailure(ReasonCode::IO, "output rejected", 5);

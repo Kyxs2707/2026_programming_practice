@@ -32,13 +32,16 @@ MYB_TEST(builtins) {
 }
 
 MYB_TEST(builtins_registry) {
-    constexpr std::array<std::string_view, 22> names{
+    constexpr std::array<std::string_view, 27> names{
         "print", "write", "len", "append", "insert", "pop", "remove_at", "deep_copy",
         "read_line", "int", "float", "str", "try_int", "try_float", "assert", "read_text",
-        "write_text", "split", "join", "trim", "split_lines", "range"};
-    constexpr std::array<unsigned, 22> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1,1};
+        "write_text", "split", "join", "trim", "split_lines", "range", "args", "write_lines",
+        "append_text", "file_exists", "file_size"};
+    constexpr std::array<unsigned, 27> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1,1,
+                                               0,2,2,1,1};
     // 0 表示按精确数量匹配；只有 range 接受 1 至 3 个实参。
-    constexpr std::array<unsigned, 22> maximums{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3};
+    constexpr std::array<unsigned, 27> maximums{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,
+                                                0,0,0,0,0};
     const auto table = builtin_descriptors();
     REQUIRE(table.size() == names.size());
     for (std::size_t i = 0; i < names.size(); ++i) {
@@ -136,6 +139,16 @@ class UnusedIO final : public HostIO {
     LineStatus read_line(Utf8Sink &) override { throw std::logic_error("unused I/O"); }
     void read_text(std::string_view, Utf8Sink &) override { throw std::logic_error("unused I/O"); }
     void write_text(std::string_view, std::string_view) override { throw std::logic_error("unused I/O"); }
+    void write_text_lines(std::string_view, std::span<const std::string_view>) override {
+        throw std::logic_error("unexpected write_text_lines");
+    }
+    void append_text(std::string_view, std::string_view) override {
+        throw std::logic_error("unexpected append_text");
+    }
+    bool file_exists(std::string_view) override { throw std::logic_error("unexpected file_exists"); }
+    std::uint64_t file_size(std::string_view) override {
+        throw std::logic_error("unexpected file_size");
+    }
     void write_stdout(std::string_view, bool) override { throw std::logic_error("unused I/O"); }
     void write_stderr(std::string_view) override { throw std::logic_error("unused I/O"); }
 };
@@ -155,7 +168,7 @@ MYB_TEST(builtins_text_failures) {
         RootRegistry roots;
         Heap heap(roots, first);
         UnusedIO io;
-        NativeContext context{heap, roots, io, first, {0, 0, 1}};
+        NativeContext context{heap, roots, io, first, {0, 0, 1}, {}};
         RootedValue source(roots), separator(roots), out(roots, Value{std::int64_t{42}});
         make_text(heap, "a,b,c", source);
         make_text(heap, ",", separator);
@@ -179,4 +192,13 @@ MYB_TEST(builtins_text_failures) {
         REQUIRE(TestHooks::heap_counts(heap).live == original);
         REQUIRE(std::get<StringRef>(source.get().data).ptr->utf8 == "a,b,c");
     }
+}
+
+MYB_TEST(builtins_args) {
+    VmFixture fixture;
+    const auto result = fixture.run(
+        "let first=args();print(str(first));append(first,\"x\");print(len(first));"
+        "print(len(args()));");
+    REQUIRE(result.exit_code == 0);
+    REQUIRE(result.stdout_bytes == "[]\n1\n0\n");
 }

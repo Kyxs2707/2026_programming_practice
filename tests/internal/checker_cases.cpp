@@ -142,7 +142,8 @@ MYB_TEST(checker_index_and_traversal) {
          {"len",    "append",    "insert",     "pop",    "remove_at", "deep_copy", "print",
           "write",  "read_line", "int",        "float",  "str",       "try_int",   "try_float",
           "assert", "read_text", "write_text", "split",  "join",      "trim",      "split_lines",
-          "range",  "Int64",     "Float64",    "Bool",   "String",    "Array"}) {
+          "range",  "args",      "write_lines", "append_text", "file_exists", "file_size",
+          "Int64",  "Float64",   "Bool",       "String", "Array"}) {
         rejects(std::string("let ") + name + ";", FailureDomain::Structure,
                 ReasonCode::Declaration);
         rejects(std::string("fn f(") + name + "){}", FailureDomain::Structure,

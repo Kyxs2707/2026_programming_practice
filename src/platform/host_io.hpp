@@ -1,6 +1,8 @@
 #pragma once
 #include "diagnostic/failure.hpp"
 #include "platform/utf8_sink.hpp"
+#include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 namespace myb {
@@ -57,6 +59,29 @@ class HostIO {
     virtual void read_text(std::string_view, Utf8Sink &) = 0;
     /** @brief 创建或覆盖文本文件，按长度写尽并检查关闭；失败抛 IoFailure。 */
     virtual void write_text(std::string_view, std::string_view) = 0;
+    /**
+     * @brief 创建或覆盖文本文件，逐行写尽 UTF-8 字节并在每行后追加 LF。
+     * @param[in] path 文件路径，相对路径按启动工作目录解析。
+     * @param[in] lines 借用至调用结束的行文本视图；每项须为合法 UTF-8。
+     * @throws IoFailure 路径无效、打开、写入或关闭失败；失败可能已产生部分内容。
+     */
+    virtual void write_text_lines(std::string_view,
+                                  std::span<const std::string_view>) = 0;
+    /**
+     * @brief 创建或追加 UTF-8 文本，不自动加换行；写尽并检查关闭。
+     * @throws IoFailure 路径无效、打开、写入或关闭失败；失败可能已产生部分内容。
+     */
+    virtual void append_text(std::string_view, std::string_view) = 0;
+    /**
+     * @brief 判断路径是否为常规文件；目录与不存在返回 false。
+     * @throws IoFailure 路径含 NUL、为空或属性查询因其他原因失败。
+     */
+    virtual bool file_exists(std::string_view) = 0;
+    /**
+     * @brief 返回常规文件的字节数；目录与不存在按 I/O 失败报告。
+     * @throws IoFailure 路径无效、不是常规文件、查询失败或大小不可读。
+     */
+    virtual std::uint64_t file_size(std::string_view) = 0;
     /** @brief 写尽 stdout 字节和可选 LF；失败抛 IoFailure，由命令或 MYB 调用方分类。 */
     virtual void write_stdout(std::string_view, bool append_lf) = 0;
     /** @brief 写出全部 stderr 字节，失败交由诊断调用方处理。 */
@@ -99,6 +124,10 @@ class WindowsHostIO final : public HostIO {
     LineStatus read_line(Utf8Sink &) override;
     void read_text(std::string_view, Utf8Sink &) override;
     void write_text(std::string_view, std::string_view) override;
+    void write_text_lines(std::string_view, std::span<const std::string_view>) override;
+    void append_text(std::string_view, std::string_view) override;
+    bool file_exists(std::string_view) override;
+    std::uint64_t file_size(std::string_view) override;
     void write_stdout(std::string_view, bool append_lf) override;
     void write_stderr(std::string_view) override;
     /** @brief 使用固定字符数组直接写 Win32 句柄，不分配、不记录二次错误或重试报告。 */

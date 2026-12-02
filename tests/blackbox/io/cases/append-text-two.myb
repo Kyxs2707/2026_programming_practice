@@ -1,0 +1,4 @@
+append_text("日志.txt", "甲");
+append_text("日志.txt", "\n乙");
+print(file_size("日志.txt"));
+print(read_text("日志.txt"));

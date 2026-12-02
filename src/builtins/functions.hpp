@@ -37,5 +37,21 @@ void builtin_split_lines(NativeContext &, std::span<const Value>, RootedValue &)
  * @throws Failure 实参不是 Int64、步长为零或对象分配失败。
  */
 void builtin_range(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 返回入口文件之后的脚本参数副本；每次调用创建独立数组。
+ * @throws Failure 宿主分配或受管对象创建失败。
+ */
+void builtin_args(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 按行写出字符串数组，每个元素后追加一个 LF，创建或覆盖文件。
+ * @throws Failure 元素不是 String 或文件操作失败。
+ */
+void builtin_write_lines(NativeContext &, std::span<const Value>, RootedValue &);
+/** @brief 追加 UTF-8 文本，不存在时创建文件；不自动加换行。 */
+void builtin_append_text(NativeContext &, std::span<const Value>, RootedValue &);
+/** @brief 判断路径是否为常规文件，目录与缺失路径返回 false。 */
+void builtin_file_exists(NativeContext &, std::span<const Value>, RootedValue &);
+/** @brief 返回常规文件的字节数，超过 Int64 上限报容量错误。 */
+void builtin_file_size(NativeContext &, std::span<const Value>, RootedValue &);
 /** @} */
 } // namespace myb

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "args-empty",
+      "script": "cases/args-empty.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/args-empty.stdout",
+      "expect_stderr_file": "expected/empty.stderr"
+    },
+    {
+      "id": "args-mutable",
+      "script": "cases/args-mutable.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/args-mutable.stdout",
+      "expect_stderr_file": "expected/empty.stderr"
+    },
+    {
+      "id": "args-display",
+      "script": "cases/args-display.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/args-display.stdout",
+      "expect_stderr_file": "expected/empty.stderr"
+    },
+    {
+      "id": "args-one-arg",
+      "script": "cases/args-one-arg.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.stderr",
+      "expect_stderr_regex": "(?s).*Type.*"
+    }
+  ]
+}

@@ -332,7 +332,7 @@ MYB_TEST(host_io) {
         RootRegistry roots;
         Heap heap(roots, state);
         RootedValue path_root(roots), text_root(roots), out(roots);
-        NativeContext context{heap, roots, host, state, {3, 4, 5}};
+        NativeContext context{heap, roots, host, state, {3, 4, 5}, {}};
         make_string(heap, path_root, path_utf8);
         make_string(heap, text_root, "saved");
         const std::array arguments{path_root.get(), text_root.get()};
@@ -390,7 +390,7 @@ MYB_TEST(host_io) {
         RootRegistry roots;
         Heap heap(roots, state);
         RootedValue path_root(roots), text_root(roots), out(roots);
-        NativeContext context{heap, roots, host, state, {7, 8, 9}};
+        NativeContext context{heap, roots, host, state, {7, 8, 9}, {}};
         TestHooks::force_gc(true);
         make_string(heap, path_root, path_utf8);
         make_string(heap, text_root, large);
@@ -414,4 +414,68 @@ MYB_TEST(host_io) {
         TestHooks::force_gc(false);
     }
     REQUIRE(std::filesystem::remove(path));
+}
+
+MYB_TEST(host_io_text_extensions) {
+    EmergencyFailure first;
+    WindowsHostIO io(first);
+    const auto directory = std::filesystem::absolute(std::filesystem::path("build"));
+    const auto path = wide_to_utf8((directory / L"扩展 行写.txt").wstring(), {first, {}});
+    const auto empty_path = wide_to_utf8((directory / L"扩展 空.txt").wstring(), {first, {}});
+    const auto appended = wide_to_utf8((directory / L"扩展 追加.txt").wstring(), {first, {}});
+    std::filesystem::remove(path);
+    std::filesystem::remove(empty_path);
+    std::filesystem::remove(appended);
+
+    const std::array<std::string_view, 3> lines{"甲", "乙😀", ""};
+    io.write_text_lines(path, lines);
+    StringSink content;
+    io.read_text(path, content);
+    REQUIRE(content.bytes == "甲\n乙😀\n\n");
+    REQUIRE(io.file_exists(path));
+    REQUIRE(io.file_size(path) == 13);
+    REQUIRE(!io.file_exists("build/不存在 扩展.txt"));
+    REQUIRE(!io.file_exists("build"));
+
+    const std::array<std::string_view, 0> none{};
+    io.write_text_lines(empty_path, std::span<const std::string_view>(none));
+    REQUIRE(io.file_exists(empty_path));
+    REQUIRE(io.file_size(empty_path) == 0);
+
+    io.append_text(appended, "甲");
+    io.append_text(appended, "\n乙");
+    StringSink appended_content;
+    io.read_text(appended, appended_content);
+    REQUIRE(appended_content.bytes == "甲\n乙");
+    REQUIRE(io.file_size(appended) == 7);
+
+    bool failed = false;
+    try {
+        (void)io.file_size("build");
+    } catch (const IoFailure &failure) {
+        REQUIRE(failure.reason() == ReasonCode::IO);
+        failed = true;
+    }
+    REQUIRE(failed);
+    failed = false;
+    try {
+        (void)io.file_size("build/不存在 扩展.txt");
+    } catch (const IoFailure &failure) {
+        REQUIRE(failure.reason() == ReasonCode::IO);
+        failed = true;
+    }
+    REQUIRE(failed);
+
+    TestHooks::fail_os_next(FaultPoint::OsWrite, ERROR_DISK_FULL);
+    expect_os_failure([&] { io.write_text_lines(path, lines); }, ERROR_DISK_FULL);
+    TestHooks::fail_os_next(FaultPoint::OsWrite, ERROR_DISK_FULL);
+    expect_os_failure([&] { io.append_text(appended, "x"); }, ERROR_DISK_FULL);
+    TestHooks::fail_os_next(FaultPoint::OsClose, ERROR_INVALID_HANDLE);
+    expect_os_failure([&] { io.write_text_lines(path, lines); }, ERROR_INVALID_HANDLE);
+    TestHooks::fail_os_next(FaultPoint::OsClose, ERROR_INVALID_HANDLE);
+    expect_os_failure([&] { io.append_text(appended, "x"); }, ERROR_INVALID_HANDLE);
+
+    REQUIRE(std::filesystem::remove(path));
+    REQUIRE(std::filesystem::remove(empty_path));
+    REQUIRE(std::filesystem::remove(appended));
 }

@@ -1,0 +1,2 @@
+write_text("大小.txt", "甲😀\n");
+print(file_size("大小.txt"));

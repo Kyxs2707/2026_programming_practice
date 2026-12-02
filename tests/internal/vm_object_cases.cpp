@@ -55,7 +55,7 @@ MYB_TEST(object_result_roots) {
     RootRegistry roots;
     Heap heap(roots, first);
     WindowsHostIO io(first);
-    NativeContext context{heap, roots, io, first, {}};
+    NativeContext context{heap, roots, io, first, {}, {}};
     const ErrorSite site{first, {}};
     RootedValue source(roots), child(roots), result(roots, Value{std::int64_t{42}});
     heap.make_array(1, source);
@@ -93,7 +93,7 @@ MYB_TEST(array_iteration_mutation) {
     RootRegistry roots;
     Heap heap(roots, first);
     WindowsHostIO io(first);
-    NativeContext context{heap, roots, io, first, {}};
+    NativeContext context{heap, roots, io, first, {}, {}};
     RootedValue source(roots), result(roots);
     heap.make_array(1, source);
     auto array = std::get<ArrayRef>(source.get().data);
@@ -129,7 +129,7 @@ MYB_TEST(array_append_growth) {
     RootRegistry roots;
     Heap heap(roots, first);
     WindowsHostIO io(first);
-    NativeContext context{heap, roots, io, first, {}};
+    NativeContext context{heap, roots, io, first, {}, {}};
     RootedValue source(roots), child(roots), result(roots);
     heap.make_array(0, source);
     heap.make_array(0, child);
@@ -169,7 +169,7 @@ MYB_TEST(array_append_growth_failure) {
     RootRegistry roots;
     Heap heap(roots, first);
     WindowsHostIO io(first);
-    NativeContext context{heap, roots, io, first, {}};
+    NativeContext context{heap, roots, io, first, {}, {}};
     RootedValue source(roots), child(roots), pending(roots), result(roots);
     heap.make_array(1, source);
     heap.make_array(0, child);

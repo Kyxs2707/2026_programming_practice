@@ -49,10 +49,19 @@ MYB_TEST(cli_options) {
     const std::string_view a[] = {"--check", "--", "-sample"};
     auto parsed = parse_options(a);
     REQUIRE(parsed.mode == RunMode::Check && parsed.file == "-sample");
+    REQUIRE(parsed.arguments.empty());
+    const std::string_view b[] = {"a", "b", "--check", ""};
+    parsed = parse_options(b);
+    REQUIRE(parsed.mode == RunMode::Run && parsed.file == "a");
+    REQUIRE(parsed.arguments == std::vector<std::string>{"b", "--check", ""});
+    const std::string_view c[] = {"--check", "--", "a", "x", "y"};
+    parsed = parse_options(c);
+    REQUIRE(parsed.mode == RunMode::Check && parsed.file == "a");
+    REQUIRE(parsed.arguments == std::vector<std::string>{"x", "y"});
     for (const auto &args : {std::vector<std::string_view>{},
                              {"--bad"},
-                             {"a", "b"},
-                             {"a", "--check"},
+                             {"--check"},
+                             {"--check", "--"},
                              {"--check", "--check", "a"},
                              {"--help", "a"}}) {
         bool failed = false;

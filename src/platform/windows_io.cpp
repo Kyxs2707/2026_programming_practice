@@ -437,6 +437,55 @@ void WindowsHostIO::write_text(std::string_view path, std::string_view text) {
     write_all(file.value, text);
     file.close();
 }
+void WindowsHostIO::write_text_lines(std::string_view path,
+                                     std::span<const std::string_view> lines) {
+    for (const auto line : lines)
+        if (!utf8::valid(line))
+            throw IoFailure(ReasonCode::Encoding, "invalid UTF-8 text");
+    const auto wide = file_path(path, working_directory_, {failure_, {}});
+    Handle file{CreateFileW(wide.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                            FILE_ATTRIBUTE_NORMAL, nullptr)};
+    if (file.value == INVALID_HANDLE_VALUE)
+        io_error("cannot create text file", GetLastError());
+    for (const auto line : lines) {
+        write_all(file.value, line);
+        write_all(file.value, "\n");
+    }
+    file.close();
+}
+void WindowsHostIO::append_text(std::string_view path, std::string_view text) {
+    if (!utf8::valid(text))
+        throw IoFailure(ReasonCode::Encoding, "invalid UTF-8 text");
+    const auto wide = file_path(path, working_directory_, {failure_, {}});
+    Handle file{CreateFileW(wide.c_str(), FILE_APPEND_DATA, 0, nullptr, OPEN_ALWAYS,
+                            FILE_ATTRIBUTE_NORMAL, nullptr)};
+    if (file.value == INVALID_HANDLE_VALUE)
+        io_error("cannot open text file for append", GetLastError());
+    write_all(file.value, text);
+    file.close();
+}
+bool WindowsHostIO::file_exists(std::string_view path) {
+    const auto wide = file_path(path, working_directory_, {failure_, {}});
+    const auto attributes = GetFileAttributesW(wide.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        const auto code = GetLastError();
+        if (code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND ||
+            code == ERROR_INVALID_NAME)
+            return false;
+        io_error("cannot query file attributes", code);
+    }
+    return (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+std::uint64_t WindowsHostIO::file_size(std::string_view path) {
+    const auto wide = file_path(path, working_directory_, {failure_, {}});
+    WIN32_FILE_ATTRIBUTE_DATA attributes{};
+    if (!GetFileAttributesExW(wide.c_str(), GetFileExInfoStandard, &attributes))
+        io_error("cannot read file size", GetLastError());
+    if (attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        throw IoFailure(ReasonCode::IO, "path is not a regular file");
+    return (static_cast<std::uint64_t>(attributes.nFileSizeHigh) << 32) |
+           attributes.nFileSizeLow;
+}
 LineStatus WindowsHostIO::read_line(Utf8Sink &sink) {
     if (!input_started_) {
         const auto handle = GetStdHandle(STD_INPUT_HANDLE);

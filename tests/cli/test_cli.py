@@ -22,25 +22,25 @@ class CliTests(unittest.TestCase):
     def test_help_version_and_invalid_usage(self):
         version = self.invoke("--version")
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.4.0 (language 0.5)\n", b""))
+                         (0, b"myb 0.5.0 (language 0.6)\n", b""))
         help_result = self.invoke("--help")
         self.assertEqual(help_result.returncode, 0)
         self.assertEqual(help_result.stderr, b"")
         expected_help = (
-            "Usage: myb [--check] [--] <file>\n"
+            "Usage: myb [--check] [--] <file> [args...]\n"
             "       myb --help\n"
             "       myb --version\n"
             "Language: expressions, variables, control flow, functions, "
-            "structs, arrays, modules, 22 built-ins, and file/text I/O.\n"
+            "structs, arrays, modules, 27 built-ins, and file/text I/O.\n"
         ).encode("utf-8")
         self.assertEqual(help_result.stdout, expected_help)
         for fragment in (b"expressions", b"variables", b"control flow", b"functions",
-                         b"structs", b"arrays", b"modules", b"22 built-ins",
+                         b"structs", b"arrays", b"modules", b"27 built-ins",
                          b"file/text I/O"):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, help_result.stdout)
         for args in ((), ("--bogus",), ("--check",), ("--help", "x"),
-                     ("a", "b"), ("a", "--check"), ("--check", "--check", "x")):
+                     ("--check", "--check", "x")):
             with self.subTest(args=args):
                 failed = self.invoke(*args)
                 self.assertEqual(failed.returncode, 2, failed.stderr)
@@ -59,7 +59,7 @@ class CliTests(unittest.TestCase):
         version = subprocess.run([str(interpreter), "--version"], cwd=application,
                                  env=environment, input=b"", capture_output=True, timeout=5)
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.4.0 (language 0.5)\n", b""))
+                         (0, b"myb 0.5.0 (language 0.6)\n", b""))
         script = application / "程序.myb"
         script.write_text('write_text("报告.txt", "北邮😀");print(read_text("报告.txt"));',
                           encoding="utf-8")
@@ -167,17 +167,26 @@ class CliTests(unittest.TestCase):
         self.assertIn("module 模块.myb:2:".encode("utf-8"), executed.stderr)
         self.assertIn(b"runtime error [Arithmetic]", executed.stderr)
 
-    def test_multiple_source_arguments_are_usage_error(self):
-        first = self.cwd / "first.myb"
-        second = self.cwd / "second.myb"
-        first.write_text('print("first");', encoding="utf-8")
-        second.write_text('print("second");', encoding="utf-8")
-        for args in ((first.name, second.name), ("--check", first.name, second.name)):
-            with self.subTest(args=args):
-                # 导入闭包只由源码 import 展开；命令行仍只接受一个入口文件。
-                result = self.invoke(*args)
-                self.assertEqual((result.returncode, result.stdout), (2, b""))
-                self.assertIn(b"usage error", result.stderr)
+    def test_source_arguments_are_visible_to_script(self):
+        script = self.cwd / "first.myb"
+        script.write_text('print(str(args()));', encoding="utf-8")
+        result = self.invoke(script.name, "参数 一", "😀", "")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '["参数 一", "😀", ""]\n'.encode("utf-8"))
+        self.assertEqual(result.stderr, b"")
+        # 入口文件后的选项与连字符参数作为脚本参数，不再按 CLI 选项解析。
+        after = self.invoke(script.name, "--check", "-x")
+        self.assertEqual(after.returncode, 0, after.stderr)
+        self.assertEqual(after.stdout, '["--check", "-x"]\n'.encode("utf-8"))
+        terminated = self.invoke("--", script.name, "值")
+        self.assertEqual(terminated.returncode, 0, terminated.stderr)
+        self.assertEqual(terminated.stdout, '["值"]\n'.encode("utf-8"))
+
+    def test_check_accepts_arguments_without_running(self):
+        script = self.cwd / "check-args.myb"
+        script.write_text('print(str(args()));', encoding="utf-8")
+        checked = self.invoke("--check", script.name, "参数")
+        self.assertEqual((checked.returncode, checked.stdout, checked.stderr), (0, b"", b""))
 
     def test_unicode_filename_and_terminator_need_no_suffix(self):
         name = "-北邮 文件"

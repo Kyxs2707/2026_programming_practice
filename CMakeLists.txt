@@ -69,6 +69,7 @@ add_library(myb_core STATIC
     src/bytecode/compiler.cpp
     src/bytecode/verify.cpp
     src/builtins/registry.cpp
+    src/builtins/cli_builtins.cpp
     src/builtins/io_builtins.cpp
     src/builtins/array_builtins.cpp
     src/builtins/scalar_builtins.cpp

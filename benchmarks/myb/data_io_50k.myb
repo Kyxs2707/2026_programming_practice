@@ -1,0 +1,14 @@
+let lines = [];
+for (let i in range(0, 50000)) {
+    append(lines, "行" + str(i) + "," + str(i % 100) + ",组" + str(i % 10));
+}
+write_lines("数据-50k.csv", lines);
+let text = read_text("数据-50k.csv");
+let rows = split_lines(text);
+assert(len(rows) == 50000, "行数");
+let total = 0;
+for (let row in rows) {
+    let parts = split(row, ",");
+    total += int(parts[1]);
+}
+print("rows=" + str(len(rows)) + " total=" + str(total) + " size=" + str(file_size("数据-50k.csv")));
