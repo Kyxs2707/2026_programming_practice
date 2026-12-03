@@ -216,6 +216,42 @@ MYB_TEST(bytecode_do_while_and_updates) {
     REQUIRE(continue_to_condition);
 }
 
+MYB_TEST(bytecode_local_updates) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    SourceManager sources(first);
+    const auto source = sources.add(
+        "local-updates.myb",
+        "let g=1;g+=1;fn f(p){let i=1;i+=1;i++;--i;p+=1;let j;j+=1;"
+        "let k=1;k+=1.0;let s=\"a\";s+=1;let a=[0];let x=0;a[x]+=1;return i;}");
+    auto ast = Driver(sources, source).parse();
+    auto checked = Checker(first).check(*ast);
+    CompiledProgram program(roots);
+    BytecodeCompiler(heap, roots, first).compile(checked, program);
+    const auto &code = program.units[1];
+    const auto contains = [](const CodeUnit &unit, Op op, std::uint32_t a, std::uint32_t b) {
+        return std::any_of(unit.instructions.begin(), unit.instructions.end(),
+                           [&](const Instruction &ins) {
+                               return ins.op == op && ins.a == a && ins.b == b;
+                           });
+    };
+    // 形参与带初始化器的 let 上的 +=1、++、-- 各融合为一条指令，结果模式区分前缀与后缀。
+    REQUIRE(contains(code, Op::INC_LOCAL, 0, 0)); // p += 1
+    REQUIRE(contains(code, Op::INC_LOCAL, 1, 0)); // i += 1
+    REQUIRE(contains(code, Op::INC_LOCAL, 1, 2)); // i++
+    REQUIRE(contains(code, Op::DEC_LOCAL, 1, 1)); // --i
+    // String 目标在词法上已初始化，仍融合；类型错误留给运行时报告。
+    REQUIRE(contains(code, Op::INC_LOCAL, 4, 0)); // s += 1
+    // 未初始化的 let 与 Float64 字面量保持原读取序列，确保未初始化与类型错误位置不变。
+    REQUIRE(!contains(code, Op::INC_LOCAL, 2, 0)); // let j; j += 1
+    REQUIRE(!contains(code, Op::INC_LOCAL, 3, 0)); // k += 1.0
+    // 下标目标保持 DUP2/GET_INDEX/BINARY/ROT3/SET_INDEX 序列。
+    REQUIRE(contains(code, Op::SET_INDEX, 0, 0));
+    // 文件顶层 let 是全局目标，不生成局部自增。
+    REQUIRE(!contains(program.units[0], Op::INC_LOCAL, 0, 0));
+}
+
 MYB_TEST(bytecode_verify) {
     EmergencyFailure first;
     CodeUnit unit;
@@ -261,7 +297,8 @@ MYB_TEST(bytecode_verify) {
                    {Op::CONST, 0, 0},       {Op::SET_FIELD, 0, 0},    {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::SET_INDEX, 0, 0},
                    {Op::CONST, 0, 0},       {Op::ITER_BEGIN, 0, 0},   {Op::ITER_NEXT, 0, 81},
-                   {Op::ITER_END, 0, 0},    {Op::CLEAR_LOCALS, 0, 3}, {Op::HALT, 0, 0}});
+                   {Op::ITER_END, 0, 0},    {Op::INC_LOCAL, 0, 0},    {Op::DEC_LOCAL, 0, 2},
+                   {Op::DROP, 0, 0},        {Op::CLEAR_LOCALS, 0, 3}, {Op::HALT, 0, 0}});
     std::array<bool, static_cast<std::size_t>(Op::ITER_END) + 1> covered{};
     for (const auto ins : all.instructions)
         covered[static_cast<std::size_t>(ins.op)] = true;
@@ -302,11 +339,17 @@ MYB_TEST(bytecode_verify) {
 
     for (std::size_t i = 0; i < all.instructions.size(); ++i) {
         const auto op = all.instructions[i].op;
-        if (op != Op::CLEAR_LOCALS && op != Op::CHECK_FIELD && op != Op::ITER_NEXT) {
+        if (op != Op::CLEAR_LOCALS && op != Op::CHECK_FIELD && op != Op::ITER_NEXT &&
+            op != Op::INC_LOCAL && op != Op::DEC_LOCAL) {
             auto bad = all;
             bad.instructions[i].b = 1;
             rejects_both(std::move(bad.instructions));
         }
+    }
+    // 自增/自减的结果模式只接受 0、1、2，槽位必须落在局部区。
+    for (const auto op : {Op::INC_LOCAL, Op::DEC_LOCAL}) {
+        rejects_both({{op, 0, 3}, {Op::HALT, 0, 0}});
+        rejects_both({{op, 3, 0}, {Op::HALT, 0, 0}});
     }
     for (const auto op :
          {Op::DUP, Op::SWAP, Op::DUP2, Op::ROT3, Op::ROT4, Op::DROP, Op::CHECK_BOOL, Op::RETURN,

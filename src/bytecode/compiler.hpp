@@ -3,6 +3,8 @@
 #include "bytecode/binding_layout.hpp"
 #include "bytecode/program.hpp"
 #include "semantic/checked_ast.hpp"
+#include <optional>
+#include <string_view>
 namespace myb {
 /**
  * @brief 将完整已检查 AST 生成为独立程序，并核验控制流与操作数容量。
@@ -34,6 +36,19 @@ class BytecodeCompiler final : private AstVisitor {
     void statement();
     /** @brief 按当前声明环境解析名称，未引入局部时生成全局操作。 */
     void binding(std::string_view, SourceSpan, bool store);
+    /** @brief 返回当前声明环境可见的局部槽编号；名称解析为全局时返回空。 */
+    std::optional<std::uint32_t> local_slot(std::string_view) const;
+    /**
+     * @brief 读取已规范化字面量中的 Int64 值，仅剥去最外层分组。
+     * @return 字面量是 Int64 时返回该值，否则返回空；不分配、不触发 GC。
+     */
+    std::optional<std::int64_t> literal_int(const Expr &) const;
+    /**
+     * @brief 判断局部槽在其词法使用点是否必有语言值。
+     * 形参、带初始化器的 let 与 for 循环变量在初始化之后标记；未初始化的 let 不标记。
+     * 只增不减的集合是安全的：槽位不可复用，且声明语句支配其可见范围内的全部使用。
+     */
+    bool definitely_initialized(std::uint32_t slot) const;
     /** @brief 清除布局给出的词法子树局部区间。 */
     void clear(LocalRange, SourceSpan);
     /** @brief 在运行值求完后生成普通赋值的最终写入位置。 */
@@ -88,6 +103,8 @@ class BytecodeCompiler final : private AstVisitor {
     BindingLayout layout_;
     const UnitLayout *unit_layout_{};
     std::vector<std::unordered_map<std::string, std::uint32_t>> scopes_;
+    /** @brief 按槽位记录词法上已由声明初始化器或形参建立值的局部。 */
+    std::vector<bool> slot_initialized_;
     /** @brief 保存最内循环的重入目标、退出修补列表和局部清理范围。 */
     struct Loop {
         std::uint32_t next;             ///< continue 的重入目标；未知时由 continues 修补。

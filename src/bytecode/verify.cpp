@@ -35,8 +35,9 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
         bad();
     // 先检查所有指令的形状及索引，死代码同样不能隐藏生成缺陷。
     for (const auto ins : unit.instructions) {
-        const bool uses_b =
-            ins.op == Op::CLEAR_LOCALS || ins.op == Op::CHECK_FIELD || ins.op == Op::ITER_NEXT;
+        const bool uses_b = ins.op == Op::CLEAR_LOCALS || ins.op == Op::CHECK_FIELD ||
+                            ins.op == Op::ITER_NEXT || ins.op == Op::INC_LOCAL ||
+                            ins.op == Op::DEC_LOCAL;
         if (!uses_b && ins.b)
             bad();
         switch (ins.op) {
@@ -48,6 +49,11 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
         case Op::LOAD_LOCAL:
         case Op::STORE_LOCAL:
             if (ins.a >= unit.local_count)
+                bad();
+            break;
+        case Op::INC_LOCAL:
+        case Op::DEC_LOCAL:
+            if (ins.a >= unit.local_count || ins.b > 2)
                 bad();
             break;
         case Op::CLEAR_LOCALS:
@@ -205,6 +211,10 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
                 break;
             case Op::SET_INDEX:
                 consume = 3;
+                break;
+            case Op::INC_LOCAL:
+            case Op::DEC_LOCAL:
+                produce = ins.b == 0 ? 0 : 1;
                 break;
             case Op::BUILD_ARRAY:
                 consume = ins.a;

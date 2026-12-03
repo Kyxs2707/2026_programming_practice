@@ -87,14 +87,18 @@ void BytecodeCompiler::compile(const CheckedAst &checked, CompiledProgram &out) 
         scopes_.clear();
         loops_.clear();
         active_iterations_.clear();
+        slot_initialized_.assign(unit_->local_count, false);
         if (i == 0) {
             checked.program->accept(*this);
             emit(Op::HALT, checked.program->span());
         } else {
             scopes_.emplace_back();
             std::uint32_t parameter = 0;
-            for (const auto &p : functions[i - 1]->parameters())
-                scopes_.back().emplace(p.name, parameter++);
+            for (const auto &p : functions[i - 1]->parameters()) {
+                scopes_.back().emplace(p.name, parameter);
+                slot_initialized_[parameter] = true;
+                ++parameter;
+            }
             functions[i - 1]->body().accept(*this);
             statement();
             constant(Value{NullValue{}}, functions[i - 1]->span());
@@ -127,14 +131,33 @@ void BytecodeCompiler::clear(LocalRange range, SourceSpan span) {
         emit(Op::CLEAR_LOCALS, span, range.first, range.count);
 }
 void BytecodeCompiler::binding(std::string_view name, SourceSpan span, bool store) {
-    for (auto scope = scopes_.rbegin(); scope != scopes_.rend(); ++scope) {
-        auto found = scope->find(std::string(name));
-        if (found != scope->end()) {
-            emit(store ? Op::STORE_LOCAL : Op::LOAD_LOCAL, span, found->second);
-            return;
-        }
+    if (const auto slot = local_slot(name)) {
+        emit(store ? Op::STORE_LOCAL : Op::LOAD_LOCAL, span, *slot);
+        return;
     }
     emit(store ? Op::STORE_GLOBAL : Op::LOAD_GLOBAL, span, program_->intern_name(name, first_));
+}
+std::optional<std::uint32_t> BytecodeCompiler::local_slot(std::string_view name) const {
+    for (auto scope = scopes_.rbegin(); scope != scopes_.rend(); ++scope) {
+        auto found = scope->find(std::string(name));
+        if (found != scope->end())
+            return found->second;
+    }
+    return std::nullopt;
+}
+std::optional<std::int64_t> BytecodeCompiler::literal_int(const Expr &expr) const {
+    const Expr *current = &expr;
+    while (auto *group = dynamic_cast<const GroupExpr *>(current))
+        current = &group->expr();
+    auto found = checked_->literals.find(current);
+    if (found == checked_->literals.end())
+        return std::nullopt;
+    if (const auto value = std::get_if<std::int64_t>(&found->second))
+        return *value;
+    return std::nullopt;
+}
+bool BytecodeCompiler::definitely_initialized(std::uint32_t slot) const {
+    return slot < slot_initialized_.size() && slot_initialized_[slot];
 }
 void BytecodeCompiler::constant(Value value, SourceSpan span) {
     auto index = index_of(unit_->constants.size(), {first_, span});
@@ -214,6 +237,13 @@ void BytecodeCompiler::visit(const IncrementExpr &n) {
     const auto one = [this, &n] { constant(Value{std::int64_t{1}}, n.operator_span()); };
     const Expr &target = unwrap_target(n.target());
     if (auto name = dynamic_cast<const NameExpr *>(&target)) {
+        // 词法上已初始化的局部读取不会失败，可用单条融合指令保持运算符位置的错误归属。
+        if (const auto slot = local_slot(name->name());
+            slot && definitely_initialized(*slot)) {
+            emit(n.decrement() ? Op::DEC_LOCAL : Op::INC_LOCAL, n.operator_span(), *slot,
+                 prefix ? 1u : 2u);
+            return;
+        }
         binding(name->name(), name->name_span(), false);
         if (!prefix)
             emit(Op::DUP, n.operator_span());
@@ -328,17 +358,21 @@ void BytecodeCompiler::visit(const SliceExpr &n) {
 }
 void BytecodeCompiler::visit(const LetStmt &n) {
     statement();
+    std::optional<std::uint32_t> slot;
     if (scopes_.empty())
         emit(Op::DECL_GLOBAL, n.name_span(), program_->intern_name(n.name(), first_));
     else {
-        const auto slot = unit_layout_->slots.at(&n);
+        slot = unit_layout_->slots.at(&n);
         // 先建立新局部，使初始化中的同名读取命中未初始化槽；外层同名绑定此时已被遮蔽。
-        scopes_.back().emplace(n.name(), slot);
-        emit(Op::DECL_LOCAL, n.name_span(), slot);
+        scopes_.back().emplace(n.name(), *slot);
+        emit(Op::DECL_LOCAL, n.name_span(), *slot);
     }
     if (n.initializer()) {
         n.initializer()->accept(*this);
         binding(n.name(), n.name_span(), true);
+        // 初始化器执行完成后槽位才有语言值；此前同名读取仍按未初始化处理。
+        if (slot)
+            slot_initialized_[*slot] = true;
     }
 }
 void BytecodeCompiler::assign(const Expr &target) {
@@ -369,6 +403,16 @@ void BytecodeCompiler::visit(const AssignStmt &n) {
     const auto operation = static_cast<std::uint32_t>(*compound);
     const Expr &target = unwrap_target(n.target());
     if (auto name = dynamic_cast<const NameExpr *>(&target)) {
+        // x += 1 与 x -= 1 在已初始化局部上等价于一条自增/自减指令，读取路径不会失败。
+        if ((*compound == BinaryOp::Add || *compound == BinaryOp::Subtract) &&
+            literal_int(n.value()) == std::int64_t{1}) {
+            if (const auto slot = local_slot(name->name());
+                slot && definitely_initialized(*slot)) {
+                emit(*compound == BinaryOp::Add ? Op::INC_LOCAL : Op::DEC_LOCAL,
+                     n.operator_span(), *slot, 0);
+                return;
+            }
+        }
         binding(name->name(), name->name_span(), false);
         n.value().accept(*this);
         emit(Op::BINARY, n.operator_span(), operation);
@@ -469,6 +513,8 @@ void BytecodeCompiler::visit(const ForStmt &n) {
     auto next = emit(Op::ITER_NEXT, n.span(), site);
     scopes_.emplace_back();
     scopes_.back().emplace(n.name(), slot);
+    // ITER_NEXT 在进入循环体之前初始化循环变量，体内读取不会命中未初始化状态。
+    slot_initialized_[slot] = true;
     loops_.push_back({next, unit_layout_->ranges.at(&n), {}, {}, true});
     n.body().accept(*this);
     // 回边前将循环变量与体内局部恢复为未声明状态，下一轮重新使用这些槽位。

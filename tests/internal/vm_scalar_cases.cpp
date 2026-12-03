@@ -117,6 +117,9 @@ MYB_TEST(vm_compound_assignment) {
     REQUIRE(r.exit_code == 1 && r.stdout_bytes.empty() && r.failure->reason == ReasonCode::Name);
     r = f.run("missing += 1;");
     REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Name);
+    // 局部 +=1 / -=1 走融合指令；Float64 目标仍按 Int64 常量提升，结果保持 Float64。
+    r = f.run("let i=1;i+=1;print(i);i-=1;print(i);let f=1.5;f+=1;print(f);f-=1;print(f);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "2\n1\n2.5\n1.5\n");
     // 非法目标与链式赋值在加载阶段拒绝。
     r = f.run("1 += 2;");
     REQUIRE(r.exit_code == 1 && r.failure->domain == FailureDomain::Structure &&

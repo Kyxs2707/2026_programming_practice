@@ -21,7 +21,7 @@ constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
     "COMPARE", "CHECK_BOOL", "JUMP", "JUMP_FALSE", "JUMP_TRUE",
     "PRECALL", "CALL", "RETURN", "HALT", "BUILD_ARRAY", "CHECK_STRUCT",
     "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_SLICE",
-    "SET_FIELD", "SET_INDEX", "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
+    "SET_FIELD", "SET_INDEX", "INC_LOCAL", "DEC_LOCAL", "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
 /** @brief 返回整次执行共用的操作码计数表；只由统计构建引用。 */
 std::array<std::uint64_t, kOpcodeCount> &opcode_counts() {
     static std::array<std::uint64_t, kOpcodeCount> counts{};
@@ -577,6 +577,30 @@ void VM::execute(const CompiledProgram &program) {
                                                      site);
                 store_.clear(top_index - 3, top_index);
                 current.sp -= 3;
+                break;
+            }
+            case Op::INC_LOCAL:
+            case Op::DEC_LOCAL: {
+                // 编译器只在词法上已初始化的局部发射；状态检查保留以防产物损坏。
+                const auto index = current.base + ins.a;
+                const auto state = store_.state(index);
+                if (state != BindingState::Initialized) {
+                    if (state == BindingState::Dormant)
+                        fail(site, FailureDomain::Runtime, ReasonCode::Name, "undeclared variable");
+                    fail(site, FailureDomain::Runtime, ReasonCode::Uninitialized,
+                         "uninitialized variable");
+                }
+                const auto previous = store_.value(index);
+                const auto added = ValueOps::binary(
+                    ins.op == Op::INC_LOCAL ? BinaryOp::Add : BinaryOp::Subtract, previous,
+                    Value{std::int64_t{1}}, site);
+                // 后缀先保留旧值；前缀在写回后交付新值。两者都不产生额外根。
+                if (ins.b == 2)
+                    push(previous);
+                store_.value(index) = added;
+                store_.state(index) = BindingState::Initialized;
+                if (ins.b == 1)
+                    push(added);
                 break;
             }
             case Op::CHECK_BOOL:
