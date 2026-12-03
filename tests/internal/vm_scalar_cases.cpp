@@ -32,6 +32,27 @@ MYB_TEST(vm_scalar) {
     REQUIRE(r.exit_code == 1 && r.stdout_bytes == "R" && r.failure->reason == ReasonCode::Name);
 }
 
+MYB_TEST(vm_condition_paths) {
+    VmFixture f;
+    // if 的 && 两侧、while 与 do-while 条件都走比较跳转；真实路径顺序落入循环体。
+    auto r = f.run("let a=1;let b=2;let c=3;let d=4;if(a<b&&c<d){print(1);}"
+                   "while(a<b){a+=1;}do{c+=1;}while(c<d);print(a);print(c);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n2\n4\n");
+    // 左侧为假时右侧不求值，短路副作用不出现。
+    r = f.run("let calls=0;fn right(){calls+=1;return true;}"
+              "if(false&&right()){print(1);}print(calls);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "0\n");
+    // 非 Bool 操作数仍在 && 运算符位置报告 Type。
+    r = f.run("if(1&&true){print(1);}");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 比较的操作数类型错误在比较运算符位置报告。
+    r = f.run("let a=[];while(a<1){}");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 非比较条件仍由条件跳转严格检查 Bool。
+    r = f.run("while(1){}");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+}
+
 MYB_TEST(vm_growth_failure) {
     for (auto point : {FaultPoint::VmValues, FaultPoint::VmStates, FaultPoint::VmFrames}) {
         VmFixture f;

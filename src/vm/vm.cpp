@@ -19,8 +19,8 @@ constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
     "DECL_LOCAL", "DECL_GLOBAL", "LOAD_LOCAL", "LOAD_GLOBAL",
     "STORE_LOCAL", "STORE_GLOBAL", "CLEAR_LOCALS", "UNARY", "BINARY",
     "COMPARE", "CHECK_BOOL", "JUMP", "JUMP_FALSE", "JUMP_TRUE",
-    "PRECALL", "CALL", "RETURN", "HALT", "BUILD_ARRAY", "CHECK_STRUCT",
-    "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_SLICE",
+    "JUMP_IF_FALSE_COMPARE", "PRECALL", "CALL", "RETURN", "HALT", "BUILD_ARRAY",
+    "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_SLICE",
     "SET_FIELD", "SET_INDEX", "INC_LOCAL", "DEC_LOCAL", "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
 /** @brief 返回整次执行共用的操作码计数表；只由统计构建引用。 */
 std::array<std::uint64_t, kOpcodeCount> &opcode_counts() {
@@ -649,6 +649,28 @@ void VM::execute(const CompiledProgram &program) {
                 const bool value = *boolean;
                 drop();
                 if (value == (ins.op == Op::JUMP_TRUE))
+                    current.next_ip = ins.a;
+                break;
+            }
+            case Op::JUMP_IF_FALSE_COMPARE: {
+                need(2);
+                const auto &lhs = store_.value(top_index - 2);
+                const auto &rhs = store_.value(top_index - 1);
+                const auto operation = static_cast<CompareOp>(ins.b);
+                bool result = false, fast = false;
+                if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
+                    if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
+                        if (const auto compared = compare_int64(operation, *a, *b)) {
+                            result = std::get<bool>(compared->data);
+                            fast = true;
+                        }
+                    }
+                }
+                if (!fast)
+                    result = std::get<bool>(ValueOps::compare(operation, lhs, rhs, site).data);
+                store_.clear(top_index - 2, top_index);
+                current.sp -= 2;
+                if (!result)
                     current.next_ip = ins.a;
                 break;
             }

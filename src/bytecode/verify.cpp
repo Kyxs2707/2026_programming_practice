@@ -37,7 +37,7 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
     for (const auto ins : unit.instructions) {
         const bool uses_b = ins.op == Op::CLEAR_LOCALS || ins.op == Op::CHECK_FIELD ||
                             ins.op == Op::ITER_NEXT || ins.op == Op::INC_LOCAL ||
-                            ins.op == Op::DEC_LOCAL;
+                            ins.op == Op::DEC_LOCAL || ins.op == Op::JUMP_IF_FALSE_COMPARE;
         if (!uses_b && ins.b)
             bad();
         switch (ins.op) {
@@ -76,6 +76,11 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
         case Op::JUMP_FALSE:
         case Op::JUMP_TRUE:
             if (ins.a >= count)
+                bad();
+            break;
+        case Op::JUMP_IF_FALSE_COMPARE:
+            if (ins.a >= count ||
+                ins.b > static_cast<std::uint32_t>(CompareOp::GreaterEqual))
                 bad();
             break;
         case Op::PRECALL:
@@ -224,6 +229,9 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
             case Op::JUMP_TRUE:
                 consume = 1;
                 break;
+            case Op::JUMP_IF_FALSE_COMPARE:
+                consume = 2;
+                break;
             case Op::PRECALL:
                 state.calls.emplace_back(ins.a, state.depth);
                 break;
@@ -305,6 +313,7 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
                 break;
             case Op::JUMP_FALSE:
             case Op::JUMP_TRUE:
+            case Op::JUMP_IF_FALSE_COMPARE:
                 seed(ins.a, state);
                 seed(ip + 1, state);
                 break;

@@ -23,6 +23,24 @@ const Expr &unwrap_target(const Expr &target) {
         current = &group->expr();
     return *current;
 }
+/**
+ * @brief 判断表达式正常求值后是否必然产生 Bool。
+ * 比较、短路与逻辑非的结果类别由语义固定，可跳过冗余的严格检查；错误仍按原位置报告。
+ */
+bool statically_bool(const Expr &expr) {
+    const Expr *current = &expr;
+    while (auto *group = dynamic_cast<const GroupExpr *>(current))
+        current = &group->expr();
+    if (dynamic_cast<const BoolExpr *>(current) || dynamic_cast<const LogicalExpr *>(current))
+        return true;
+    if (auto *unary = dynamic_cast<const UnaryExpr *>(current))
+        return unary->op() == UnaryOp::Not;
+    if (auto *binary = dynamic_cast<const BinaryExpr *>(current)) {
+        const auto operation = binary->op();
+        return std::get_if<CompareOp>(&operation) != nullptr;
+    }
+    return false;
+}
 } // namespace
 void BytecodeCompiler::compile(const CheckedAst &checked, CompiledProgram &out) {
     if (!out.units.empty())
@@ -308,7 +326,9 @@ void BytecodeCompiler::visit(const LogicalExpr &n) {
         emit(n.op() == LogicalOp::And ? Op::JUMP_FALSE : Op::JUMP_TRUE, n.operator_span());
     emit(Op::DROP, n.operator_span());
     n.right().accept(*this);
-    emit(Op::CHECK_BOOL, n.operator_span());
+    // 右侧必为 Bool 时严格检查不会失败；其他表达式仍需在短路汇合处检查。
+    if (!statically_bool(n.right()))
+        emit(Op::CHECK_BOOL, n.operator_span());
     patch(jump, index_of(unit_->instructions.size(), {first_, n.span()}));
 }
 void BytecodeCompiler::visit(const CallExpr &n) {
@@ -458,13 +478,42 @@ void BytecodeCompiler::visit(const BlockStmt &n) {
     clear(unit_layout_->ranges.at(&n), n.span());
     scopes_.pop_back();
 }
+void BytecodeCompiler::condition(const Expr &expr, SourceSpan fallback_span,
+                                 std::vector<std::uint32_t> &false_jumps) {
+    const Expr *current = &expr;
+    while (auto *group = dynamic_cast<const GroupExpr *>(current))
+        current = &group->expr();
+    if (auto *binary = dynamic_cast<const BinaryExpr *>(current)) {
+        const auto operation = binary->op();
+        if (const auto *compare = std::get_if<CompareOp>(&operation)) {
+            // 比较结果必为 Bool；融合跳转把错误位置保留在比较运算符上。
+            binary->left().accept(*this);
+            binary->right().accept(*this);
+            false_jumps.push_back(emit(Op::JUMP_IF_FALSE_COMPARE, binary->operator_span(),
+                                       std::uint32_t{0}, static_cast<std::uint32_t>(*compare)));
+            return;
+        }
+    }
+    if (auto *logical = dynamic_cast<const LogicalExpr *>(current);
+        logical && logical->op() == LogicalOp::And) {
+        // 两侧为假都跳到同一出口；顺序求值保持短路语义。
+        condition(logical->left(), logical->operator_span(), false_jumps);
+        condition(logical->right(), logical->operator_span(), false_jumps);
+        return;
+    }
+    // 其他条件先求值，再由假跳转严格检查 Bool；错误位置取调用方给出的范围。
+    current->accept(*this);
+    false_jumps.push_back(emit(Op::JUMP_FALSE, fallback_span));
+}
 void BytecodeCompiler::visit(const IfStmt &n) {
     statement();
-    n.condition().accept(*this);
-    auto alternative = emit(Op::JUMP_FALSE, n.condition().span());
+    std::vector<std::uint32_t> false_jumps;
+    condition(n.condition(), n.condition().span(), false_jumps);
     n.then_body().accept(*this);
     auto end = emit(Op::JUMP, n.span());
-    patch(alternative, index_of(unit_->instructions.size(), {first_, n.span()}));
+    const auto alternative = index_of(unit_->instructions.size(), {first_, n.span()});
+    for (const auto jump : false_jumps)
+        patch(jump, alternative);
     if (n.else_body())
         n.else_body()->accept(*this);
     patch(end, index_of(unit_->instructions.size(), {first_, n.span()}));
@@ -472,13 +521,14 @@ void BytecodeCompiler::visit(const IfStmt &n) {
 void BytecodeCompiler::visit(const WhileStmt &n) {
     statement();
     auto start = index_of(unit_->instructions.size(), {first_, n.span()});
-    n.condition().accept(*this);
-    auto done = emit(Op::JUMP_FALSE, n.condition().span());
+    std::vector<std::uint32_t> false_jumps;
+    condition(n.condition(), n.condition().span(), false_jumps);
     loops_.push_back({start, unit_layout_->ranges.at(&n), {}, {}, true});
     n.body().accept(*this);
     emit(Op::JUMP, n.span(), start);
     const auto end = index_of(unit_->instructions.size(), {first_, n.span()});
-    patch(done, end);
+    for (const auto jump : false_jumps)
+        patch(jump, end);
     for (auto jump : loops_.back().breaks)
         patch(jump, end);
     loops_.pop_back();
@@ -490,14 +540,15 @@ void BytecodeCompiler::visit(const DoWhileStmt &n) {
     // 先登记未知目标，循环体编译完成后把 continue 跳转修补到条件入口。
     loops_.push_back({0, unit_layout_->ranges.at(&n), {}, {}, false});
     n.body().accept(*this);
-    const auto condition = index_of(unit_->instructions.size(), {first_, n.span()});
-    n.condition().accept(*this);
-    auto done = emit(Op::JUMP_FALSE, n.condition().span());
+    const auto condition_start = index_of(unit_->instructions.size(), {first_, n.span()});
+    std::vector<std::uint32_t> false_jumps;
+    condition(n.condition(), n.condition().span(), false_jumps);
     emit(Op::JUMP, n.span(), start);
     const auto end = index_of(unit_->instructions.size(), {first_, n.span()});
-    patch(done, end);
+    for (const auto jump : false_jumps)
+        patch(jump, end);
     for (auto jump : loops_.back().continues)
-        patch(jump, condition);
+        patch(jump, condition_start);
     for (auto jump : loops_.back().breaks)
         patch(jump, end);
     loops_.pop_back();

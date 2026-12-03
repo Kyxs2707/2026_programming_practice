@@ -415,6 +415,7 @@ Value 复制只复制标量或对象引用，所有可能分配的结果使用�
 | CHECK_BOOL | 均为0 | 1→1，严格检查栈顶 Bool |
 | JUMP | a=目标指令号 | 0→0，无条件转移 |
 | JUMP_FALSE / JUMP_TRUE | a=目标指令号 | 1→0，检查 Bool 后按值转移 |
+| JUMP_IF_FALSE_COMPARE | a=目标指令号，b=比较种类 | 2→0，按 MYB 规则比较两个操作数，结果为假时转移 |
 | PRECALL | a=调用点号 | 0→0，运行时目标及数量预检 |
 | CALL | a=调用点号 | k→1，用户帧切换或宿主统一入口 |
 | RETURN | 均为0 | 1→调用者1，保护返回值并统一收尾 |
@@ -488,6 +489,7 @@ UNARY、BINARY、COMPARE 使用通用动态分派，首版 VM 主循环推荐标
 if/while 条件生成表达式，再由条件跳转严格检查 Bool 并消费条件。
 `left && right` 生成 left、DUP、JUMP_FALSE end、DROP、right、CHECK_BOOL。
 `left || right` 将上式条件跳转改为 JUMP_TRUE，其余相同。
+在 if/while/do-while 的条件位置，生成器直接产生分支：比较生成 JUMP_IF_FALSE_COMPARE，`&&` 的两侧各自生成到同一出口的假跳转，不再把 Bool 物化到操作数栈；非比较操作数仍求值后由 JUMP_FALSE 严格检查 Bool，错误范围取 `&&` 运算符或条件表达式。非条件位置（例如赋值右侧）仍按上述短路序列生成。
 条件跳转消费复制的条件；短路路径保留原 Bool，另一条路径丢弃它再计算右侧。
 因此两个正常汇合路径均留下一个 Bool，右侧未执行时不发生其运行时检查。
 分支与循环条件的语法/结构检查仍覆盖所有分支，不被短路取消。

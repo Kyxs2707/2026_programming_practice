@@ -34,6 +34,16 @@ class BytecodeCompiler final : private AstVisitor {
     void patch(std::uint32_t, std::uint32_t);
     /** @brief 标记深度零的语句入口，供不可达片段核验使用。 */
     void statement();
+    /**
+     * @brief 生成“条件为假时转移”的分支，真实路径顺序落入后继。
+     * @param[in] expr 条件表达式；只剥去最外层分组。
+     * @param[in] fallback_span 非比较操作数由 JUMP_FALSE 严格检查 Bool 时使用的范围。
+     * @param[in,out] false_jumps 追加本次生成的待修补假跳转。
+     *
+     * 比较直接生成 JUMP_IF_FALSE_COMPARE，位置取比较运算符；
+     * `&&` 两侧递归生成到同一出口的假跳转；其他表达式求值后仍由 JUMP_FALSE 检查。
+     */
+    void condition(const Expr &, SourceSpan fallback_span, std::vector<std::uint32_t> &false_jumps);
     /** @brief 按当前声明环境解析名称，未引入局部时生成全局操作。 */
     void binding(std::string_view, SourceSpan, bool store);
     /** @brief 返回当前声明环境可见的局部槽编号；名称解析为全局时返回空。 */
