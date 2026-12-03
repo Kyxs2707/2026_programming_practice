@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "library-sort-ints",
+      "script": "cases/sort-ints.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/sort-ints.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "files": [
+        {
+          "from": "../../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-floats",
+      "script": "cases/sort-floats.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/sort-floats.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "files": [
+        {
+          "from": "../../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-strings",
+      "script": "cases/sort-strings.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/sort-strings.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "files": [
+        {
+          "from": "../../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-empty",
+      "script": "cases/sort-empty.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/sort-empty.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "files": [
+        {
+          "from": "../../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-repeat",
+      "script": "cases/sort-repeat.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/sort-repeat.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "files": [
+        {
+          "from": "../../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-large",
+      "script": "cases/sort-large.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/sort-large.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "files": [
+        {
+          "from": "../../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    }
+  ]
+}

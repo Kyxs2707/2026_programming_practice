@@ -37,5 +37,20 @@ void builtin_split_lines(NativeContext &, std::span<const Value>, RootedValue &)
  * @throws Failure 实参不是 Int64、步长为零或对象分配失败。
  */
 void builtin_range(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 计算非负数值的平方根，Int64 先提升为 Float64。
+ * @throws Failure 实参不是 Int64/Float64，或值为负（Runtime/Arithmetic）。
+ */
+void builtin_sqrt(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 返回闭区间 [low, high] 内的均匀伪随机 Int64，使用会话级序列状态。
+ * @throws Failure 实参不是 Int64（Runtime/Type），或 low > high（Runtime/Range）。
+ */
+void builtin_rand_int(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 重置会话级伪随机序列状态，返回 null；相同种子产生相同序列。
+ * @throws Failure 实参不是 Int64（Runtime/Type）。
+ */
+void builtin_seed(NativeContext &, std::span<const Value>, RootedValue &);
 /** @} */
 } // namespace myb

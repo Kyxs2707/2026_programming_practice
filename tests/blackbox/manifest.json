@@ -4240,6 +4240,202 @@
       "expect_exit": 1,
       "expect_stdout_file": "import/expected/empty.bin",
       "expect_stderr_regex": "$SCRIPT:1:8: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-sqrt",
+      "script": "builtins/cases/sqrt.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "builtins/expected/sqrt.stdout",
+      "expect_stderr_file": "builtins/expected/empty.bin"
+    },
+    {
+      "id": "builtins-sqrt-negative",
+      "script": "builtins/cases/sqrt-negative.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-sqrt-type",
+      "script": "builtins/cases/sqrt-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-rand-int",
+      "script": "builtins/cases/rand-int.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "builtins/expected/rand-int.stdout",
+      "expect_stderr_file": "builtins/expected/empty.bin"
+    },
+    {
+      "id": "builtins-rand-int-range",
+      "script": "builtins/cases/rand-int-range.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-rand-int-type",
+      "script": "builtins/cases/rand-int-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-seed-determinism",
+      "script": "builtins/cases/seed-determinism.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "builtins/expected/seed-determinism.stdout",
+      "expect_stderr_file": "builtins/expected/empty.bin"
+    },
+    {
+      "id": "builtins-seed-type",
+      "script": "builtins/cases/seed-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "library-sort-ints",
+      "script": "library/cases/sort-ints.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-ints.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-floats",
+      "script": "library/cases/sort-floats.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-floats.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-strings",
+      "script": "library/cases/sort-strings.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-strings.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-empty",
+      "script": "library/cases/sort-empty.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-empty.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-repeat",
+      "script": "library/cases/sort-repeat.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-repeat.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-large",
+      "script": "library/cases/sort-large.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-large.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "acceptance-sqrt-few",
+      "script": "acceptance/cases/arity-sqrt-few.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-sqrt-many",
+      "script": "acceptance/cases/arity-sqrt-many.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-rand_int-few",
+      "script": "acceptance/cases/arity-rand_int-few.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-rand_int-many",
+      "script": "acceptance/cases/arity-rand_int-many.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-seed-few",
+      "script": "acceptance/cases/arity-seed-few.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-seed-many",
+      "script": "acceptance/cases/arity-seed-many.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
     }
   ]
 }

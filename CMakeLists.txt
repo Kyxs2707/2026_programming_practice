@@ -53,6 +53,7 @@ add_library(myb_core STATIC
     src/platform/stack_probe.cpp
     src/runtime/roots.cpp
     src/runtime/heap.cpp
+    src/runtime/runtime_services.cpp
     src/runtime/text_builder.cpp
     src/runtime/value_ops.cpp
     src/runtime/sequence_ops.cpp

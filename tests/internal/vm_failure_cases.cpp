@@ -101,7 +101,8 @@ struct FailureFixture {
     FailureIO io;
     BuiltinRegistry registry{descriptors};
     std::vector<CallTraceEntry> trace;
-    VM vm{heap, roots, io, first, registry, &trace};
+    RuntimeServices runtime;
+    VM vm{heap, roots, io, first, registry, runtime, &trace};
     /** @brief 完成真实前端和全部编译阶段，随后释放 AST 与检查侧表。 */
     void compile(std::string source) {
         DecimalCodec::initialize(first);

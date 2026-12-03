@@ -18,9 +18,10 @@ class VM final {
     /**
      * @brief 登记根并借用服务；可选trace接收错误时的真实函数链。
      * trace由调用方拥有，须覆盖execute调用；链记录可能因内存不足而省略。
+     * runtime保存会话级可变状态，须覆盖execute调用。
      */
     VM(Heap &, RootRegistry &, HostIO &, EmergencyFailure &, const BuiltinRegistry &,
-       std::vector<CallTraceEntry> *trace = nullptr) noexcept;
+       RuntimeServices &, std::vector<CallTraceEntry> *trace = nullptr) noexcept;
     VM(const VM &) = delete;
     VM &operator=(const VM &) = delete;
     /**
@@ -106,6 +107,7 @@ class VM final {
     HostIO &io_;
     EmergencyFailure &first_;
     const BuiltinRegistry &builtins_;
+    RuntimeServices &runtime_;
     ExecutionIndex execution_index_;
     ValueStore store_;
     Globals globals_;

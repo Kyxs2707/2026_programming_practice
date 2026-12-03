@@ -32,13 +32,13 @@ MYB_TEST(builtins) {
 }
 
 MYB_TEST(builtins_registry) {
-    constexpr std::array<std::string_view, 22> names{
+    constexpr std::array<std::string_view, 25> names{
         "print", "write", "len", "append", "insert", "pop", "remove_at", "deep_copy",
         "read_line", "int", "float", "str", "try_int", "try_float", "assert", "read_text",
-        "write_text", "split", "join", "trim", "split_lines", "range"};
-    constexpr std::array<unsigned, 22> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1,1};
+        "write_text", "split", "join", "trim", "split_lines", "range", "sqrt", "rand_int", "seed"};
+    constexpr std::array<unsigned, 25> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1,1,1,2,1};
     // 0 表示按精确数量匹配；只有 range 接受 1 至 3 个实参。
-    constexpr std::array<unsigned, 22> maximums{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3};
+    constexpr std::array<unsigned, 25> maximums{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0};
     const auto table = builtin_descriptors();
     REQUIRE(table.size() == names.size());
     for (std::size_t i = 0; i < names.size(); ++i) {
@@ -58,6 +58,42 @@ MYB_TEST(builtins_registry) {
         for (std::size_t j = 0; j < i; ++j)
             REQUIRE(table[j].name != table[i].name);
     }
+}
+
+// sqrt 提升 Int64、保留负零符号并拒绝负值；rand_int 与 seed 按固定种子复现并检查区间。
+MYB_TEST(builtins_math_and_random) {
+    VmFixture fixture;
+    const auto roots = fixture.run("print(sqrt(4));print(sqrt(2));print(sqrt(9.0));"
+                                   "print(sqrt(0));print(sqrt(-0.0));");
+    REQUIRE(roots.exit_code == 0);
+    REQUIRE(roots.stdout_bytes == "2.0\n1.4142135623730951\n3.0\n0.0\n-0.0\n");
+    const auto negative = fixture.run("sqrt(-1);");
+    REQUIRE(negative.exit_code == 1);
+    REQUIRE(negative.failure->reason == ReasonCode::Arithmetic);
+    const auto type_error = fixture.run("sqrt(\"4\");");
+    REQUIRE(type_error.exit_code == 1);
+    REQUIRE(type_error.failure->reason == ReasonCode::Type);
+
+    // 相同种子必须得到相同序列；两次独立会话运行比较。
+    const auto first = fixture.run("seed(42);print(rand_int(0,1000));print(rand_int(0,1000));");
+    const auto second = fixture.run("seed(42);print(rand_int(0,1000));print(rand_int(0,1000));");
+    REQUIRE(first.exit_code == 0 && first.stdout_bytes == second.stdout_bytes);
+
+    const auto bounds = fixture.run(
+        "seed(7);let ok=true;for(let i in range(500)){let v=rand_int(-3,3);"
+        "if(v<-3||v>3){ok=false;}}print(ok);print(rand_int(5,5));");
+    REQUIRE(bounds.exit_code == 0);
+    REQUIRE(bounds.stdout_bytes == "true\n5\n");
+
+    const auto mismatch = fixture.run("rand_int(2,1);");
+    REQUIRE(mismatch.exit_code == 1);
+    REQUIRE(mismatch.failure->reason == ReasonCode::Range);
+    const auto argument = fixture.run("rand_int(1,2.5);");
+    REQUIRE(argument.exit_code == 1);
+    REQUIRE(argument.failure->reason == ReasonCode::Type);
+    const auto seeding = fixture.run("seed(\"x\");");
+    REQUIRE(seeding.exit_code == 1);
+    REQUIRE(seeding.failure->reason == ReasonCode::Type);
 }
 
 // 区间显示、相等、长度、复制与三种实参数量在完整会话中验证；错误分类同时核对。
@@ -155,7 +191,8 @@ MYB_TEST(builtins_text_failures) {
         RootRegistry roots;
         Heap heap(roots, first);
         UnusedIO io;
-        NativeContext context{heap, roots, io, first, {0, 0, 1}};
+        RuntimeServices runtime;
+        NativeContext context{heap, roots, io, first, {0, 0, 1}, runtime};
         RootedValue source(roots), separator(roots), out(roots, Value{std::int64_t{42}});
         make_text(heap, "a,b,c", source);
         make_text(heap, ",", separator);

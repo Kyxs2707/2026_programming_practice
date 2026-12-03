@@ -1,0 +1,6 @@
+import "lib/sort.myb";
+
+let values = [];
+sort(values);
+print(values);
+print(len(values));

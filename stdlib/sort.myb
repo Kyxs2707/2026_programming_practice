@@ -1,0 +1,62 @@
+# MYB 标准库：排序
+#
+# 用法：
+#   import "stdlib/sort.myb";
+#   sort(values);
+#
+# 原地把 values 按升序排列，返回 null。
+# 元素须是可比较的标量：Int64、Float64 或 String，数值可以混用。
+# 归并排序稳定，时间为 O(n log n)，额外空间为 O(n)。
+
+fn sort(values) {
+    let n = len(values);
+    if (n < 2) {
+        return null;
+    }
+    # buffer 先取浅拷贝，保证长度与 values 相同；每轮归并结束后整体写回。
+    let buffer = values[:];
+    let width = 1;
+    while (width < n) {
+        let left = 0;
+        while (left < n) {
+            let mid = left + width;
+            if (mid > n) {
+                mid = n;
+            }
+            let right = mid + width;
+            if (right > n) {
+                right = n;
+            }
+            let i = left;
+            let j = mid;
+            let k = left;
+            # 严格小于才取右侧元素，相等时保留左侧，因此排序稳定。
+            while (i < mid && j < right) {
+                if (values[j] < values[i]) {
+                    buffer[k] = values[j];
+                    j += 1;
+                } else {
+                    buffer[k] = values[i];
+                    i += 1;
+                }
+                k += 1;
+            }
+            while (i < mid) {
+                buffer[k] = values[i];
+                i += 1;
+                k += 1;
+            }
+            while (j < right) {
+                buffer[k] = values[j];
+                j += 1;
+                k += 1;
+            }
+            left = right;
+        }
+        for (let t in range(n)) {
+            values[t] = buffer[t];
+        }
+        width *= 2;
+    }
+    return null;
+}

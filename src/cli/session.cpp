@@ -46,7 +46,7 @@ int Session::run(const Options &options) noexcept {
         const auto &program = compile_entry(options.file);
         if (options.mode == RunMode::Check)
             return 0;
-        VM vm(heap_, roots_, io_, first_, builtins_, &call_trace_);
+        VM vm(heap_, roots_, io_, first_, builtins_, runtime_, &call_trace_);
         vm.execute(program);
         return 0;
     } catch (const Failure &failure) {
