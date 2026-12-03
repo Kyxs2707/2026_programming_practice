@@ -332,7 +332,8 @@ MYB_TEST(host_io) {
         RootRegistry roots;
         Heap heap(roots, state);
         RootedValue path_root(roots), text_root(roots), out(roots);
-        NativeContext context{heap, roots, host, state, {3, 4, 5}};
+        RuntimeServices runtime;
+        NativeContext context{heap, roots, host, state, {3, 4, 5}, runtime};
         make_string(heap, path_root, path_utf8);
         make_string(heap, text_root, "saved");
         const std::array arguments{path_root.get(), text_root.get()};
@@ -390,7 +391,8 @@ MYB_TEST(host_io) {
         RootRegistry roots;
         Heap heap(roots, state);
         RootedValue path_root(roots), text_root(roots), out(roots);
-        NativeContext context{heap, roots, host, state, {7, 8, 9}};
+        RuntimeServices runtime;
+        NativeContext context{heap, roots, host, state, {7, 8, 9}, runtime};
         TestHooks::force_gc(true);
         make_string(heap, path_root, path_utf8);
         make_string(heap, text_root, large);

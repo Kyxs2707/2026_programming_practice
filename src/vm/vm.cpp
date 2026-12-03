@@ -9,9 +9,10 @@
 #endif
 namespace myb {
 VM::VM(Heap &heap, RootRegistry &roots, HostIO &io, EmergencyFailure &first,
-       const BuiltinRegistry &builtins, std::vector<CallTraceEntry> *trace) noexcept
-    : heap_(heap), roots_(roots), io_(io), first_(first), builtins_(builtins), globals_(roots),
-      root_set_(roots, this, trace_values), trace_(trace) {}
+       const BuiltinRegistry &builtins, RuntimeServices &runtime,
+       std::vector<CallTraceEntry> *trace) noexcept
+    : heap_(heap), roots_(roots), io_(io), first_(first), builtins_(builtins), runtime_(runtime),
+      globals_(roots), root_set_(roots, this, trace_values), trace_(trace) {}
 void VM::trace_values(void *self, Marker &marker) {
     auto &vm = *static_cast<VM *>(self);
     for (const auto &record : vm.iterations_)
@@ -155,7 +156,7 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
              "builtin callback is not implemented");
     const auto base = parent.operand_base + parent.sp - call.arity;
     RootedValue result(roots_);
-    NativeContext context{heap_, roots_, io_, first_, *site.span};
+    NativeContext context{heap_, roots_, io_, first_, *site.span, runtime_};
     // native期间禁止VM扩容，实参在回调及GC期间仍属于父帧有效栈。
     invoke_builtin(target, context, std::span<const Value>(&store_.value(base), call.arity), result);
     store_.clear(base, base + call.arity);

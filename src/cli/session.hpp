@@ -44,6 +44,7 @@ class Session final {
     EmergencyFailure &first_;
     HostIO &io_;
     const BuiltinRegistry &builtins_;
+    RuntimeServices runtime_;
     RootRegistry roots_;
     SourceManager sources_;
     CompiledProgram program_;

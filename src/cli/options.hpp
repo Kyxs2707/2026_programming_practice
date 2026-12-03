@@ -24,5 +24,5 @@ inline constexpr std::string_view help_text =
     "       myb --help\n"
     "       myb --version\n"
     "Language: expressions, variables, control flow, functions, structs, arrays, modules, "
-    "22 built-ins, and file/text I/O.\n";
+    "25 built-ins, and file/text I/O.\n";
 } // namespace myb
