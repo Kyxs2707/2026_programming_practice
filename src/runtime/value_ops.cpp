@@ -6,6 +6,10 @@
 #include <string>
 
 namespace myb {
+void arithmetic_failure(ErrorSite site) {
+    fail(site, FailureDomain::Runtime, ReasonCode::Arithmetic,
+         "division by zero or numeric overflow");
+}
 std::string_view value_kind_name(Value value) {
     if (std::holds_alternative<NullValue>(value.data))
         return "Null";
@@ -74,10 +78,6 @@ std::string_view binary_symbol(BinaryOp op) noexcept {
     message += value_kind_name(rhs);
     fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
 }
-[[noreturn]] void arithmetic_error(ErrorSite site) {
-    fail(site, FailureDomain::Runtime, ReasonCode::Arithmetic,
-         "division by zero or numeric overflow");
-}
 bool numeric(Value v) noexcept {
     return std::holds_alternative<std::int64_t>(v.data) || std::holds_alternative<double>(v.data);
 }
@@ -93,7 +93,7 @@ double as_float(Value v) noexcept {
 }
 Value checked_float(double n, ErrorSite site) {
     if (!std::isfinite(n))
-        arithmetic_error(site);
+        arithmetic_failure(site);
     return Value{n};
 }
 template <class T> int order(T lhs, T rhs) noexcept {
@@ -188,7 +188,7 @@ Value ValueOps::unary(UnaryOp op, Value value, ErrorSite site) {
         fail(site, FailureDomain::Internal, ReasonCode::Invariant, "unknown unary operator");
     if (auto p = std::get_if<std::int64_t>(&value.data)) {
         if (*p == std::numeric_limits<std::int64_t>::min())
-            arithmetic_error(site);
+            arithmetic_failure(site);
         return Value{-*p};
     }
     return Value{-std::get<double>(value.data)};
@@ -202,12 +202,12 @@ Value ValueOps::binary(BinaryOp op, Value lhs, Value rhs, ErrorSite site) {
         if (!a || !b)
             binary_type_error(op, lhs, rhs, "Int64 operands", site);
         if (*b == 0)
-            arithmetic_error(site);
+            arithmetic_failure(site);
         // MIN 与 -1 的宿主除法和余数均有未定义行为，先分别给出语言规定的结果。
         if (*a == std::numeric_limits<std::int64_t>::min() && *b == -1) {
             if (op == BinaryOp::Modulo)
                 return Value{std::int64_t{0}};
-            arithmetic_error(site);
+            arithmetic_failure(site);
         }
         auto q = *a / *b;
         auto r = *a % *b;
@@ -218,26 +218,9 @@ Value ValueOps::binary(BinaryOp op, Value lhs, Value rhs, ErrorSite site) {
         }
         return Value{op == BinaryOp::FloorDivide ? q : r};
     }
-    if (a && b && op != BinaryOp::Divide) {
-        std::int64_t n = 0;
-        bool overflow = false;
-        // 使用带溢出检测的宿主运算，先检查再交付 Int64，不执行有符号溢出表达式。
-        switch (op) {
-        case BinaryOp::Add:
-            overflow = __builtin_add_overflow(*a, *b, &n);
-            break;
-        case BinaryOp::Subtract:
-            overflow = __builtin_sub_overflow(*a, *b, &n);
-            break;
-        case BinaryOp::Multiply:
-            overflow = __builtin_mul_overflow(*a, *b, &n);
-            break;
-        default:
-            fail(site, FailureDomain::Internal, ReasonCode::Invariant, "unknown binary operator");
-        }
-        if (overflow)
-            arithmetic_error(site);
-        return Value{n};
+    if (a && b) {
+        if (auto fast = binary_int64(op, *a, *b, site))
+            return *fast;
     }
     const double x = as_float(lhs), y = as_float(rhs);
     switch (op) {
@@ -249,7 +232,7 @@ Value ValueOps::binary(BinaryOp op, Value lhs, Value rhs, ErrorSite site) {
         return checked_float(x * y, site);
     case BinaryOp::Divide:
         if (y == 0.0)
-            arithmetic_error(site);
+            arithmetic_failure(site);
         return checked_float(x / y, site);
     default:
         fail(site, FailureDomain::Internal, ReasonCode::Invariant, "unknown binary operator");
@@ -273,6 +256,12 @@ void ValueOps::binary(BinaryOp op, Value lhs, Value rhs, ErrorSite site, RootedV
     out.set(binary(op, lhs, rhs, site));
 }
 Value ValueOps::compare(CompareOp op, Value lhs, Value rhs, ErrorSite site) {
+    if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
+        if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
+            if (auto fast = compare_int64(op, *a, *b))
+                return *fast;
+        }
+    }
     switch (op) {
     case CompareOp::Equal:
     case CompareOp::NotEqual: {

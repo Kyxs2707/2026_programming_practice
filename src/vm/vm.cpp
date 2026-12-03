@@ -385,6 +385,18 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             case Op::BINARY: {
                 need(2);
+                const auto &lhs = store_.value(top_index - 2);
+                const auto &rhs = store_.value(top_index - 1);
+                // 两个 Int64 的加减乘不分配受管结果，直接复用同一标量语义辅助。
+                if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
+                    if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
+                        if (auto fast = binary_int64(static_cast<BinaryOp>(ins.a), *a, *b, site)) {
+                            store_.value(top_index - 2) = *fast;
+                            drop();
+                            break;
+                        }
+                    }
+                }
                 // 运算可能分配受管结果，两个原操作数始终保留在有效操作数根中。
                 RootedValue result(roots_);
                 ValueOps(heap_, roots_)
@@ -397,6 +409,17 @@ void VM::execute(const CompiledProgram &program) {
             }
             case Op::COMPARE: {
                 need(2);
+                const auto &lhs = store_.value(top_index - 2);
+                const auto &rhs = store_.value(top_index - 1);
+                if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
+                    if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
+                        if (auto fast = compare_int64(static_cast<CompareOp>(ins.a), *a, *b)) {
+                            store_.value(top_index - 2) = *fast;
+                            drop();
+                            break;
+                        }
+                    }
+                }
                 const auto result =
                     ValueOps::compare(static_cast<CompareOp>(ins.a), store_.value(top_index - 2),
                                       store_.value(top_index - 1), site);
@@ -591,9 +614,15 @@ void VM::execute(const CompiledProgram &program) {
                          "uninitialized variable");
                 }
                 const auto previous = store_.value(index);
-                const auto added = ValueOps::binary(
-                    ins.op == Op::INC_LOCAL ? BinaryOp::Add : BinaryOp::Subtract, previous,
-                    Value{std::int64_t{1}}, site);
+                const auto operation =
+                    ins.op == Op::INC_LOCAL ? BinaryOp::Add : BinaryOp::Subtract;
+                // 整数局部复用无分配快分支；其他类型仍走通用二元运算给出同一错误。
+                Value added;
+                if (const auto number = std::get_if<std::int64_t>(&previous.data)) {
+                    added = *binary_int64(operation, *number, std::int64_t{1}, site);
+                } else {
+                    added = ValueOps::binary(operation, previous, Value{std::int64_t{1}}, site);
+                }
                 // 后缀先保留旧值；前缀在写回后交付新值。两者都不产生额外根。
                 if (ins.b == 2)
                     push(previous);

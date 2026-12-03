@@ -3,6 +3,7 @@
 #include "runtime/operators.hpp"
 #include "runtime/schema.hpp"
 #include "runtime/value.hpp"
+#include <optional>
 #include <string_view>
 namespace myb {
 class Heap;
@@ -13,6 +14,11 @@ class RootedValue;
  * @pre 值的对象引用仍有效；调用期间不触发 GC。
  */
 std::string_view value_kind_name(Value);
+/**
+ * @brief 以语言规定的算术错误消息报告整数溢出、除零或非有限浮点结果。
+ * @pre 调用点已确认该运算需要报告 Arithmetic；不返回。
+ */
+[[noreturn]] void arithmetic_failure(ErrorSite);
 /**
  * @brief 集中实现动态算术、严格 Bool 取反和数值、文本及对象身份比较。
  * 实例借用同一会话的 Heap 与根表；二者寿命须覆盖本对象。
@@ -77,4 +83,51 @@ class ValueOps {
     Heap &heap_;
     RootRegistry &roots_;
 };
+/**
+ * @brief 两个 Int64 的六种比较，供通用比较和 VM 标量快路径共用。
+ * @return 运算符合法时返回 Bool 结果；编号无效时返回空，交由通用比较报告内部错误。
+ * 与 ValueOps::compare 的整数分支一致，不分配、不触发 GC。
+ */
+inline std::optional<Value> compare_int64(CompareOp op, std::int64_t lhs, std::int64_t rhs) {
+    switch (op) {
+    case CompareOp::Equal:
+        return Value{lhs == rhs};
+    case CompareOp::NotEqual:
+        return Value{lhs != rhs};
+    case CompareOp::Less:
+        return Value{lhs < rhs};
+    case CompareOp::LessEqual:
+        return Value{lhs <= rhs};
+    case CompareOp::Greater:
+        return Value{lhs > rhs};
+    case CompareOp::GreaterEqual:
+        return Value{lhs >= rhs};
+    }
+    return std::nullopt;
+}
+/**
+ * @brief 两个 Int64 的加、减、乘，溢出按语言规则报告算术错误。
+ * @return 合法的 Int64 结果；除法、整除、余数与其他编号返回空，交由通用二元运算处理。
+ * @throws MybRuntimeFailure 结果超出 Int64 范围时报告 Arithmetic。
+ */
+inline std::optional<Value> binary_int64(BinaryOp op, std::int64_t lhs, std::int64_t rhs,
+                                         ErrorSite site) {
+    std::int64_t result = 0;
+    switch (op) {
+    case BinaryOp::Add:
+        if (__builtin_add_overflow(lhs, rhs, &result))
+            arithmetic_failure(site);
+        return Value{result};
+    case BinaryOp::Subtract:
+        if (__builtin_sub_overflow(lhs, rhs, &result))
+            arithmetic_failure(site);
+        return Value{result};
+    case BinaryOp::Multiply:
+        if (__builtin_mul_overflow(lhs, rhs, &result))
+            arithmetic_failure(site);
+        return Value{result};
+    default:
+        return std::nullopt;
+    }
+}
 } // namespace myb

@@ -48,6 +48,31 @@ MYB_TEST(scalar_value_ops) {
     }
 }
 
+MYB_TEST(value_ops_int64_helpers) {
+    EmergencyFailure first;
+    ErrorSite site{first, {}};
+    // 六种比较与通用比较的整数分支一致；无效编号交由通用路径报告内部错误。
+    REQUIRE(std::get<bool>(compare_int64(CompareOp::Less, 1, 2)->data));
+    REQUIRE(std::get<bool>(compare_int64(CompareOp::LessEqual, 2, 2)->data));
+    REQUIRE(std::get<bool>(compare_int64(CompareOp::Greater, 2, 1)->data));
+    REQUIRE(!std::get<bool>(compare_int64(CompareOp::GreaterEqual, 1, 2)->data));
+    REQUIRE(std::get<bool>(compare_int64(CompareOp::Equal, -3, -3)->data));
+    REQUIRE(!std::get<bool>(compare_int64(CompareOp::NotEqual, -3, -3)->data));
+    REQUIRE(!compare_int64(static_cast<CompareOp>(99), 1, 2).has_value());
+    // 加减乘返回 Int64；除法交给通用路径，溢出仍报告 Arithmetic。
+    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Add, 2, 3, site)).data) == 5);
+    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Subtract, 2, 3, site)).data) == -1);
+    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Multiply, 4, -3, site)).data) == -12);
+    REQUIRE(!binary_int64(BinaryOp::Divide, 1, 2, site).has_value());
+    bool caught = false;
+    try {
+        (void)binary_int64(BinaryOp::Add, std::numeric_limits<std::int64_t>::max(), 1, site);
+    } catch (const MybRuntimeFailure &failure) {
+        caught = failure.header().reason == ReasonCode::Arithmetic;
+    }
+    REQUIRE(caught);
+}
+
 namespace {
 Value integer(std::int64_t value) {
     return Value{value};
