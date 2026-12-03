@@ -107,24 +107,26 @@ inline std::optional<Value> compare_int64(CompareOp op, std::int64_t lhs, std::i
 }
 /**
  * @brief 两个 Int64 的加、减、乘，溢出按语言规则报告算术错误。
+ * @param[in] failure_site 仅在溢出时调用的站点工厂，返回当前指令的错误上下文。
  * @return 合法的 Int64 结果；除法、整除、余数与其他编号返回空，交由通用二元运算处理。
  * @throws MybRuntimeFailure 结果超出 Int64 范围时报告 Arithmetic。
  */
+template <class SiteFactory>
 inline std::optional<Value> binary_int64(BinaryOp op, std::int64_t lhs, std::int64_t rhs,
-                                         ErrorSite site) {
+                                         SiteFactory failure_site) {
     std::int64_t result = 0;
     switch (op) {
     case BinaryOp::Add:
         if (__builtin_add_overflow(lhs, rhs, &result))
-            arithmetic_failure(site);
+            arithmetic_failure(failure_site());
         return Value{result};
     case BinaryOp::Subtract:
         if (__builtin_sub_overflow(lhs, rhs, &result))
-            arithmetic_failure(site);
+            arithmetic_failure(failure_site());
         return Value{result};
     case BinaryOp::Multiply:
         if (__builtin_mul_overflow(lhs, rhs, &result))
-            arithmetic_failure(site);
+            arithmetic_failure(failure_site());
         return Value{result};
     default:
         return std::nullopt;

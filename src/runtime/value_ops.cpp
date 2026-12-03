@@ -219,7 +219,7 @@ Value ValueOps::binary(BinaryOp op, Value lhs, Value rhs, ErrorSite site) {
         return Value{op == BinaryOp::FloorDivide ? q : r};
     }
     if (a && b) {
-        if (auto fast = binary_int64(op, *a, *b, site))
+        if (auto fast = binary_int64(op, *a, *b, [&] { return site; }))
             return *fast;
     }
     const double x = as_float(lhs), y = as_float(rhs);

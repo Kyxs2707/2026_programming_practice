@@ -60,13 +60,14 @@ MYB_TEST(value_ops_int64_helpers) {
     REQUIRE(!std::get<bool>(compare_int64(CompareOp::NotEqual, -3, -3)->data));
     REQUIRE(!compare_int64(static_cast<CompareOp>(99), 1, 2).has_value());
     // 加减乘返回 Int64；除法交给通用路径，溢出仍报告 Arithmetic。
-    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Add, 2, 3, site)).data) == 5);
-    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Subtract, 2, 3, site)).data) == -1);
-    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Multiply, 4, -3, site)).data) == -12);
-    REQUIRE(!binary_int64(BinaryOp::Divide, 1, 2, site).has_value());
+    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Add, 2, 3, [&] { return site; })).data) == 5);
+    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Subtract, 2, 3, [&] { return site; })).data) == -1);
+    REQUIRE(std::get<std::int64_t>((*binary_int64(BinaryOp::Multiply, 4, -3, [&] { return site; })).data) == -12);
+    REQUIRE(!binary_int64(BinaryOp::Divide, 1, 2, [&] { return site; }).has_value());
     bool caught = false;
     try {
-        (void)binary_int64(BinaryOp::Add, std::numeric_limits<std::int64_t>::max(), 1, site);
+        (void)binary_int64(BinaryOp::Add, std::numeric_limits<std::int64_t>::max(), 1,
+                                   [&] { return site; });
     } catch (const MybRuntimeFailure &failure) {
         caught = failure.header().reason == ReasonCode::Arithmetic;
     }

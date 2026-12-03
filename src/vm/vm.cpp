@@ -2,6 +2,7 @@
 #include "runtime/value_ops.hpp"
 #include "runtime/sequence_ops.hpp"
 #include <algorithm>
+#include <cassert>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -142,7 +143,7 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     const auto parent_index = frames_.size() - 1;
     const auto parent = frames_[parent_index];
     const auto &call = call_site(program_->units[parent.unit_id], id);
-    precheck(call, site);
+    // PRECALL 已在实参求值前检查目标与数量；核验器保证 CALL 与它配对，这里只保留内部不变量。
     if (parent.sp < call.arity)
         invalid();
     const auto &resolved = execution_index_.call(call.target, site);
@@ -249,51 +250,65 @@ void VM::execute(const CompiledProgram &program) {
     try {
         execution_index_.prepare(program, builtins_, first_);
         const auto &top = program.units[program.top_unit];
-        Frame frame;
-        frame.unit_id = program.top_unit;
-        frame.operand_base = top.local_count;
-        frame.region_end = checked_region_end(top.local_count, top.max_operand,
-                                              std::numeric_limits<std::size_t>::max(), first_);
-        store_.ensure(std::max<std::size_t>(1, frame.region_end), {first_, {}});
+        Frame top_frame;
+        top_frame.unit_id = program.top_unit;
+        top_frame.operand_base = top.local_count;
+        top_frame.region_end = checked_region_end(top.local_count, top.max_operand,
+                                                  std::numeric_limits<std::size_t>::max(), first_);
+        store_.ensure(std::max<std::size_t>(1, top_frame.region_end), {first_, {}});
         ensure_frames(1, {first_, {}});
-        frames_.push_back(frame);
+        frames_.push_back(top_frame);
+        Frame *frame = &frames_.back();
+        const CodeUnit *unit = &program.units[frame->unit_id];
+        const Instruction *code = unit->instructions.data();
+        const Instruction *code_end = code + unit->instructions.size();
+        const SourceSpan *locations = unit->locations.data();
+        const Value *constants = unit->constants.data();
+        // CALL/RETURN 改变活动帧或值区；之后重新取得单元与副表借用。
+        const auto refresh = [&] {
+            frame = &frames_.back();
+            unit = &program.units[frame->unit_id];
+            code = unit->instructions.data();
+            code_end = code + unit->instructions.size();
+            locations = unit->locations.data();
+            constants = unit->constants.data();
+        };
+        const auto make_site = [&] { return ErrorSite{first_, locations[frame->executing_ip]}; };
+        const auto push_value = [&](Value value) {
+            assert(frame->sp < frame->region_end - frame->operand_base);
+            store_.value(frame->operand_base + frame->sp) = value;
+            ++frame->sp;
+        };
+        // 栈深、槽位与操作数容量已由核验器保证；Debug 构建用断言保留生成缺陷检查。
+        const auto need = [&](std::size_t count) {
+            assert(frame->sp >= count);
+            (void)count;
+        };
+        const auto local = [&](std::uint32_t slot) {
+            assert(slot < unit->local_count);
+            return frame->base + slot;
+        };
+        const auto drop = [&] {
+            assert(frame->sp > 0);
+            --frame->sp;
+            store_.clear(frame->operand_base + frame->sp, frame->operand_base + frame->sp + 1);
+        };
         for (;;) {
-            // 本轮 current 引用及捕获它的 need/local/drop 只在帧表变更前有效。
-            // CALL/RETURN 后结束本轮，不再使用这些借用；下一轮重新取得活动帧。
-            auto &current = frames_.back();
-            const auto &unit = program.units[current.unit_id];
-            if (current.next_ip >= unit.instructions.size())
+            if (code + frame->next_ip >= code_end)
                 invalid();
-            current.executing_ip = current.next_ip++;
-            const auto ins = unit.instructions[current.executing_ip];
+            frame->executing_ip = frame->next_ip++;
+            const auto ins = code[frame->executing_ip];
 #ifdef MYB_OPCODE_STATS
             ++opcode_counts()[static_cast<std::size_t>(ins.op)];
 #endif
-            const ErrorSite site{first_, unit.locations[current.executing_ip]};
-            const auto top_index = current.operand_base + current.sp;
-            auto need = [&](std::size_t count) {
-                if (current.sp < count)
-                    invalid();
-            };
-            auto local = [&]() {
-                if (ins.a >= unit.local_count)
-                    invalid();
-                return current.base + ins.a;
-            };
-            auto drop = [&]() {
-                need(1);
-                store_.clear(top_index - 1, top_index);
-                --current.sp;
-            };
+            const auto top_index = frame->operand_base + frame->sp;
             switch (ins.op) {
             case Op::CONST:
-                if (ins.a >= unit.constants.size())
-                    invalid();
-                push(unit.constants[ins.a]);
+                push_value(constants[ins.a]);
                 break;
             case Op::DUP:
                 need(1);
-                push(store_.value(top_index - 1));
+                push_value(store_.value(top_index - 1));
                 break;
             case Op::SWAP: {
                 need(2);
@@ -305,8 +320,8 @@ void VM::execute(const CompiledProgram &program) {
                 // 先取值再依次压入，避免值区写入覆盖尚未复制的第二项。
                 const auto first = store_.value(top_index - 2);
                 const auto second = store_.value(top_index - 1);
-                push(first);
-                push(second);
+                push_value(first);
+                push_value(second);
                 break;
             }
             case Op::ROT3: {
@@ -332,35 +347,37 @@ void VM::execute(const CompiledProgram &program) {
                 drop();
                 break;
             case Op::DECL_LOCAL: {
-                auto index = local();
+                auto index = local(ins.a);
                 if (store_.state(index) != BindingState::Dormant)
                     invalid();
                 store_.state(index) = BindingState::Uninitialized;
                 break;
             }
             case Op::DECL_GLOBAL:
-                globals_.declare(ins.a, site);
+                globals_.declare(ins.a, make_site());
                 break;
             case Op::LOAD_LOCAL: {
-                auto index = local();
+                auto index = local(ins.a);
                 if (store_.state(index) == BindingState::Dormant)
-                    fail(site, FailureDomain::Runtime, ReasonCode::Name, "undeclared variable");
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
+                         "undeclared variable");
                 if (store_.state(index) == BindingState::Uninitialized)
-                    fail(site, FailureDomain::Runtime, ReasonCode::Uninitialized,
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
                          "uninitialized variable");
-                push(store_.value(index));
+                push_value(store_.value(index));
                 break;
             }
             case Op::LOAD_GLOBAL:
                 if (!globals_.contains(ins.a))
-                    name_read_error(ins.a, site);
-                push(globals_.load(ins.a, site));
+                    name_read_error(ins.a, make_site());
+                push_value(globals_.load(ins.a, make_site()));
                 break;
             case Op::STORE_LOCAL: {
                 need(1);
-                auto index = local();
+                auto index = local(ins.a);
                 if (store_.state(index) == BindingState::Dormant)
-                    fail(site, FailureDomain::Runtime, ReasonCode::Name, "undeclared variable");
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
+                         "undeclared variable");
                 store_.value(index) = store_.value(top_index - 1);
                 store_.state(index) = BindingState::Initialized;
                 drop();
@@ -369,19 +386,20 @@ void VM::execute(const CompiledProgram &program) {
             case Op::STORE_GLOBAL:
                 need(1);
                 if (!globals_.contains(ins.a))
-                    name_write_error(ins.a, site);
-                globals_.store(ins.a, store_.value(top_index - 1), site);
+                    name_write_error(ins.a, make_site());
+                globals_.store(ins.a, store_.value(top_index - 1), make_site());
                 drop();
                 break;
             case Op::CLEAR_LOCALS:
-                if (ins.a > unit.local_count || ins.b > unit.local_count - ins.a)
+                if (ins.a > unit->local_count || ins.b > unit->local_count - ins.a)
                     invalid();
-                store_.clear(current.base + ins.a, current.base + ins.a + ins.b);
+                store_.clear(frame->base + ins.a, frame->base + ins.a + ins.b);
                 break;
             case Op::UNARY:
                 need(1);
                 store_.value(top_index - 1) =
-                    ValueOps::unary(static_cast<UnaryOp>(ins.a), store_.value(top_index - 1), site);
+                    ValueOps::unary(static_cast<UnaryOp>(ins.a), store_.value(top_index - 1),
+                                    make_site());
                 break;
             case Op::BINARY: {
                 need(2);
@@ -390,7 +408,8 @@ void VM::execute(const CompiledProgram &program) {
                 // 两个 Int64 的加减乘不分配受管结果，直接复用同一标量语义辅助。
                 if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
                     if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
-                        if (auto fast = binary_int64(static_cast<BinaryOp>(ins.a), *a, *b, site)) {
+                        if (auto fast = binary_int64(static_cast<BinaryOp>(ins.a), *a, *b,
+                                                     make_site)) {
                             store_.value(top_index - 2) = *fast;
                             drop();
                             break;
@@ -401,7 +420,7 @@ void VM::execute(const CompiledProgram &program) {
                 RootedValue result(roots_);
                 ValueOps(heap_, roots_)
                     .binary(static_cast<BinaryOp>(ins.a), store_.value(top_index - 2),
-                            store_.value(top_index - 1), site, result);
+                            store_.value(top_index - 1), make_site(), result);
                 // 结果经 RootedValue 写入左槽后才 drop 右槽；这段交接不增长 VM 存储或触发 GC。
                 store_.value(top_index - 2) = result.get();
                 drop();
@@ -422,7 +441,7 @@ void VM::execute(const CompiledProgram &program) {
                 }
                 const auto result =
                     ValueOps::compare(static_cast<CompareOp>(ins.a), store_.value(top_index - 2),
-                                      store_.value(top_index - 1), site);
+                                      store_.value(top_index - 1), make_site());
                 store_.value(top_index - 2) = result;
                 drop();
                 break;
@@ -435,13 +454,13 @@ void VM::execute(const CompiledProgram &program) {
                 for (std::size_t i = top_index - ins.a; i < top_index; ++i)
                     elements.push_back(store_.value(i));
                 store_.clear(top_index - ins.a, top_index);
-                current.sp -= ins.a;
-                push(result.get());
+                frame->sp -= ins.a;
+                push_value(result.get());
                 break;
             }
             case Op::CHECK_STRUCT: {
-                const auto &schema = construction_schema(unit, ins.a, site);
-                const auto &plan = execution_index_.construction(current.unit_id, ins.a, site);
+                const auto &schema = construction_schema(*unit, ins.a, make_site());
+                const auto &plan = execution_index_.construction(frame->unit_id, ins.a, make_site());
                 if (plan.status != ConstructionStatus::Ready) {
                     if (plan.status == ConstructionStatus::FieldSetMismatch) {
                         std::string message;
@@ -466,17 +485,17 @@ void VM::execute(const CompiledProgram &program) {
                             break;
                         }
                         if (!message.empty())
-                            fail(site, FailureDomain::Runtime, ReasonCode::Type, message);
+                            fail(make_site(), FailureDomain::Runtime, ReasonCode::Type, message);
                     }
-                    fail(site, FailureDomain::Runtime, ReasonCode::Type,
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Type,
                          "construction fields must match structure declaration exactly");
                 }
                 break;
             }
             case Op::CHECK_FIELD: {
                 need(1);
-                const auto &schema = construction_schema(unit, ins.a, site);
-                const auto &plan = execution_index_.construction(current.unit_id, ins.a, site);
+                const auto &schema = construction_schema(*unit, ins.a, make_site());
+                const auto &plan = execution_index_.construction(frame->unit_id, ins.a, make_site());
                 if (plan.status != ConstructionStatus::Ready || ins.b >= plan.slots.size())
                     invalid();
 #ifdef MYB_TEST_HOOKS
@@ -485,12 +504,12 @@ void VM::execute(const CompiledProgram &program) {
                 const auto slot = plan.slots[ins.b];
                 store_.value(top_index - 1) = ValueOps::check_field_value(
                     schema.fields[slot].type, schema.fields[slot].name,
-                    store_.value(top_index - 1), site);
+                    store_.value(top_index - 1), make_site());
                 break;
             }
             case Op::BUILD_STRUCT: {
-                const auto &schema = construction_schema(unit, ins.a, site);
-                const auto &plan = execution_index_.construction(current.unit_id, ins.a, site);
+                const auto &schema = construction_schema(*unit, ins.a, make_site());
+                const auto &plan = execution_index_.construction(frame->unit_id, ins.a, make_site());
                 if (plan.status != ConstructionStatus::Ready)
                     invalid();
                 need(plan.slots.size());
@@ -504,17 +523,17 @@ void VM::execute(const CompiledProgram &program) {
                     fields[plan.slots[i]] = store_.value(top_index - plan.slots.size() + i);
                 }
                 store_.clear(top_index - plan.slots.size(), top_index);
-                current.sp -= plan.slots.size();
-                push(result.get());
+                frame->sp -= plan.slots.size();
+                push_value(result.get());
                 break;
             }
             case Op::GET_FIELD: {
                 need(1);
                 const auto object = std::get_if<StructRef>(&store_.value(top_index - 1).data);
                 if (!object)
-                    fail(site, FailureDomain::Runtime, ReasonCode::Type,
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Type,
                          "field access requires structure");
-                const auto slot = field_slot(*object->ptr->schema, ins.a, site);
+                const auto slot = field_slot(*object->ptr->schema, ins.a, make_site());
                 store_.value(top_index - 1) = object->ptr->fields[slot];
                 break;
             }
@@ -538,7 +557,7 @@ void VM::execute(const CompiledProgram &program) {
                 // String、类型错误与越界仍由通用路径给出同一消息和位置。
                 RootedValue result(roots_);
                 SequenceOps(heap_, roots_)
-                    .get_index(receiver, index, site, result);
+                    .get_index(receiver, index, make_site(), result);
                 store_.value(top_index - 2) = result.get();
                 drop();
                 break;
@@ -556,25 +575,25 @@ void VM::execute(const CompiledProgram &program) {
                     end = store_.value(next);
                 RootedValue result(roots_);
                 SequenceOps(heap_, roots_).get_slice(store_.value(top_index - count), start,
-                                                     end, site, result);
+                                                     end, make_site(), result);
                 store_.clear(top_index - count, top_index);
-                current.sp -= count;
-                push(result.get());
+                frame->sp -= count;
+                push_value(result.get());
                 break;
             }
             case Op::SET_FIELD: {
                 need(2);
                 const auto object = std::get_if<StructRef>(&store_.value(top_index - 1).data);
                 if (!object)
-                    fail(site, FailureDomain::Runtime, ReasonCode::Type,
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Type,
                          "field assignment requires structure");
-                const auto slot = field_slot(*object->ptr->schema, ins.a, site);
+                const auto slot = field_slot(*object->ptr->schema, ins.a, make_site());
                 const auto value = ValueOps::check_field_value(
                     object->ptr->schema->fields[slot].type,
-                    object->ptr->schema->fields[slot].name, store_.value(top_index - 2), site);
+                    object->ptr->schema->fields[slot].name, store_.value(top_index - 2), make_site());
                 object->ptr->fields[slot] = value;
                 store_.clear(top_index - 2, top_index);
-                current.sp -= 2;
+                frame->sp -= 2;
                 break;
             }
             case Op::SET_INDEX: {
@@ -590,27 +609,28 @@ void VM::execute(const CompiledProgram &program) {
                                 *position < 0 ? *position + length : *position);
                             array->ptr->elements[offset] = store_.value(top_index - 3);
                             store_.clear(top_index - 3, top_index);
-                            current.sp -= 3;
+                            frame->sp -= 3;
                             break;
                         }
                     }
                 }
                 // String 接收对象、索引类型与越界仍由通用路径报告。
                 SequenceOps(heap_, roots_).set_index(receiver, index, store_.value(top_index - 3),
-                                                     site);
+                                                     make_site());
                 store_.clear(top_index - 3, top_index);
-                current.sp -= 3;
+                frame->sp -= 3;
                 break;
             }
             case Op::INC_LOCAL:
             case Op::DEC_LOCAL: {
                 // 编译器只在词法上已初始化的局部发射；状态检查保留以防产物损坏。
-                const auto index = current.base + ins.a;
+                const auto index = frame->base + ins.a;
                 const auto state = store_.state(index);
                 if (state != BindingState::Initialized) {
                     if (state == BindingState::Dormant)
-                        fail(site, FailureDomain::Runtime, ReasonCode::Name, "undeclared variable");
-                    fail(site, FailureDomain::Runtime, ReasonCode::Uninitialized,
+                        fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
+                             "undeclared variable");
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
                          "uninitialized variable");
                 }
                 const auto previous = store_.value(index);
@@ -619,37 +639,38 @@ void VM::execute(const CompiledProgram &program) {
                 // 整数局部复用无分配快分支；其他类型仍走通用二元运算给出同一错误。
                 Value added;
                 if (const auto number = std::get_if<std::int64_t>(&previous.data)) {
-                    added = *binary_int64(operation, *number, std::int64_t{1}, site);
+                    added = *binary_int64(operation, *number, std::int64_t{1}, make_site);
                 } else {
-                    added = ValueOps::binary(operation, previous, Value{std::int64_t{1}}, site);
+                    added = ValueOps::binary(operation, previous, Value{std::int64_t{1}},
+                                             make_site());
                 }
                 // 后缀先保留旧值；前缀在写回后交付新值。两者都不产生额外根。
                 if (ins.b == 2)
-                    push(previous);
+                    push_value(previous);
                 store_.value(index) = added;
                 store_.state(index) = BindingState::Initialized;
                 if (ins.b == 1)
-                    push(added);
+                    push_value(added);
                 break;
             }
             case Op::CHECK_BOOL:
                 need(1);
                 if (!std::holds_alternative<bool>(store_.value(top_index - 1).data))
-                    fail(site, FailureDomain::Runtime, ReasonCode::Type, "expected Bool");
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Type, "expected Bool");
                 break;
             case Op::JUMP:
-                current.next_ip = ins.a;
+                frame->next_ip = ins.a;
                 break;
             case Op::JUMP_FALSE:
             case Op::JUMP_TRUE: {
                 need(1);
                 const auto boolean = std::get_if<bool>(&store_.value(top_index - 1).data);
                 if (!boolean)
-                    fail(site, FailureDomain::Runtime, ReasonCode::Type, "expected Bool");
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Type, "expected Bool");
                 const bool value = *boolean;
                 drop();
                 if (value == (ins.op == Op::JUMP_TRUE))
-                    current.next_ip = ins.a;
+                    frame->next_ip = ins.a;
                 break;
             }
             case Op::JUMP_IF_FALSE_COMPARE: {
@@ -667,24 +688,27 @@ void VM::execute(const CompiledProgram &program) {
                     }
                 }
                 if (!fast)
-                    result = std::get<bool>(ValueOps::compare(operation, lhs, rhs, site).data);
+                    result = std::get<bool>(
+                        ValueOps::compare(operation, lhs, rhs, make_site()).data);
                 store_.clear(top_index - 2, top_index);
-                current.sp -= 2;
+                frame->sp -= 2;
                 if (!result)
-                    current.next_ip = ins.a;
+                    frame->next_ip = ins.a;
                 break;
             }
             case Op::PRECALL:
-                precheck(call_site(unit, ins.a), site);
+                precheck(call_site(*unit, ins.a), make_site());
                 break;
             case Op::CALL:
-                prepare_call(ins.a, site);
+                prepare_call(ins.a, make_site());
+                refresh();
                 break;
             case Op::RETURN: {
                 need(1);
                 RootedValue result(roots_);
                 result.set(store_.value(top_index - 1));
                 return_to_caller(result);
+                refresh();
                 break;
             }
             case Op::ITER_BEGIN:
@@ -692,7 +716,7 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             case Op::ITER_NEXT:
                 if (!next_iteration(ins.a))
-                    current.next_ip = ins.b;
+                    frame->next_ip = ins.b;
                 break;
             case Op::ITER_END:
                 if (iterations_.empty() || iterations_.back().frame_index != frames_.size() - 1 ||
@@ -701,7 +725,7 @@ void VM::execute(const CompiledProgram &program) {
                 end_iteration(ins.a);
                 break;
             case Op::HALT:
-                if (frames_.size() != 1 || current.sp)
+                if (frames_.size() != 1 || frame->sp)
                     invalid();
 #ifdef MYB_OPCODE_STATS
                 report_opcode_counts();
@@ -709,7 +733,7 @@ void VM::execute(const CompiledProgram &program) {
                 clear();
                 return;
             default:
-                fail(site, FailureDomain::Internal, ReasonCode::Invariant,
+                fail(make_site(), FailureDomain::Internal, ReasonCode::Invariant,
                      "operation is not implemented in this milestone");
             }
         }
