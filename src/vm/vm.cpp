@@ -2,12 +2,42 @@
 #include "runtime/value_ops.hpp"
 #include "runtime/sequence_ops.hpp"
 #include <algorithm>
+#include <array>
+#include <cstdint>
+#include <cstdio>
 #include <limits>
 #include <utility>
 #ifdef MYB_TEST_HOOKS
 #include "test_hooks.hpp"
 #endif
 namespace myb {
+#ifdef MYB_OPCODE_STATS
+namespace {
+constexpr std::size_t kOpcodeCount = static_cast<std::size_t>(Op::ITER_END) + 1;
+constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
+    "CONST", "DUP", "SWAP", "DUP2", "ROT3", "ROT4", "DROP",
+    "DECL_LOCAL", "DECL_GLOBAL", "LOAD_LOCAL", "LOAD_GLOBAL",
+    "STORE_LOCAL", "STORE_GLOBAL", "CLEAR_LOCALS", "UNARY", "BINARY",
+    "COMPARE", "CHECK_BOOL", "JUMP", "JUMP_FALSE", "JUMP_TRUE",
+    "PRECALL", "CALL", "RETURN", "HALT", "BUILD_ARRAY", "CHECK_STRUCT",
+    "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_SLICE",
+    "SET_FIELD", "SET_INDEX", "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
+/** @brief 返回整次执行共用的操作码计数表；只由统计构建引用。 */
+std::array<std::uint64_t, kOpcodeCount> &opcode_counts() {
+    static std::array<std::uint64_t, kOpcodeCount> counts{};
+    return counts;
+}
+/** @brief 把非零计数按操作码声明顺序写到 stderr，供 tools/opcode_stats.py 汇总。 */
+void report_opcode_counts() {
+    const auto &counts = opcode_counts();
+    for (std::size_t index = 0; index < counts.size(); ++index) {
+        if (counts[index] != 0)
+            std::fprintf(stderr, "opcode %s %llu\n", kOpcodeNames[index],
+                         static_cast<unsigned long long>(counts[index]));
+    }
+}
+} // namespace
+#endif
 VM::VM(Heap &heap, RootRegistry &roots, HostIO &io, EmergencyFailure &first,
        const BuiltinRegistry &builtins, RuntimeServices &runtime,
        std::vector<CallTraceEntry> *trace) noexcept
@@ -211,6 +241,9 @@ void VM::execute(const CompiledProgram &program) {
     if (!frames_.empty() || program.top_unit >= program.units.size())
         invalid();
     program_ = &program;
+#ifdef MYB_OPCODE_STATS
+    opcode_counts().fill(0);
+#endif
     if (trace_)
         trace_->clear();
     try {
@@ -233,6 +266,9 @@ void VM::execute(const CompiledProgram &program) {
                 invalid();
             current.executing_ip = current.next_ip++;
             const auto ins = unit.instructions[current.executing_ip];
+#ifdef MYB_OPCODE_STATS
+            ++opcode_counts()[static_cast<std::size_t>(ins.op)];
+#endif
             const ErrorSite site{first_, unit.locations[current.executing_ip]};
             const auto top_index = current.operand_base + current.sp;
             auto need = [&](std::size_t count) {
@@ -559,6 +595,9 @@ void VM::execute(const CompiledProgram &program) {
             case Op::HALT:
                 if (frames_.size() != 1 || current.sp)
                     invalid();
+#ifdef MYB_OPCODE_STATS
+                report_opcode_counts();
+#endif
                 clear();
                 return;
             default:

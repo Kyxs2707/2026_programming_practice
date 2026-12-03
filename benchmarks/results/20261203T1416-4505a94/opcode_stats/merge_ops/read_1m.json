@@ -1,0 +1,97 @@
+{
+  "total": 29000070,
+  "opcodes": [
+    {
+      "name": "LOAD_LOCAL",
+      "count": 11000011,
+      "share": 0.37930980856253105
+    },
+    {
+      "name": "STORE_LOCAL",
+      "count": 3000005,
+      "share": 0.10344819857331379
+    },
+    {
+      "name": "BINARY",
+      "count": 3000000,
+      "share": 0.10344802615993685
+    },
+    {
+      "name": "CONST",
+      "count": 2000010,
+      "share": 0.0689656956000451
+    },
+    {
+      "name": "COMPARE",
+      "count": 2000008,
+      "share": 0.06896562663469433
+    },
+    {
+      "name": "JUMP_FALSE",
+      "count": 2000007,
+      "share": 0.06896559215201895
+    },
+    {
+      "name": "JUMP",
+      "count": 2000001,
+      "share": 0.06896538525596663
+    },
+    {
+      "name": "CALL",
+      "count": 1000006,
+      "share": 0.03448288228269794
+    },
+    {
+      "name": "PRECALL",
+      "count": 1000006,
+      "share": 0.03448288228269794
+    },
+    {
+      "name": "DROP",
+      "count": 1000002,
+      "share": 0.03448274435199639
+    },
+    {
+      "name": "GET_INDEX",
+      "count": 1000000,
+      "share": 0.034482675386645616
+    },
+    {
+      "name": "DECL_LOCAL",
+      "count": 4,
+      "share": 1.3793070154658247e-07
+    },
+    {
+      "name": "LOAD_GLOBAL",
+      "count": 3,
+      "share": 1.0344802615993686e-07
+    },
+    {
+      "name": "DECL_GLOBAL",
+      "count": 2,
+      "share": 6.896535077329123e-08
+    },
+    {
+      "name": "STORE_GLOBAL",
+      "count": 2,
+      "share": 6.896535077329123e-08
+    },
+    {
+      "name": "BUILD_ARRAY",
+      "count": 1,
+      "share": 3.4482675386645617e-08
+    },
+    {
+      "name": "HALT",
+      "count": 1,
+      "share": 3.4482675386645617e-08
+    },
+    {
+      "name": "RETURN",
+      "count": 1,
+      "share": 3.4482675386645617e-08
+    }
+  ],
+  "script": "benchmarks\\cases\\merge_ops\\merge_ops.myb",
+  "stdin": "build\\ops_stats\\read.in"
+}

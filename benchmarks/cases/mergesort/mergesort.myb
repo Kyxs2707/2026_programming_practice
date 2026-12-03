@@ -1,0 +1,91 @@
+# 迭代式自底向上归并排序，与 Python 版逐段对应。
+
+# 按空格拆分并丢弃空片段，合并连续空格。
+fn split_ws(text) {
+    let parts = [];
+    for (let part in split(text, " ")) {
+        if (len(part) > 0) {
+            append(parts, part);
+        }
+    }
+    return parts;
+}
+
+# 迭代式归并排序，从小到大
+fn merge_sort(nums, n) {
+    let width = 1;  # 默认从长度1开始归并
+    let temp = [];
+    let z = 0;
+    while (z < n) {  # 申请O(n)的额外复杂度
+        append(temp, 0);
+        z += 1;
+    }
+
+    # 开始归并
+    while (width < n) {
+        # 通过计算方法获得左右区间，left为闭区间
+        let left = 0;
+        while (left < n) {
+            let right = left + width * 2;  # 开区间，考虑边界问题
+            if (right > n) {
+                right = n;
+            }
+            let mid = left + width;  # mid，属于右侧
+            if (mid > n) {
+                mid = n;
+            }
+
+            # 合并
+            let i = left;
+            let j = mid;
+            let k = 0;  # 分别为左区间，右区间，临时数组的遍历指针
+            while (i < mid && j < right) {
+                # 小于等于写入临时数组
+                if (nums[i] <= nums[j]) {
+                    temp[k] = nums[i];
+                    i += 1;
+                } else {
+                    temp[k] = nums[j];
+                    j += 1;
+                }
+                k += 1;
+            }
+            # 合并剩余的左区间
+            while (i < mid) {
+                temp[k] = nums[i];
+                k += 1;
+                i += 1;
+            }
+            # 合并剩余的右区间
+            while (j < right) {
+                temp[k] = nums[j];
+                k += 1;
+                j += 1;
+            }
+
+            # 写回原数组
+            let o = left;
+            let t = 0;  # 为原数组，临时数组的遍历指针
+            while (o < right) {
+                nums[o] = temp[t];
+                o += 1;
+                t += 1;
+            }
+            left += width * 2;
+        }
+        # 完成一轮迭代，长度增加
+        width *= 2;
+    }
+}
+
+let n = int(read_line());
+let nums = [];
+for (let token in split_ws(read_line())) {
+    append(nums, int(token));
+}
+merge_sort(nums, n);
+let parts = [];
+for (let value in nums) {
+    append(parts, str(value));
+}
+print(join(parts, " "));
