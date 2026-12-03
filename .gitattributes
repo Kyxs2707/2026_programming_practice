@@ -1,3 +1,4 @@
 # Vendored snapshot hashes describe the exact upstream bytes on every checkout.
 third_party/** -text
+benchmarks/cases/*/data/** -text
 tests/blackbox/** -text whitespace=cr-at-eol

@@ -14,6 +14,7 @@ set(MYB_AST_HEIGHT_LIMIT 1024 CACHE STRING "AST root-to-leaf height limit")
 set(MYB_PARSER_MAX_DEPTH 4096 CACHE STRING "Parser recursion depth limit")
 set(MYB_STACK_RESERVE_BYTES 8388608 CACHE STRING "Executable stack reserve in bytes; 0 disables")
 option(MYB_STACK_PROBE "Build stack high-water measurement support (diagnostic only)" OFF)
+option(MYB_OPCODE_STATS "Build opcode counters (diagnostic only)" OFF)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FindMybTools)
 
@@ -90,6 +91,9 @@ target_compile_definitions(myb_core PUBLIC
     MYB_PARSER_MAX_DEPTH=${MYB_PARSER_MAX_DEPTH})
 if(MYB_STACK_PROBE)
     target_compile_definitions(myb_core PUBLIC MYB_STACK_PROBE=1)
+endif()
+if(MYB_OPCODE_STATS)
+    target_compile_definitions(myb_core PUBLIC MYB_OPCODE_STATS=1)
 endif()
 target_compile_options(myb_core PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
 
