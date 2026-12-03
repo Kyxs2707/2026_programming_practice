@@ -497,9 +497,25 @@ void VM::execute(const CompiledProgram &program) {
             }
             case Op::GET_INDEX: {
                 need(2);
+                auto &receiver = store_.value(top_index - 2);
+                const auto &index = store_.value(top_index - 1);
+                // 数组与严格 Int64 的快路径：不建临时根；接收对象仍在有效操作数区。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto position = std::get_if<std::int64_t>(&index.data)) {
+                        const auto length = static_cast<std::int64_t>(array->ptr->elements.size());
+                        if (*position >= -length && *position < length) {
+                            const auto offset = static_cast<std::size_t>(
+                                *position < 0 ? *position + length : *position);
+                            receiver = array->ptr->elements[offset];
+                            drop();
+                            break;
+                        }
+                    }
+                }
+                // String、类型错误与越界仍由通用路径给出同一消息和位置。
                 RootedValue result(roots_);
-                SequenceOps(heap_, roots_).get_index(store_.value(top_index - 2),
-                                                     store_.value(top_index - 1), site, result);
+                SequenceOps(heap_, roots_)
+                    .get_index(receiver, index, site, result);
                 store_.value(top_index - 2) = result.get();
                 drop();
                 break;
@@ -538,14 +554,31 @@ void VM::execute(const CompiledProgram &program) {
                 current.sp -= 2;
                 break;
             }
-            case Op::SET_INDEX:
+            case Op::SET_INDEX: {
                 need(3);
-                SequenceOps(heap_, roots_).set_index(store_.value(top_index - 2),
-                                                     store_.value(top_index - 1),
-                                                     store_.value(top_index - 3), site);
+                auto &receiver = store_.value(top_index - 2);
+                const auto &index = store_.value(top_index - 1);
+                // 数组与严格 Int64 的快路径：直接在元素位置写入，不登记临时根。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto position = std::get_if<std::int64_t>(&index.data)) {
+                        const auto length = static_cast<std::int64_t>(array->ptr->elements.size());
+                        if (*position >= -length && *position < length) {
+                            const auto offset = static_cast<std::size_t>(
+                                *position < 0 ? *position + length : *position);
+                            array->ptr->elements[offset] = store_.value(top_index - 3);
+                            store_.clear(top_index - 3, top_index);
+                            current.sp -= 3;
+                            break;
+                        }
+                    }
+                }
+                // String 接收对象、索引类型与越界仍由通用路径报告。
+                SequenceOps(heap_, roots_).set_index(receiver, index, store_.value(top_index - 3),
+                                                     site);
                 store_.clear(top_index - 3, top_index);
                 current.sp -= 3;
                 break;
+            }
             case Op::CHECK_BOOL:
                 need(1);
                 if (!std::holds_alternative<bool>(store_.value(top_index - 1).data))

@@ -32,6 +32,31 @@ MYB_TEST(vm_objects) {
     REQUIRE(r.exit_code == 0 && r.stdout_bytes == "7\n1\n");
 }
 
+MYB_TEST(vm_index_paths) {
+    // 覆盖数组快路径的负下标与边界，以及 String、类型与越界回退路径的原有分类。
+    VmFixture f;
+    auto r = f.run("let a=[1,2,3];print(a[0]);print(a[-1]);a[1]=9;print(a[1]);print(a[-3]);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n3\n9\n1\n");
+    r = f.run("let a=[1];print(a[-1]);a[-1]=7;print(a[0]);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n7\n");
+    r = f.run("let a=[1];print(a[1]);");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Range);
+    r = f.run("let a=[1];a[-2]=0;");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Range);
+    r = f.run("let a=[1];print(a[0.0]);");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("let a=[1];a[0.0]=2;");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("let a=[1];a[true]=2;");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("print(\"北邮\"[1]);print(\"北邮\"[-1]);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "邮\n邮\n");
+    r = f.run("let s=\"北邮\";s[0]=\"北\";");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("print(1[0]);");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+}
+
 MYB_TEST(vm_objects_gc) {
     TestHooks::force_gc(true);
     VmFixture f;
