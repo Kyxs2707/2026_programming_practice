@@ -264,7 +264,9 @@ void VM::execute(const CompiledProgram &program) {
         const Instruction *code_end = code + unit->instructions.size();
         const SourceSpan *locations = unit->locations.data();
         const Value *constants = unit->constants.data();
-        // CALL/RETURN 改变活动帧或值区；之后重新取得单元与副表借用。
+        Value *values = store_.data();
+        BindingState *states = store_.state_data();
+        // CALL/RETURN 改变活动帧或值区；之后重新取得单元、副表与值区借用。
         const auto refresh = [&] {
             frame = &frames_.back();
             unit = &program.units[frame->unit_id];
@@ -272,11 +274,15 @@ void VM::execute(const CompiledProgram &program) {
             code_end = code + unit->instructions.size();
             locations = unit->locations.data();
             constants = unit->constants.data();
+            values = store_.data();
+            states = store_.state_data();
         };
         const auto make_site = [&] { return ErrorSite{first_, locations[frame->executing_ip]}; };
-        const auto push_value = [&](Value value) {
+        const auto value = [&](std::size_t index) -> Value & { return values[index]; };
+        const auto state = [&](std::size_t index) -> BindingState & { return states[index]; };
+        const auto push_value = [&](Value item) {
             assert(frame->sp < frame->region_end - frame->operand_base);
-            store_.value(frame->operand_base + frame->sp) = value;
+            values[frame->operand_base + frame->sp] = item;
             ++frame->sp;
         };
         // 栈深、槽位与操作数容量已由核验器保证；Debug 构建用断言保留生成缺陷检查。
@@ -288,10 +294,17 @@ void VM::execute(const CompiledProgram &program) {
             assert(slot < unit->local_count);
             return frame->base + slot;
         };
+        // 操作数槽的绑定状态恒为 Dormant，出栈只需清除值。
+        const auto clear_operands = [&](std::size_t begin, std::size_t finish) {
+            for (auto i = begin; i < finish; ++i) {
+                assert(states[i] == BindingState::Dormant);
+                values[i] = Value{NullValue{}};
+            }
+        };
         const auto drop = [&] {
             assert(frame->sp > 0);
             --frame->sp;
-            store_.clear(frame->operand_base + frame->sp, frame->operand_base + frame->sp + 1);
+            clear_operands(frame->operand_base + frame->sp, frame->operand_base + frame->sp + 1);
         };
         for (;;) {
             if (code + frame->next_ip >= code_end)
@@ -308,18 +321,18 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             case Op::DUP:
                 need(1);
-                push_value(store_.value(top_index - 1));
+                push_value(value(top_index - 1));
                 break;
             case Op::SWAP: {
                 need(2);
-                std::swap(store_.value(top_index - 2), store_.value(top_index - 1));
+                std::swap(value(top_index - 2), value(top_index - 1));
                 break;
             }
             case Op::DUP2: {
                 need(2);
                 // 先取值再依次压入，避免值区写入覆盖尚未复制的第二项。
-                const auto first = store_.value(top_index - 2);
-                const auto second = store_.value(top_index - 1);
+                const auto first = value(top_index - 2);
+                const auto second = value(top_index - 1);
                 push_value(first);
                 push_value(second);
                 break;
@@ -327,20 +340,20 @@ void VM::execute(const CompiledProgram &program) {
             case Op::ROT3: {
                 need(3);
                 // a,b,c → c,a,b：保留 a 的副本后整体上移。
-                const auto a = store_.value(top_index - 3);
-                store_.value(top_index - 3) = store_.value(top_index - 1);
-                store_.value(top_index - 1) = store_.value(top_index - 2);
-                store_.value(top_index - 2) = a;
+                const auto a = value(top_index - 3);
+                value(top_index - 3) = value(top_index - 1);
+                value(top_index - 1) = value(top_index - 2);
+                value(top_index - 2) = a;
                 break;
             }
             case Op::ROT4: {
                 need(4);
                 // a,b,c,d → d,a,b,c：保留 d 的副本后整体上移。
-                const auto d = store_.value(top_index - 1);
-                store_.value(top_index - 1) = store_.value(top_index - 2);
-                store_.value(top_index - 2) = store_.value(top_index - 3);
-                store_.value(top_index - 3) = store_.value(top_index - 4);
-                store_.value(top_index - 4) = d;
+                const auto d = value(top_index - 1);
+                value(top_index - 1) = value(top_index - 2);
+                value(top_index - 2) = value(top_index - 3);
+                value(top_index - 3) = value(top_index - 4);
+                value(top_index - 4) = d;
                 break;
             }
             case Op::DROP:
@@ -348,23 +361,26 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             case Op::DECL_LOCAL: {
                 auto index = local(ins.a);
-                if (store_.state(index) != BindingState::Dormant)
+                if (state(index) != BindingState::Dormant)
                     invalid();
-                store_.state(index) = BindingState::Uninitialized;
+                state(index) = BindingState::Uninitialized;
                 break;
             }
             case Op::DECL_GLOBAL:
                 globals_.declare(ins.a, make_site());
                 break;
             case Op::LOAD_LOCAL: {
-                auto index = local(ins.a);
-                if (store_.state(index) == BindingState::Dormant)
+                const auto index = local(ins.a);
+                const auto binding = state(index);
+                if (binding == BindingState::Initialized) {
+                    push_value(value(index));
+                    break;
+                }
+                if (binding == BindingState::Dormant)
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
                          "undeclared variable");
-                if (store_.state(index) == BindingState::Uninitialized)
-                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
-                         "uninitialized variable");
-                push_value(store_.value(index));
+                fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
+                     "uninitialized variable");
                 break;
             }
             case Op::LOAD_GLOBAL:
@@ -375,11 +391,11 @@ void VM::execute(const CompiledProgram &program) {
             case Op::STORE_LOCAL: {
                 need(1);
                 auto index = local(ins.a);
-                if (store_.state(index) == BindingState::Dormant)
+                if (state(index) == BindingState::Dormant)
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
                          "undeclared variable");
-                store_.value(index) = store_.value(top_index - 1);
-                store_.state(index) = BindingState::Initialized;
+                value(index) = value(top_index - 1);
+                state(index) = BindingState::Initialized;
                 drop();
                 break;
             }
@@ -387,7 +403,7 @@ void VM::execute(const CompiledProgram &program) {
                 need(1);
                 if (!globals_.contains(ins.a))
                     name_write_error(ins.a, make_site());
-                globals_.store(ins.a, store_.value(top_index - 1), make_site());
+                globals_.store(ins.a, value(top_index - 1), make_site());
                 drop();
                 break;
             case Op::CLEAR_LOCALS:
@@ -397,20 +413,20 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             case Op::UNARY:
                 need(1);
-                store_.value(top_index - 1) =
-                    ValueOps::unary(static_cast<UnaryOp>(ins.a), store_.value(top_index - 1),
+                value(top_index - 1) =
+                    ValueOps::unary(static_cast<UnaryOp>(ins.a), value(top_index - 1),
                                     make_site());
                 break;
             case Op::BINARY: {
                 need(2);
-                const auto &lhs = store_.value(top_index - 2);
-                const auto &rhs = store_.value(top_index - 1);
+                const auto &lhs = value(top_index - 2);
+                const auto &rhs = value(top_index - 1);
                 // 两个 Int64 的加减乘不分配受管结果，直接复用同一标量语义辅助。
                 if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
                     if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
                         if (auto fast = binary_int64(static_cast<BinaryOp>(ins.a), *a, *b,
                                                      make_site)) {
-                            store_.value(top_index - 2) = *fast;
+                            value(top_index - 2) = *fast;
                             drop();
                             break;
                         }
@@ -419,30 +435,30 @@ void VM::execute(const CompiledProgram &program) {
                 // 运算可能分配受管结果，两个原操作数始终保留在有效操作数根中。
                 RootedValue result(roots_);
                 ValueOps(heap_, roots_)
-                    .binary(static_cast<BinaryOp>(ins.a), store_.value(top_index - 2),
-                            store_.value(top_index - 1), make_site(), result);
+                    .binary(static_cast<BinaryOp>(ins.a), value(top_index - 2),
+                            value(top_index - 1), make_site(), result);
                 // 结果经 RootedValue 写入左槽后才 drop 右槽；这段交接不增长 VM 存储或触发 GC。
-                store_.value(top_index - 2) = result.get();
+                value(top_index - 2) = result.get();
                 drop();
                 break;
             }
             case Op::COMPARE: {
                 need(2);
-                const auto &lhs = store_.value(top_index - 2);
-                const auto &rhs = store_.value(top_index - 1);
+                const auto &lhs = value(top_index - 2);
+                const auto &rhs = value(top_index - 1);
                 if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
                     if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
                         if (auto fast = compare_int64(static_cast<CompareOp>(ins.a), *a, *b)) {
-                            store_.value(top_index - 2) = *fast;
+                            value(top_index - 2) = *fast;
                             drop();
                             break;
                         }
                     }
                 }
                 const auto result =
-                    ValueOps::compare(static_cast<CompareOp>(ins.a), store_.value(top_index - 2),
-                                      store_.value(top_index - 1), make_site());
-                store_.value(top_index - 2) = result;
+                    ValueOps::compare(static_cast<CompareOp>(ins.a), value(top_index - 2),
+                                      value(top_index - 1), make_site());
+                value(top_index - 2) = result;
                 drop();
                 break;
             }
@@ -452,8 +468,8 @@ void VM::execute(const CompiledProgram &program) {
                 heap_.make_array(ins.a, result);
                 auto &elements = std::get<ArrayRef>(result.get().data).ptr->elements;
                 for (std::size_t i = top_index - ins.a; i < top_index; ++i)
-                    elements.push_back(store_.value(i));
-                store_.clear(top_index - ins.a, top_index);
+                    elements.push_back(value(i));
+                clear_operands(top_index - ins.a, top_index);
                 frame->sp -= ins.a;
                 push_value(result.get());
                 break;
@@ -502,9 +518,9 @@ void VM::execute(const CompiledProgram &program) {
                 TestHooks::record_execution_work(TestHooks::ExecutionWork::FieldCandidate);
 #endif
                 const auto slot = plan.slots[ins.b];
-                store_.value(top_index - 1) = ValueOps::check_field_value(
+                value(top_index - 1) = ValueOps::check_field_value(
                     schema.fields[slot].type, schema.fields[slot].name,
-                    store_.value(top_index - 1), make_site());
+                    value(top_index - 1), make_site());
                 break;
             }
             case Op::BUILD_STRUCT: {
@@ -520,27 +536,27 @@ void VM::execute(const CompiledProgram &program) {
 #ifdef MYB_TEST_HOOKS
                     TestHooks::record_execution_work(TestHooks::ExecutionWork::FieldWrite);
 #endif
-                    fields[plan.slots[i]] = store_.value(top_index - plan.slots.size() + i);
+                    fields[plan.slots[i]] = value(top_index - plan.slots.size() + i);
                 }
-                store_.clear(top_index - plan.slots.size(), top_index);
+                clear_operands(top_index - plan.slots.size(), top_index);
                 frame->sp -= plan.slots.size();
                 push_value(result.get());
                 break;
             }
             case Op::GET_FIELD: {
                 need(1);
-                const auto object = std::get_if<StructRef>(&store_.value(top_index - 1).data);
+                const auto object = std::get_if<StructRef>(&value(top_index - 1).data);
                 if (!object)
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Type,
                          "field access requires structure");
                 const auto slot = field_slot(*object->ptr->schema, ins.a, make_site());
-                store_.value(top_index - 1) = object->ptr->fields[slot];
+                value(top_index - 1) = object->ptr->fields[slot];
                 break;
             }
             case Op::GET_INDEX: {
                 need(2);
-                auto &receiver = store_.value(top_index - 2);
-                const auto &index = store_.value(top_index - 1);
+                auto &receiver = value(top_index - 2);
+                const auto &index = value(top_index - 1);
                 // 数组与严格 Int64 的快路径：不建临时根；接收对象仍在有效操作数区。
                 if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
                     if (const auto position = std::get_if<std::int64_t>(&index.data)) {
@@ -558,7 +574,7 @@ void VM::execute(const CompiledProgram &program) {
                 RootedValue result(roots_);
                 SequenceOps(heap_, roots_)
                     .get_index(receiver, index, make_site(), result);
-                store_.value(top_index - 2) = result.get();
+                value(top_index - 2) = result.get();
                 drop();
                 break;
             }
@@ -570,36 +586,36 @@ void VM::execute(const CompiledProgram &program) {
                 auto next = top_index - count + 1;
                 std::optional<Value> start, end;
                 if (ins.a & 1)
-                    start = store_.value(next++);
+                    start = value(next++);
                 if (ins.a & 2)
-                    end = store_.value(next);
+                    end = value(next);
                 RootedValue result(roots_);
-                SequenceOps(heap_, roots_).get_slice(store_.value(top_index - count), start,
+                SequenceOps(heap_, roots_).get_slice(value(top_index - count), start,
                                                      end, make_site(), result);
-                store_.clear(top_index - count, top_index);
+                clear_operands(top_index - count, top_index);
                 frame->sp -= count;
                 push_value(result.get());
                 break;
             }
             case Op::SET_FIELD: {
                 need(2);
-                const auto object = std::get_if<StructRef>(&store_.value(top_index - 1).data);
+                const auto object = std::get_if<StructRef>(&value(top_index - 1).data);
                 if (!object)
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Type,
                          "field assignment requires structure");
                 const auto slot = field_slot(*object->ptr->schema, ins.a, make_site());
-                const auto value = ValueOps::check_field_value(
+                const auto checked = ValueOps::check_field_value(
                     object->ptr->schema->fields[slot].type,
-                    object->ptr->schema->fields[slot].name, store_.value(top_index - 2), make_site());
-                object->ptr->fields[slot] = value;
-                store_.clear(top_index - 2, top_index);
+                    object->ptr->schema->fields[slot].name, value(top_index - 2), make_site());
+                object->ptr->fields[slot] = checked;
+                clear_operands(top_index - 2, top_index);
                 frame->sp -= 2;
                 break;
             }
             case Op::SET_INDEX: {
                 need(3);
-                auto &receiver = store_.value(top_index - 2);
-                const auto &index = store_.value(top_index - 1);
+                auto &receiver = value(top_index - 2);
+                const auto &index = value(top_index - 1);
                 // 数组与严格 Int64 的快路径：直接在元素位置写入，不登记临时根。
                 if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
                     if (const auto position = std::get_if<std::int64_t>(&index.data)) {
@@ -607,17 +623,17 @@ void VM::execute(const CompiledProgram &program) {
                         if (*position >= -length && *position < length) {
                             const auto offset = static_cast<std::size_t>(
                                 *position < 0 ? *position + length : *position);
-                            array->ptr->elements[offset] = store_.value(top_index - 3);
-                            store_.clear(top_index - 3, top_index);
+                            array->ptr->elements[offset] = value(top_index - 3);
+                            clear_operands(top_index - 3, top_index);
                             frame->sp -= 3;
                             break;
                         }
                     }
                 }
                 // String 接收对象、索引类型与越界仍由通用路径报告。
-                SequenceOps(heap_, roots_).set_index(receiver, index, store_.value(top_index - 3),
+                SequenceOps(heap_, roots_).set_index(receiver, index, value(top_index - 3),
                                                      make_site());
-                store_.clear(top_index - 3, top_index);
+                clear_operands(top_index - 3, top_index);
                 frame->sp -= 3;
                 break;
             }
@@ -625,15 +641,15 @@ void VM::execute(const CompiledProgram &program) {
             case Op::DEC_LOCAL: {
                 // 编译器只在词法上已初始化的局部发射；状态检查保留以防产物损坏。
                 const auto index = frame->base + ins.a;
-                const auto state = store_.state(index);
-                if (state != BindingState::Initialized) {
-                    if (state == BindingState::Dormant)
+                const auto binding = state(index);
+                if (binding != BindingState::Initialized) {
+                    if (binding == BindingState::Dormant)
                         fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
                              "undeclared variable");
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
                          "uninitialized variable");
                 }
-                const auto previous = store_.value(index);
+                const auto previous = value(index);
                 const auto operation =
                     ins.op == Op::INC_LOCAL ? BinaryOp::Add : BinaryOp::Subtract;
                 // 整数局部复用无分配快分支；其他类型仍走通用二元运算给出同一错误。
@@ -647,15 +663,15 @@ void VM::execute(const CompiledProgram &program) {
                 // 后缀先保留旧值；前缀在写回后交付新值。两者都不产生额外根。
                 if (ins.b == 2)
                     push_value(previous);
-                store_.value(index) = added;
-                store_.state(index) = BindingState::Initialized;
+                value(index) = added;
+                state(index) = BindingState::Initialized;
                 if (ins.b == 1)
                     push_value(added);
                 break;
             }
             case Op::CHECK_BOOL:
                 need(1);
-                if (!std::holds_alternative<bool>(store_.value(top_index - 1).data))
+                if (!std::holds_alternative<bool>(value(top_index - 1).data))
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Type, "expected Bool");
                 break;
             case Op::JUMP:
@@ -664,19 +680,19 @@ void VM::execute(const CompiledProgram &program) {
             case Op::JUMP_FALSE:
             case Op::JUMP_TRUE: {
                 need(1);
-                const auto boolean = std::get_if<bool>(&store_.value(top_index - 1).data);
+                const auto boolean = std::get_if<bool>(&value(top_index - 1).data);
                 if (!boolean)
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Type, "expected Bool");
-                const bool value = *boolean;
+                const bool truth = *boolean;
                 drop();
-                if (value == (ins.op == Op::JUMP_TRUE))
+                if (truth == (ins.op == Op::JUMP_TRUE))
                     frame->next_ip = ins.a;
                 break;
             }
             case Op::JUMP_IF_FALSE_COMPARE: {
                 need(2);
-                const auto &lhs = store_.value(top_index - 2);
-                const auto &rhs = store_.value(top_index - 1);
+                const auto &lhs = value(top_index - 2);
+                const auto &rhs = value(top_index - 1);
                 const auto operation = static_cast<CompareOp>(ins.b);
                 bool result = false, fast = false;
                 if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
@@ -690,7 +706,7 @@ void VM::execute(const CompiledProgram &program) {
                 if (!fast)
                     result = std::get<bool>(
                         ValueOps::compare(operation, lhs, rhs, make_site()).data);
-                store_.clear(top_index - 2, top_index);
+                clear_operands(top_index - 2, top_index);
                 frame->sp -= 2;
                 if (!result)
                     frame->next_ip = ins.a;
@@ -706,7 +722,7 @@ void VM::execute(const CompiledProgram &program) {
             case Op::RETURN: {
                 need(1);
                 RootedValue result(roots_);
-                result.set(store_.value(top_index - 1));
+                result.set(value(top_index - 1));
                 return_to_caller(result);
                 refresh();
                 break;

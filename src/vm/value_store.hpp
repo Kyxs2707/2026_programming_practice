@@ -32,6 +32,14 @@ class ValueStore final {
     BindingState state(std::size_t index) const noexcept {
         return states_[index];
     }
+    /** @brief 借用值数组首地址；下一次 ensure 增长可能使此指针失效。 */
+    Value *data() noexcept {
+        return values_.data();
+    }
+    /** @brief 借用绑定状态数组首地址；下一次 ensure 增长可能使此指针失效。 */
+    BindingState *state_data() noexcept {
+        return states_.data();
+    }
     /** @brief 返回两个数组均已准备完成的槽位数量。 */
     std::size_t size() const noexcept {
         return values_.size();
