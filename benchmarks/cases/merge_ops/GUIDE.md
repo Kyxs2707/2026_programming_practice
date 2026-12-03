@@ -71,3 +71,26 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 - `read` 模式的 MYB 增量成本 24.3 ns/次，Python 为 4.1 ns/次；`compare` 为 112.3 与 36.1 ns/次。
 - `write` 与 `branch` 的循环体替换了 baseline 的 `s += 1`，增量成本可为负，不能当作单项成本的绝对值。
 - 原始数据：[results.json](../../results/20261203T1424-4505a94/results.json)；opcode 计数见 `../../results/20261203T1416-4505a94/opcode_stats/merge_ops/`。
+
+## 7. 优化后复测（2026-12-04）
+
+解释器数组下标与字节码执行路径按归因报告第 12 节分步优化后复测。脚本、`case.json`、输入、期望输出与测量阈值未改动。
+
+- 命令：`python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --all --rounds 10 --output benchmarks/results/20261203T1622-d33fa39`
+- 解释器提交：`d33fa39`；Release 构建，10 轮，测量控制同第 4 节。
+- 原始数据：[results.summary.json](../../results/20261203T1622-d33fa39/results.summary.json)；完整文件在本地 `tmp/big-results/`。
+- 用例状态：`merge_ops: inconclusive`，原因是 `compare_500k` 的 MYB 中位数 0.0737 s 低于 100 ms、波动 20.1%；其余八个输入 passed。该判定来自测量方法的下限，不是正确性失败。
+
+| 输入 | MYB 中位数 | Python 中位数 | 波动 MYB / Python | 完整进程比值 |
+|---|---:|---:|---:|---:|
+| baseline_1m | 0.1106 s | 0.1445 s | 17.1% / 7.2% | 0.7653 |
+| add_1m | 0.1133 s | 0.1437 s | 12.8% / 11.5% | 0.7888 |
+| branch_1m | 0.1433 s | 0.1422 s | 11.7% / 12.4% | 1.0078 |
+| read_1m | 0.1189 s | 0.1460 s | 13.9% / 7.4% | 0.8143 |
+| write_1m | 0.1134 s | 0.1219 s | 8.9% / 12.6% | 0.9305 |
+| compare_1m | 0.1297 s | 0.1766 s | 3.5% / 5.6% | 0.7344 |
+| call_1m | 0.1725 s | 0.1553 s | 7.3% / 17.3% | 1.1110 |
+| compare_500k | 0.0737 s | 0.1041 s | 20.1% / 14.2% | 0.7075 |
+| compare_2m | 0.2505 s | 0.3244 s | 4.8% / 17.0% | 0.7722 |
+
+相对 `baseline_1m` 的差分（ns/次）：add 2.8、branch 32.8、read 8.3、write 2.8、compare 19.1、call 61.9。S2a 之后 `baseline` 本身把 `s += 1` 与 `i += 1` 融合为一条指令，差分分母变快；比较单项变化请同时看绝对中位数。`read` 差分从首次记录的 24.3 ns 降到 8.3 ns，`compare` 从 112.3 ns 降到 19.1 ns。
