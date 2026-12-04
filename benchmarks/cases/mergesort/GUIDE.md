@@ -62,3 +62,22 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 - 完整进程比值 2.15–2.29；扣除启动对照后 2.18–2.46。
 - CPU 中位数与完整进程耗时接近，负载以计算为主。
 - 原始数据：[results.summary.json](../../results/20261203T1416-4505a94/results.summary.json)；完整文件在本地 `tmp/big-results/`。原因分析见[MYB 归并排序性能归因报告](../../../docs/reports/MYB归并排序性能归因报告.md)。
+
+## 7. 优化后复测（2026-12-04）
+
+解释器数组下标与字节码执行路径按归因报告第 12 节分步优化后，用新的结果目录复测。脚本、输入、期望输出与测量阈值未改动。
+
+- 命令：`python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --all --rounds 10 --output benchmarks/results/20261203T1622-d33fa39`
+- 解释器提交：`d33fa39`；Release 构建，10 轮，单逻辑 CPU 与 `ABOVE_NORMAL_PRIORITY_CLASS` 控制同第 4 节。
+- 原始数据：[results.summary.json](../../results/20261203T1622-d33fa39/results.summary.json)；完整 `results.json` 约 648 MB，按惯例移到本地 `tmp/big-results/`，不进版本库。
+- 用例状态：`mergesort: passed`；同一全量运行中 `merge_ops` 的 `compare_500k` 因 MYB 中位数低于 100 ms 判 inconclusive，`integer_dispatch: passed`。
+
+| 输入 | MYB 中位数 | Python 中位数 | 波动 MYB / Python | 完整进程比值 | 峰值工作集 MYB / Python |
+|---|---:|---:|---:|---:|---:|
+| n_100k | 0.2477 s | 0.3688 s | 4.8% / 7.4% | 0.6716 | 22.4 / 21.9 MB |
+| n_200k | 0.5035 s | 0.7772 s | 2.3% / 7.0% | 0.6478 | 39.5 / 32.7 MB |
+| n_500k | 1.2952 s | 2.1359 s | 4.7% / 2.4% | 0.6064 | 91.9 / 61.5 MB |
+| n_1m | 2.6158 s | 4.6506 s | 1.1% / 17.0% | 0.5625 | 141.8 / 111.0 MB |
+
+- 四档中位数均高于 100 ms，全部判定 passed；峰值工作集与优化前基本一致（1M 141.3 → 141.8 MB），本轮没有改对象表示、分配策略或 GC 阈值。
+- 与第 5 节的首次记录相比，1M 中位数从 10.4629 s 降到 2.6158 s；两次优化前复测与逐步数据见归因报告第 12 节。

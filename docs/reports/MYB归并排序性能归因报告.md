@@ -1,5 +1,7 @@
 # MYB 归并排序性能归因报告
 
+> 2026-12-04 追记：解释器优化已按第 12 节分步实施并复测，mergesort n=1M 中位数从 9.5257 s 降到 2.6158 s。
+
 ## 1. 结论摘要
 
 - **瓶颈模块**：`objects_arrays`。整数循环用例 `integer_dispatch` 的 MYB/Python 比值只有 1.08–1.15，而归并排序为 2.15–2.29；差距集中在数组下标读写与比较循环，而不是分派和 Int64 算术。
@@ -207,3 +209,224 @@ python tools/attribute_performance.py benchmarks/results/<全量目录>/results.
 | [tests/driver/test_attribute_performance.py](../../tests/driver/test_attribute_performance.py) | 正常、缺字段、零工作量、波动超限、多文件覆盖五种情形的测试 | 本报告第 9 节复现命令 |
 
 正常构建与 CI 不定义 `MYB_OPCODE_STATS`，因此上述计数代码不进入发布产物；统计构建只存在于 `build/stats`。
+
+## 12. 优化实施记录（2026-12-04）
+
+本轮在不修改用例脚本、`case.json`、输入数据、期望输出和测量阈值的前提下，优化数组下标与字节码执行路径。分支 `feat/mergesort-interpreter-optimization` 从 `dev` 的 `b58fc5a` 创建，按“数组下标 → 局部自增融合 → 标量快路径 → 条件分支化 → 分派固定开销 → 槽位访问”分步实施。每一项单独提交，提交后运行 Debug 与 Release 的 `tools/ci.ps1`，再用 Release 构建、新结果目录、10 轮测量。
+
+实际顺序与任务优先级列表的对应关系：第 1 项 = S1；第 2 项拆成 S2a（`INC_LOCAL`/`DEC_LOCAL`）与 S2b（条件分支化）；第 3 项 = S3；第 4 项 = S4，提前到 S2b 之前，使条件融合比较直接复用整数快分支；第 5 项 = S5；第 6 项为阶段测量。S4 与第 4 项顺序不同，原因是 S2a 之后 mergesort 的普通 `COMPARE` 仍占 7.45%，先补整数比较分支可以让后续融合直接受益。
+
+### 12.1 结果摘要
+
+| 指标 | 优化前复测（run2） | 优化后（S5） | 变化 |
+|---|---:|---:|---:|
+| mergesort n=1M 中位数 | 9.5257 s | 2.6158 s | −72.5% |
+| mergesort n=500k 中位数 | 4.5869 s | 1.2952 s | −71.8% |
+| mergesort n=200k 中位数 | 1.7562 s | 0.5035 s | −71.3% |
+| mergesort n=100k 中位数 | 0.8460 s | 0.2477 s | −70.7% |
+| 1M 的 MYB/Python 完整进程比值 | 2.0615 | 0.5625 | MYB 快于 Python |
+| integer_dispatch n=1M 中位数 | 0.2413 s | 0.1580 s | −34.5% |
+| 1M 执行的操作码条数 | 1,166,711,464 | 778,129,424 | −33.3% |
+
+两次优化前复测的 1M 中位数分别为 10.3074 s 与 9.5257 s（相差 7.6%，期间机器状态有变化）。逐项变化使用相邻两次运行计算；累计变化按 run2 计算。所有轮次与波动保留在对应 `results.summary.json` 中，未删除异常轮次。
+
+### 12.2 mergesort 分步数据
+
+数据来自各结果目录的 `results.summary.json`。每格是 MYB 中位数；状态是驱动对全部四档的判定。
+
+| 阶段 | 提交 | n=100k | n=200k | n=500k | n=1M | 1M 波动 | 1M 相对上一步 | 状态 |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| 优化前复测 1 | `b58fc5a` | 0.8337 | 1.7709 | 4.7762 | 10.3074 | 10.3% | — | inconclusive |
+| 优化前复测 2 | `b58fc5a` | 0.8460 | 1.7562 | 4.5869 | 9.5257 | 30.2% | −7.6% | inconclusive |
+| S1 数组下标快路径 | `84116af` | 0.7504 | 1.5497 | 4.1597 | 8.6407 | 8.4% | −9.3% | inconclusive |
+| S2a 局部自增/自减融合 | `e2aeaa6` | 0.5689 | 1.1967 | 3.1440 | 7.1013 | 1.4% | −17.8% | inconclusive |
+| S4 整数比较/算术快分支 | `10f9d3b` | 0.4997 | 1.0120 | 2.6546 | 5.9605 | 11.6% | −16.1% | passed |
+| S2b 条件分支化 | `9bcbc1b` | 0.4153 | 0.8506 | 2.2385 | 4.7594 | 7.8% | −20.2% | passed |
+| S3 延迟错误站点与缓存分派上下文 | `03a5f31` | 0.3063 | 0.6120 | 1.6031 | 3.2504 | 5.6% | −31.7% | passed |
+| S5 值区指针缓存与槽位访问 | `d33fa39` | 0.2477 | 0.5035 | 1.2952 | 2.6158 | 1.1% | −19.5% | passed |
+
+S1 与 S2a 的运行在个别小规模档位出现单轮离群（例如 S1 的 n=500k 有一轮 6.70 s，S2a 的 n=200k 有一轮 2.09 s），故整体判 inconclusive；四档中位数与相邻运行一致。其余运行的离群情况记录在对应摘要中，未剔除任何轮次。
+
+对照 Python 同输入的 1M 中位数：优化前复测为 4.6208 s，S5 运行（`20261203T1622-d33fa39`）为 4.6506 s，跨运行基本稳定。S5 的完整进程比值为 0.5625。
+
+### 12.2.1 峰值工作集
+
+`results.summary.json` 的每个输入同时保存 `median_peak_working_set_bytes`，它是每轮子进程 Windows 峰值工作集的中位数。逐步数据（MB）：
+
+| 阶段 | MYB 100k | MYB 200k | MYB 500k | MYB 1M | Python 100k | Python 200k | Python 500k | Python 1M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 优化前复测 2 | 21.3 | 39.6 | 92.0 | 141.3 | 21.9 | 32.1 | 61.5 | 111.0 |
+| S1 | 21.3 | 39.5 | 91.9 | 141.2 | 22.0 | 32.1 | 61.5 | 111.0 |
+| S2a | 22.4 | 39.6 | 91.9 | 141.8 | 22.0 | 32.7 | 61.5 | 111.0 |
+| S4 | 22.4 | 39.6 | 91.9 | 141.8 | 22.0 | 32.7 | 61.4 | 111.0 |
+| S2b | 22.4 | 39.6 | 91.9 | 141.8 | 21.9 | 32.1 | 61.5 | 111.0 |
+| S3 | 21.3 | 39.6 | 91.9 | 141.3 | 22.0 | 32.7 | 61.5 | 111.0 |
+| S5 | 22.4 | 39.5 | 91.9 | 141.8 | 21.9 | 32.7 | 61.5 | 111.0 |
+
+优化前后峰值工作集没有实质变化（1M：141.3 → 141.8 MB；100k：21.3 → 22.4 MB），差异在多轮中位数约 1–5% 的进程级噪声范围内。本轮只改分派、槽位、下标与比较/跳转路径，没有改对象表示、数组与字符串分配策略和 GC 阈值；峰值由 `nums` 与 `temp` 的 100 万元素、`split` 产生的 100 万个字符串、输入行与输出 `parts`/`join` 决定。
+
+这是进程峰值工作集，不是存活堆大小，不能用来判断回收了多少对象。`merge_ops`（S5）1M 各模式 MYB/Python 约 29.7/55.9 MB，`compare_2m` 为 56.4/100.2 MB；`integer_dispatch` 三档均为 6.5/11.4 MB。两个用例中 MYB 与 Python 的高低方向不同，说明内存差异随负载的表示与分配策略变化，不是单一路径的固定开销。
+
+### 12.3 merge_ops 分步数据
+
+各模式 n=1M 的 MYB 中位数（秒）。`baseline` 每轮执行 `s += 1` 与 `i += 1`，在 S2a 之后两者都融合为一条指令，因此后续差分表的对照本身变快。
+
+| 阶段 | baseline | add | branch | read | write | compare | call |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 优化前复测 2 | 0.2604 | 0.2596 | 0.2956 | 0.2862 | 0.2520 | 0.3668 | 0.3195 |
+| S1 | 0.2610 | 0.2597 | 0.2986 | 0.2746 | 0.2441 | 0.3315 | 0.3172 |
+| S2a | 0.1885 | 0.2069 | 0.2381 | 0.2151 | 0.1850 | 0.2571 | 0.2588 |
+| S4 | 0.1545 | 0.1641 | 0.2008 | 0.1745 | 0.1612 | 0.2058 | 0.2236 |
+| S2b | 0.1395 | 0.1528 | 0.1824 | 0.1640 | 0.1535 | 0.1907 | 0.2116 |
+| S3 | 0.1152 | 0.1250 | 0.1468 | 0.1337 | 0.1224 | 0.1493 | 0.1786 |
+| S5 | 0.1106 | 0.1133 | 0.1433 | 0.1189 | 0.1134 | 0.1297 | 0.1725 |
+
+相对 `baseline_1m` 的差分（ns/次，工作量 100 万）：
+
+| 阶段 | add | branch | read | write | compare | call |
+|---|---:|---:|---:|---:|---:|---:|
+| 优化前复测 2 | −0.7 | 35.3 | 25.9 | −8.3 | 106.4 | 59.1 |
+| S1 | −1.3 | 37.6 | 13.6 | −16.9 | 70.5 | 56.1 |
+| S2a | 18.4 | 49.6 | 26.6 | −3.6 | 68.6 | 70.3 |
+| S4 | 9.5 | 46.2 | 19.9 | 6.6 | 51.3 | 69.1 |
+| S2b | 13.3 | 42.9 | 24.5 | 14.0 | 51.2 | 72.1 |
+| S3 | 9.8 | 31.5 | 18.5 | 7.2 | 34.1 | 63.4 |
+| S5 | 2.8 | 32.8 | 8.3 | 2.8 | 19.1 | 61.9 |
+
+读路径的差分从 25.9 ns 降到 8.3 ns，比较路径从 106.4 ns 降到 19.1 ns。S2a 之后 `baseline` 与 `add` 本身被融合，差分分母变快，因此 `add`、`write` 的差分不再表示单项绝对成本；判断优化效果以绝对中位数为准。`call` 差分稳定在约 60 ns，因为该模式每次迭代调用一次用户函数，调用路径未在 S1–S5 中改变。
+
+`compare_500k` 在 S5 运行中的 MYB 中位数为 0.0737 s，低于驱动要求的 100 ms 下限，该档判 inconclusive；`compare_1m` 与 `compare_2m` 通过。这反映测量方法的下限，不是正确性失败。
+
+### 12.4 integer_dispatch 分步数据
+
+| 阶段 | n=1M | n=2M | n=3M | 状态 |
+|---|---:|---:|---:|---|
+| 优化前复测 2 | 0.2413 | 0.4683 | 0.6959 | passed |
+| S1 | 0.2401 | 0.4712 | 0.6986 | inconclusive |
+| S2a | 0.2452 | 0.4824 | 0.7089 | inconclusive |
+| S4 | 0.1655 | 0.3178 | 0.4717 | inconclusive |
+| S2b | 0.1594 | 0.3070 | 0.4502 | inconclusive |
+| S3 | 0.1686 | 0.3241 | 0.4782 | inconclusive |
+| S5 | 0.1580 | 0.2996 | 0.4392 | passed |
+
+该用例的循环变量与累加变量都是全局名称，S1/S2a/S2b 不触及全局读取，变化在噪声范围内；S4 的整数比较与算术快分支、S3/S5 的分派固定开销带来主要下降。S5 的 1M 中位数为 Python 0.2168 s 的 0.7291 倍。
+
+### 12.5 优化后的操作码分布
+
+统计构建命令与第 6 节相同，只把输出写入本次结果目录：
+
+```powershell
+python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/mergesort/mergesort.myb --stdin benchmarks/cases/mergesort/data/case11.in --expect benchmarks/cases/mergesort/data/case11.out --json benchmarks/results/20261203T1622-d33fa39/opcode_stats/mergesort_1m.json
+```
+
+| opcode | 次数 | 占比 | 优化前占比 |
+|---|---:|---:|---:|
+| LOAD_LOCAL | 384,298,786 | 49.39% | 39.88% |
+| JUMP_IF_FALSE_COMPARE | 86,932,777 | 11.17% | —（原为 COMPARE + JUMP_FALSE + 分支物化） |
+| INC_LOCAL | 81,000,000 | 10.41% | —（原为 LOAD + CONST + BINARY + STORE） |
+| GET_INDEX | 77,433,126 | 9.95% | 6.64% |
+| JUMP | 55,464,341 | 7.13% | 4.75% |
+| SET_INDEX | 40,000,000 | 5.14% | 3.43% |
+| STORE_LOCAL | 8,000,121 | 1.03% | 7.63% |
+| DECL_LOCAL | 7,000,073 | 0.90% | 未进入前 13 项 |
+| CALL / PRECALL | 各 7,000,008 | 各 0.90% | 未进入前 13 项 |
+| CONST | 6,000,073 | 0.77% | 7.46% |
+| BINARY | 5,000,055 | 0.64% | 7.37% |
+| CLEAR_LOCALS / DROP | 各约 4,000,000 | 各 0.51% | 1.99%（DROP） |
+| ITER_NEXT | 3,000,003 | 0.39% | 未进入前 13 项 |
+| LOAD_GLOBAL | 2,000,004 | 0.26% | 未进入前 13 项 |
+| 其余 7 项 | 合计 19 | 0.00% | — |
+| 合计 | 778,129,424 | 100.00% | 1,166,711,464 |
+
+`COMPARE`、`JUMP_FALSE`、`DUP`、`CHECK_BOOL` 已不在统计表中出现：条件位置的比较被融合为 `JUMP_IF_FALSE_COMPARE`，`&&` 不再物化 Bool。`STORE_LOCAL`、`CONST`、`BINARY` 的下降主要来自 `+= 1` 的融合。
+
+### 12.6 阶段测量
+
+按第 6 项的流程，用同一输入与测量约束拆分“只解析”“只输出”和完整脚本。脚本放在本地 `tmp/perf-stages/`，不进入版本库；测量程序使用与驱动相同的单逻辑 CPU（掩码 16384）与 `ABOVE_NORMAL_PRIORITY_CLASS`，每组预热 1 次、测量 10 轮，输入为 `data/case11.in`。
+
+| 阶段 | 中位数 | 波动 | 包含内容 |
+|---|---:|---:|---|
+| 只解析 | 0.5015 s | 28.5%（一轮 0.6394 s，其余 0.496–0.507 s） | `read_line`、`split`、`len`、`int`、`append` 到 `nums`，最后输出元素个数 |
+| 解析 + 输出 | 0.8507 s | 2.3% | 上述解析后执行 `str`、`append`、`join`、`print` |
+| 完整 mergesort | 2.6334 s | 2.4% | 解析、归并排序、输出 |
+
+由差值得到：输出阶段约 0.3492 s（13.3%），排序本体约 1.7827 s（67.7%），解析阶段 0.5015 s（19.0%）。排序本体仍是主要部分；解析与输出合计约 32.3%，其中包含 `read_line`/`print` 的宿主 I/O 和约 700 万次内置调用。本轮不继续修改内置与 GC，原因是这部分属于内置函数和内存管理路径，需要单独的测量与根协议检查；后续建议见 12.8。
+
+### 12.7 每步验证与提交
+
+| 阶段 | 提交 | 主要文件 | Debug CI | Release CI | 结果目录 |
+|---|---|---|---|---|---|
+| S1 | `84116af` | `src/vm/vm.cpp`、`tests/internal/vm_object_cases.cpp` | 通过 | 第二次通过 | `20261203T1530-84116af` |
+| S2a | `e2aeaa6` | `instruction.hpp`、`compiler.*`、`verify.cpp`、`vm.cpp`、测试、设计文档 | 通过 | 一次通过 | `20261203T1543-e2aeaa6` |
+| S4 | `10f9d3b` | `value_ops.hpp/.cpp`、`vm.cpp`、测试、设计文档 | 通过 | 第二次通过 | `20261203T1554-10f9d3b` |
+| S2b | `9bcbc1b` | `instruction.hpp`、`compiler.*`、`verify.cpp`、`vm.cpp`、测试、设计文档 | 通过 | 一次通过 | `20261203T1605-9bcbc1b` |
+| S3 | `03a5f31` | `vm.cpp`、`value_ops.hpp/.cpp`、测试 | 通过 | 一次通过 | `20261203T1615-03a5f31` |
+| S5 | `d33fa39` | `vm.cpp`、`value_store.hpp`、设计文档 | 通过 | 一次通过 | `20261203T1622-d33fa39` |
+
+S1 与 S4 的 Release 第一次运行只有 B01 的单个档位单轮离群（S1 为 `builtin_5000` 44.2%，S4 为 `user_5000` 55.9%），其余行均 passed；保留失败日志后整组重跑通过。其余步骤的 Debug、Release 均一次通过。Debug 运行 172 项内部测试、65 项驱动测试、17 项 CLI 测试与 504 项默认黑盒；Release 运行构建隔离核验、17 项 CLI、504 项黑盒与 B01/B02 规模增长检查。
+
+错误语义的验证覆盖：未初始化读取、越界、类型、溢出、首错、源码范围与调用链。`+= 1`/`++`/`--` 只在词法上已初始化的局部上融合；未初始化目标、Float64 字面量、全局名称与字段/元素目标保持原序列。条件融合的比较错误仍归运算符位置，`&&` 的操作数严格 Bool 检查仍归 `&&` 运算符或条件表达式。所有快路径不分配受管对象、不触发 GC，可能分配的原路径继续使用临时根。
+
+### 12.8 未做项与后续建议
+
+1. 下标操作数超指令：`GET_INDEX` 与 `SET_INDEX` 合计 15.1%，每次访问前有两条 `LOAD_LOCAL`。若新增“接收槽 + 下标槽”的融合指令，可去掉约 2.34 亿条指令（30%），预计 0.4–0.6 s。需要与 `INC_LOCAL` 相同的“声明带初始化”门控，错误仍归访问位置。
+2. 条件比较的操作数超指令：`JUMP_IF_FALSE_COMPARE` 占 11.2%，其两条操作数读取约占 17%。融合为“槽位对槽位”或“槽位对常量”的条件跳转可再去掉约 1.7 亿条指令，预计 0.3–0.5 s。
+3. 内置与 GC：解析与输出合计 32.3%。候选为 `int` 的 ASCII 快速解析、`append` 容量足够时的直写、`split`/`join` 的缓冲复用；需要单独测量并保持根登记协议。
+4. 调用路径：`PRECALL`/`CALL` 各 700 万次，占 1.8%；`call` 差分约 62 ns。可在核验器已保证配对的前提下缓存解析结果，但需要新的调用点状态与失效规则。
+5. 直接线程化分派：本轮保留 `switch`，未改成标签分派。剩余固定成本约每指令 3.4 ns，直接线程化属于较大的循环重写，应单独评估与验证。
+
+### 12.9 复现
+
+```powershell
+# 每步构建与全量检查
+pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64
+pwsh -File ./tools/ci.ps1 -Configuration Release -Msys2Root D:/msys64
+
+# 每步测量：新目录，10 轮
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --all --rounds 10 --output benchmarks/results/<UTC时间>-<提交号>
+
+# 操作码计数（统计构建）
+cmake --build build/stats --parallel
+python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/mergesort/mergesort.myb --stdin benchmarks/cases/mergesort/data/case11.in --expect benchmarks/cases/mergesort/data/case11.out --json benchmarks/results/20261203T1622-d33fa39/opcode_stats/mergesort_1m.json
+```
+
+每步的完整 `results.json` 约 648 MB，测量后移到本地 `tmp/big-results/`，仓库只保留删除所有 `*_hex` 键后的 `results.summary.json`；八个结果目录已提交（两次优化前复测、S1、S2a、S4、S2b、S3、S5）。阶段脚本与测量程序在本地 `tmp/perf-stages/`，全文见 12.10。
+
+### 12.10 附录：阶段测量脚本
+
+`parse_only.myb`：
+
+```myb
+fn split_ws(text) {
+    let parts = [];
+    for (let part in split(text, " ")) {
+        if (len(part) > 0) {
+            append(parts, part);
+        }
+    }
+    return parts;
+}
+
+let n = int(read_line());
+let nums = [];
+for (let token in split_ws(read_line())) {
+    append(nums, int(token));
+}
+print(len(nums));
+```
+
+`parse_output.myb` 在 `parse_only.myb` 的解析部分之后追加：
+
+```myb
+let parts = [];
+for (let value in nums) {
+    append(parts, str(value));
+}
+print(join(parts, " "));
+```
+
+测量程序按单逻辑 CPU 掩码 16384、`ABOVE_NORMAL_PRIORITY_CLASS`、预热 1 次、10 轮的顺序运行三个脚本，逐字节核对输出；命令行示例：
+
+```powershell
+python tmp/perf-stages/harness.py
+```
