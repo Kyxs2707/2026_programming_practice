@@ -148,7 +148,8 @@ void VM::ensure_frames(std::size_t required, ErrorSite site) {
 }
 void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     const auto parent_index = frames_.size() - 1;
-    const auto parent = frames_[parent_index];
+    // 内置分支不改变帧表与值区，借用父帧即可；用户分支在发布子帧前保存所需标量。
+    const auto &parent = frames_[parent_index];
     const auto &call = call_site(program_->units[parent.unit_id], id);
     // PRECALL 已在实参求值前检查目标与数量；核验器保证 CALL 与它配对，这里只保留内部不变量。
     if (parent.sp < call.arity)
@@ -161,16 +162,21 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         const auto &unit = program_->units[function.unit];
         if (unit.local_count < call.arity || unit.parameter_count != call.arity)
             invalid();
+        // 子帧发布会使帧表增长并可能搬移当前元素，发布前先取出父帧标量。
+        const auto parent_sp = parent.sp;
+        const auto parent_operand_base = parent.operand_base;
+        const auto parent_region_end = parent.region_end;
+        const auto parent_call_ip = parent.executing_ip;
         Frame child;
         child.unit_id = function.unit;
         child.function_id = resolved.function_index;
-        child.base = parent.region_end;
+        child.base = parent_region_end;
         child.operand_base = checked_region_end(child.base, unit.local_count,
                                                 std::numeric_limits<std::size_t>::max(), first_);
         child.region_end = checked_region_end(child.operand_base, unit.max_operand,
                                               std::numeric_limits<std::size_t>::max(), first_);
-        child.caller_arg_base = parent.sp - call.arity;
-        child.caller_call_ip = parent.executing_ip;
+        child.caller_arg_base = parent_sp - call.arity;
+        child.caller_call_ip = parent_call_ip;
         child.iteration_base = iterations_.size();
         // 准备期间只保存索引，父sp与实参根保持不变。
         store_.ensure(child.region_end, site);
@@ -178,12 +184,13 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         store_.clear(child.base, child.region_end);
         for (std::size_t i = 0; i < call.arity; ++i) {
             store_.value(child.base + i) =
-                store_.value(parent.operand_base + child.caller_arg_base + i);
+                store_.value(parent_operand_base + child.caller_arg_base + i);
             store_.state(child.base + i) = BindingState::Initialized;
         }
         frames_.push_back(child); // 容量准备成功后无分配发布，子参数根先接管。
         frames_[parent_index].sp = child.caller_arg_base;
-        store_.clear(parent.operand_base + child.caller_arg_base, parent.operand_base + parent.sp);
+        store_.clear(parent_operand_base + child.caller_arg_base,
+                     parent_operand_base + parent_sp);
         return;
     }
     if (resolved.kind != CallTargetKind::Builtin || !resolved.builtin)
@@ -192,13 +199,14 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     if (!target.invoke)
         fail(site, FailureDomain::Internal, ReasonCode::Invariant,
              "builtin callback is not implemented");
-    const auto base = parent.operand_base + parent.sp - call.arity;
+    const auto parent_sp = parent.sp;
+    const auto base = parent.operand_base + parent_sp - call.arity;
     RootedValue result(roots_);
     NativeContext context{heap_, roots_, io_, first_, *site.span, runtime_};
     // native期间禁止VM扩容，实参在回调及GC期间仍属于父帧有效栈。
     invoke_builtin(target, context, std::span<const Value>(&store_.value(base), call.arity), result);
     store_.clear(base, base + call.arity);
-    frames_.back().sp = parent.sp - call.arity;
+    frames_.back().sp = parent_sp - call.arity;
     push(result.get());
 }
 void VM::return_to_caller(RootedValue &result) {
