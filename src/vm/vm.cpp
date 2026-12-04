@@ -281,7 +281,9 @@ void VM::execute(const CompiledProgram &program) {
         const Value *constants = unit->constants.data();
         Value *values = store_.data();
         BindingState *states = store_.state_data();
-        // CALL/RETURN 改变活动帧或值区；之后重新取得单元、副表与值区借用。
+        // 分派热状态保存在局部变量中；CALL/RETURN 改变帧或值区后由 refresh 重新取得全部借用。
+        std::size_t base = frame->base, operand_base = frame->operand_base;
+        std::size_t sp = frame->sp, ip = frame->next_ip;
         const auto refresh = [&] {
             frame = &frames_.back();
             unit = &program.units[frame->unit_id];
@@ -291,23 +293,30 @@ void VM::execute(const CompiledProgram &program) {
             constants = unit->constants.data();
             values = store_.data();
             states = store_.state_data();
+            base = frame->base;
+            operand_base = frame->operand_base;
+            sp = frame->sp;
+            ip = frame->next_ip;
         };
-        const auto make_site = [&] { return ErrorSite{first_, locations[frame->executing_ip]}; };
+        // 错误位置取当前指令；可能分配或触发 GC 的操作前用 sync_stack 把局部栈深写回帧，
+        // 使根枚举覆盖全部有效操作数。
+        const auto make_site = [&] { return ErrorSite{first_, locations[ip - 1]}; };
+        const auto sync_stack = [&] { frame->sp = sp; };
         const auto value = [&](std::size_t index) -> Value & { return values[index]; };
         const auto state = [&](std::size_t index) -> BindingState & { return states[index]; };
         const auto push_value = [&](Value item) {
-            assert(frame->sp < frame->region_end - frame->operand_base);
-            values[frame->operand_base + frame->sp] = item;
-            ++frame->sp;
+            assert(sp < frame->region_end - operand_base);
+            values[operand_base + sp] = item;
+            ++sp;
         };
         // 栈深、槽位与操作数容量已由核验器保证；Debug 构建用断言保留生成缺陷检查。
         const auto need = [&](std::size_t count) {
-            assert(frame->sp >= count);
+            assert(sp >= count);
             (void)count;
         };
         const auto local = [&](std::uint32_t slot) {
             assert(slot < unit->local_count);
-            return frame->base + slot;
+            return base + slot;
         };
         // 融合指令与 INC_LOCAL 共用同一内部检查：编译器只在词法上已初始化的局部上生成，
         // 这里保留检查以防产物损坏；错误位置取当前指令，正常程序不会到达。
@@ -331,19 +340,19 @@ void VM::execute(const CompiledProgram &program) {
             }
         };
         const auto drop = [&] {
-            assert(frame->sp > 0);
-            --frame->sp;
-            clear_operands(frame->operand_base + frame->sp, frame->operand_base + frame->sp + 1);
+            assert(sp > 0);
+            --sp;
+            clear_operands(operand_base + sp, operand_base + sp + 1);
         };
         for (;;) {
-            if (code + frame->next_ip >= code_end)
+            if (code + ip >= code_end)
                 invalid();
-            frame->executing_ip = frame->next_ip++;
-            const auto ins = code[frame->executing_ip];
+            frame->executing_ip = ip;
+            const auto ins = code[ip++];
 #ifdef MYB_OPCODE_STATS
             ++opcode_counts()[static_cast<std::size_t>(ins.op)];
 #endif
-            const auto top_index = frame->operand_base + frame->sp;
+            const auto top_index = operand_base + sp;
             switch (ins.op) {
             case Op::CONST:
                 push_value(constants[ins.a]);
@@ -438,7 +447,7 @@ void VM::execute(const CompiledProgram &program) {
             case Op::CLEAR_LOCALS:
                 if (ins.a > unit->local_count || ins.b > unit->local_count - ins.a)
                     invalid();
-                store_.clear(frame->base + ins.a, frame->base + ins.a + ins.b);
+                store_.clear(base + ins.a, base + ins.a + ins.b);
                 break;
             case Op::UNARY:
                 need(1);
@@ -462,6 +471,7 @@ void VM::execute(const CompiledProgram &program) {
                     }
                 }
                 // 运算可能分配受管结果，两个原操作数始终保留在有效操作数根中。
+                sync_stack();
                 RootedValue result(roots_);
                 ValueOps(heap_, roots_)
                     .binary(static_cast<BinaryOp>(ins.a), value(top_index - 2),
@@ -493,13 +503,14 @@ void VM::execute(const CompiledProgram &program) {
             }
             case Op::BUILD_ARRAY: {
                 need(ins.a);
+                sync_stack();
                 RootedValue result(roots_);
                 heap_.make_array(ins.a, result);
                 auto &elements = std::get<ArrayRef>(result.get().data).ptr->elements;
                 for (std::size_t i = top_index - ins.a; i < top_index; ++i)
                     elements.push_back(value(i));
                 clear_operands(top_index - ins.a, top_index);
-                frame->sp -= ins.a;
+                sp -= ins.a;
                 push_value(result.get());
                 break;
             }
@@ -558,6 +569,7 @@ void VM::execute(const CompiledProgram &program) {
                 if (plan.status != ConstructionStatus::Ready)
                     invalid();
                 need(plan.slots.size());
+                sync_stack();
                 RootedValue result(roots_);
                 heap_.make_struct(schema, result);
                 auto &fields = std::get<StructRef>(result.get().data).ptr->fields;
@@ -568,7 +580,7 @@ void VM::execute(const CompiledProgram &program) {
                     fields[plan.slots[i]] = value(top_index - plan.slots.size() + i);
                 }
                 clear_operands(top_index - plan.slots.size(), top_index);
-                frame->sp -= plan.slots.size();
+                sp -= plan.slots.size();
                 push_value(result.get());
                 break;
             }
@@ -600,6 +612,7 @@ void VM::execute(const CompiledProgram &program) {
                     }
                 }
                 // String、类型错误与越界仍由通用路径给出同一消息和位置。
+                sync_stack();
                 RootedValue result(roots_);
                 SequenceOps(heap_, roots_)
                     .get_index(receiver, index, make_site(), result);
@@ -625,6 +638,7 @@ void VM::execute(const CompiledProgram &program) {
                     }
                 }
                 RootedValue result(roots_);
+                sync_stack();
                 SequenceOps(heap_, roots_)
                     .get_index(receiver, index, make_site(), result);
                 push_value(result.get());
@@ -641,11 +655,12 @@ void VM::execute(const CompiledProgram &program) {
                     start = value(next++);
                 if (ins.a & 2)
                     end = value(next);
+                sync_stack();
                 RootedValue result(roots_);
                 SequenceOps(heap_, roots_).get_slice(value(top_index - count), start,
                                                      end, make_site(), result);
                 clear_operands(top_index - count, top_index);
-                frame->sp -= count;
+                sp -= count;
                 push_value(result.get());
                 break;
             }
@@ -661,7 +676,7 @@ void VM::execute(const CompiledProgram &program) {
                     object->ptr->schema->fields[slot].name, value(top_index - 2), make_site());
                 object->ptr->fields[slot] = checked;
                 clear_operands(top_index - 2, top_index);
-                frame->sp -= 2;
+                sp -= 2;
                 break;
             }
             case Op::SET_INDEX: {
@@ -677,7 +692,7 @@ void VM::execute(const CompiledProgram &program) {
                                 *position < 0 ? *position + length : *position);
                             array->ptr->elements[offset] = value(top_index - 3);
                             clear_operands(top_index - 3, top_index);
-                            frame->sp -= 3;
+                            sp -= 3;
                             break;
                         }
                     }
@@ -686,7 +701,7 @@ void VM::execute(const CompiledProgram &program) {
                 SequenceOps(heap_, roots_).set_index(receiver, index, value(top_index - 3),
                                                      make_site());
                 clear_operands(top_index - 3, top_index);
-                frame->sp -= 3;
+                sp -= 3;
                 break;
             }
             case Op::SET_INDEX_LOCAL: {
@@ -743,7 +758,7 @@ void VM::execute(const CompiledProgram &program) {
                     fail(make_site(), FailureDomain::Runtime, ReasonCode::Type, "expected Bool");
                 break;
             case Op::JUMP:
-                frame->next_ip = ins.a;
+                ip = ins.a;
                 break;
             case Op::JUMP_FALSE:
             case Op::JUMP_TRUE: {
@@ -754,7 +769,7 @@ void VM::execute(const CompiledProgram &program) {
                 const bool truth = *boolean;
                 drop();
                 if (truth == (ins.op == Op::JUMP_TRUE))
-                    frame->next_ip = ins.a;
+                    ip = ins.a;
                 break;
             }
             case Op::JUMP_IF_FALSE_COMPARE: {
@@ -775,9 +790,9 @@ void VM::execute(const CompiledProgram &program) {
                     result = std::get<bool>(
                         ValueOps::compare(operation, lhs, rhs, make_site()).data);
                 clear_operands(top_index - 2, top_index);
-                frame->sp -= 2;
+                sp -= 2;
                 if (!result)
-                    frame->next_ip = ins.a;
+                    ip = ins.a;
                 break;
             }
             case Op::JUMP_IF_FALSE_COMPARE_LOCAL: {
@@ -800,13 +815,16 @@ void VM::execute(const CompiledProgram &program) {
                     result = std::get<bool>(
                         ValueOps::compare(site.op, lhs, rhs, make_site()).data);
                 if (!result)
-                    frame->next_ip = ins.a;
+                    ip = ins.a;
                 break;
             }
             case Op::PRECALL:
                 precheck(call_site(*unit, ins.a), make_site());
                 break;
             case Op::CALL:
+                // 保存调用者续接点与当前栈深；用户帧发布或内置回调触发 GC 前状态完整。
+                frame->next_ip = ip;
+                sync_stack();
                 prepare_call(ins.a, make_site());
                 refresh();
                 break;
@@ -819,11 +837,16 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             }
             case Op::ITER_BEGIN:
+                // 登记接管来源前后读取帧栈深；来源在容量准备与计数提交期间保持根。
+                sync_stack();
                 begin_iteration(ins.a);
+                sp = frame->sp;
                 break;
             case Op::ITER_NEXT:
+                // String 来源可能分配并触发 GC；调用前把局部栈深写回帧。
+                sync_stack();
                 if (!next_iteration(ins.a))
-                    frame->next_ip = ins.b;
+                    ip = ins.b;
                 break;
             case Op::ITER_END:
                 if (iterations_.empty() || iterations_.back().frame_index != frames_.size() - 1 ||
@@ -832,7 +855,7 @@ void VM::execute(const CompiledProgram &program) {
                 end_iteration(ins.a);
                 break;
             case Op::HALT:
-                if (frames_.size() != 1 || frame->sp)
+                if (frames_.size() != 1 || sp)
                     invalid();
 #ifdef MYB_OPCODE_STATS
                 report_opcode_counts();
