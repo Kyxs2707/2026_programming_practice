@@ -254,6 +254,46 @@ MYB_TEST(bytecode_local_updates) {
     REQUIRE(!contains(program.units[0], Op::INC_LOCAL, 0, 0));
 }
 
+MYB_TEST(bytecode_index_fusions) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    SourceManager sources(first);
+    const auto source = sources.add(
+        "index-fusions.myb",
+        "let g=[0];g[0]=1;fn f(a,i,j){let x=a[i];a[i]=j;let y=a[j]+1;a[j]+=1;"
+        "let k;a[k]=0;a[(i)]=(a)[(j)];let z=a[0];return x+y+z;}");
+    auto ast = Driver(sources, source).parse();
+    auto checked = Checker(first).check(*ast);
+    CompiledProgram program(roots);
+    BytecodeCompiler(heap, roots, first).compile(checked, program);
+    REQUIRE(program.units.size() == 2);
+    const auto &code = program.units[1];
+    const auto count = [](const CodeUnit &unit, Op op) {
+        return std::count_if(unit.instructions.begin(), unit.instructions.end(),
+                             [&](const Instruction &ins) { return ins.op == op; });
+    };
+    const auto contains = [](const CodeUnit &unit, Op op, std::uint32_t a, std::uint32_t b) {
+        return std::any_of(unit.instructions.begin(), unit.instructions.end(),
+                           [&](const Instruction &ins) {
+                               return ins.op == op && ins.a == a && ins.b == b;
+                           });
+    };
+    // 读取与普通赋值的接收者、下标都是已初始化局部时各生成一条融合指令；分组只剥去语法包装。
+    REQUIRE(contains(code, Op::GET_INDEX_LOCAL, 0, 1)); // x = a[i]
+    REQUIRE(contains(code, Op::GET_INDEX_LOCAL, 0, 2)); // a[j] + 1 与 (a)[(j)]
+    REQUIRE(contains(code, Op::SET_INDEX_LOCAL, 0, 1)); // a[i] = j 与 a[(i)] = ...
+    REQUIRE(count(code, Op::GET_INDEX_LOCAL) == 3);
+    REQUIRE(count(code, Op::SET_INDEX_LOCAL) == 2);
+    // 复合赋值、未初始化下标与常量下标保持原序列。
+    REQUIRE(count(code, Op::GET_INDEX) == 2); // a[j] += 1 的旧值读取与 a[0]
+    REQUIRE(count(code, Op::SET_INDEX) == 2); // a[j] += 1 与 a[k] = 0
+    REQUIRE(!contains(code, Op::SET_INDEX_LOCAL, 0, 5));
+    REQUIRE(contains(code, Op::LOAD_LOCAL, 5, 0));
+    // 文件顶层 let 是全局目标，接收者名称不解析为局部。
+    REQUIRE(!contains(program.units[0], Op::SET_INDEX_LOCAL, 0, 0));
+}
+
 MYB_TEST(bytecode_condition_branches) {
     EmergencyFailure first;
     RootRegistry roots;
@@ -324,18 +364,20 @@ MYB_TEST(bytecode_verify) {
                    {Op::CHECK_FIELD, 2, 1}, {Op::BUILD_STRUCT, 2, 0}, {Op::DROP, 0, 0},
                    {Op::CONST, 0, 0},       {Op::GET_FIELD, 0, 0},    {Op::DROP, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::GET_INDEX, 0, 0},
-                   {Op::DROP, 0, 0},        {Op::CONST, 0, 0},        {Op::GET_SLICE, 0, 0},
-                   {Op::DROP, 0, 0},        {Op::CONST, 0, 0},        {Op::CONST, 0, 0},
+                   {Op::DROP, 0, 0},        {Op::GET_INDEX_LOCAL, 0, 1}, {Op::DROP, 0, 0},
+                   {Op::CONST, 0, 0},       {Op::GET_SLICE, 0, 0},    {Op::DROP, 0, 0},
+                   {Op::CONST, 0, 0},       {Op::CONST, 0, 0},
                    {Op::GET_SLICE, 1, 0},   {Op::DROP, 0, 0},         {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::GET_SLICE, 2, 0},    {Op::DROP, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::CONST, 0, 0},
                    {Op::GET_SLICE, 3, 0},   {Op::DROP, 0, 0},         {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::SET_FIELD, 0, 0},    {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::SET_INDEX, 0, 0},
-                   {Op::CONST, 0, 0},       {Op::ITER_BEGIN, 0, 0},   {Op::ITER_NEXT, 0, 81},
+                   {Op::CONST, 0, 0},       {Op::SET_INDEX_LOCAL, 0, 1},
+                   {Op::CONST, 0, 0},       {Op::ITER_BEGIN, 0, 0},   {Op::ITER_NEXT, 0, 85},
                    {Op::ITER_END, 0, 0},    {Op::INC_LOCAL, 0, 0},    {Op::DEC_LOCAL, 0, 2},
                    {Op::DROP, 0, 0},        {Op::CONST, 0, 0},        {Op::CONST, 0, 0},
-                   {Op::JUMP_IF_FALSE_COMPARE, 88, static_cast<std::uint32_t>(CompareOp::Less)},
+                   {Op::JUMP_IF_FALSE_COMPARE, 92, static_cast<std::uint32_t>(CompareOp::Less)},
                    {Op::CLEAR_LOCALS, 0, 3}, {Op::HALT, 0, 0}});
     std::array<bool, static_cast<std::size_t>(Op::ITER_END) + 1> covered{};
     for (const auto ins : all.instructions)
@@ -378,7 +420,8 @@ MYB_TEST(bytecode_verify) {
     for (std::size_t i = 0; i < all.instructions.size(); ++i) {
         const auto op = all.instructions[i].op;
         if (op != Op::CLEAR_LOCALS && op != Op::CHECK_FIELD && op != Op::ITER_NEXT &&
-            op != Op::INC_LOCAL && op != Op::DEC_LOCAL && op != Op::JUMP_IF_FALSE_COMPARE) {
+            op != Op::INC_LOCAL && op != Op::DEC_LOCAL && op != Op::JUMP_IF_FALSE_COMPARE &&
+            op != Op::GET_INDEX_LOCAL && op != Op::SET_INDEX_LOCAL) {
             auto bad = all;
             bad.instructions[i].b = 1;
             rejects_both(std::move(bad.instructions));
@@ -389,6 +432,17 @@ MYB_TEST(bytecode_verify) {
         rejects_both({{op, 0, 3}, {Op::HALT, 0, 0}});
         rejects_both({{op, 3, 0}, {Op::HALT, 0, 0}});
     }
+    // 下标融合指令的两个槽位都必须落在局部区，读取不消费操作数、写入消费一个。
+    for (const auto op : {Op::GET_INDEX_LOCAL, Op::SET_INDEX_LOCAL}) {
+        rejects_both({{op, 3, 0}, {Op::HALT, 0, 0}});
+        rejects_both({{op, 0, 3}, {Op::HALT, 0, 0}});
+    }
+    rejects_both({{Op::SET_INDEX_LOCAL, 0, 1}, {Op::HALT, 0, 0}});
+    accepts_both(unit_with({{Op::GET_INDEX_LOCAL, 0, 1}, {Op::DROP, 0, 0}, {Op::HALT, 0, 0}}), 1);
+    accepts_both(unit_with({{Op::CONST, 0, 0},
+                            {Op::SET_INDEX_LOCAL, 0, 1},
+                            {Op::HALT, 0, 0}}),
+                 1);
     // 条件比较跳转的目标必须在单元内，比较种类必须是六种之一。
     rejects_both({{Op::JUMP_IF_FALSE_COMPARE, 9, static_cast<std::uint32_t>(CompareOp::Less)},
                   {Op::HALT, 0, 0}});

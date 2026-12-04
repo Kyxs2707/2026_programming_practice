@@ -37,7 +37,8 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
     for (const auto ins : unit.instructions) {
         const bool uses_b = ins.op == Op::CLEAR_LOCALS || ins.op == Op::CHECK_FIELD ||
                             ins.op == Op::ITER_NEXT || ins.op == Op::INC_LOCAL ||
-                            ins.op == Op::DEC_LOCAL || ins.op == Op::JUMP_IF_FALSE_COMPARE;
+                            ins.op == Op::DEC_LOCAL || ins.op == Op::JUMP_IF_FALSE_COMPARE ||
+                            ins.op == Op::GET_INDEX_LOCAL || ins.op == Op::SET_INDEX_LOCAL;
         if (!uses_b && ins.b)
             bad();
         switch (ins.op) {
@@ -49,6 +50,11 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
         case Op::LOAD_LOCAL:
         case Op::STORE_LOCAL:
             if (ins.a >= unit.local_count)
+                bad();
+            break;
+        case Op::GET_INDEX_LOCAL:
+        case Op::SET_INDEX_LOCAL:
+            if (ins.a >= unit.local_count || ins.b >= unit.local_count)
                 bad();
             break;
         case Op::INC_LOCAL:
@@ -206,6 +212,12 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
             case Op::GET_INDEX:
                 consume = 2;
                 produce = 1;
+                break;
+            case Op::GET_INDEX_LOCAL:
+                produce = 1;
+                break;
+            case Op::SET_INDEX_LOCAL:
+                consume = 1;
                 break;
             case Op::GET_SLICE:
                 consume = 1 + ((ins.a & 1) != 0) + ((ins.a & 2) != 0);

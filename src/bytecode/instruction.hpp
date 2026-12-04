@@ -39,9 +39,11 @@ enum class Op : std::uint16_t {
     BUILD_STRUCT, ///< a=构造方案号；创建新结构，k→1。
     GET_FIELD,    ///< a=字段名称号；读取字段，1→1。
     GET_INDEX,    ///< a=b=0；读取接收对象和索引，2→1。
+    GET_INDEX_LOCAL, ///< a=接收者槽、b=下标槽；读取两个已初始化局部，0→1。
     GET_SLICE,    ///< a的位0/1表示起点/终点存在；1+m→1。
     SET_FIELD,    ///< a=字段名称；右值在下、接收对象在上，2→0。
     SET_INDEX,    ///< a=b=0；依次消费右值、接收对象和索引，3→0。
+    SET_INDEX_LOCAL, ///< a=接收者槽、b=下标槽；消费栈顶右值写入局部接收者，1→0。
     INC_LOCAL,    ///< a=槽位、b=结果模式；已初始化局部加 1，见 b 的取值。
     DEC_LOCAL,    ///< a=槽位、b=结果模式；已初始化局部减 1，见 b 的取值。
     ITER_BEGIN,   ///< a=遍历站点号；登记来源，1→0。

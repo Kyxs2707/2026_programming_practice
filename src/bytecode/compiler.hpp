@@ -49,6 +49,14 @@ class BytecodeCompiler final : private AstVisitor {
     /** @brief 返回当前声明环境可见的局部槽编号；名称解析为全局时返回空。 */
     std::optional<std::uint32_t> local_slot(std::string_view) const;
     /**
+     * @brief 返回表达式只剥去分组后指向的已初始化局部槽。
+     * @return 名称解析为词法上已初始化的局部时返回槽位，否则返回空；不分配、不触发 GC。
+     *
+     * 该判据与 INC_LOCAL/DEC_LOCAL 的门控相同；融合指令据此省去相邻的槽位读取，
+     * 不改动读取会在运行时失败的表达式。
+     */
+    std::optional<std::uint32_t> initialized_local(const Expr &) const;
+    /**
      * @brief 读取已规范化字面量中的 Int64 值，仅剥去最外层分组。
      * @return 字面量是 Int64 时返回该值，否则返回空；不分配、不触发 GC。
      */

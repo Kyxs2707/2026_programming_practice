@@ -21,8 +21,9 @@ constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
     "STORE_LOCAL", "STORE_GLOBAL", "CLEAR_LOCALS", "UNARY", "BINARY",
     "COMPARE", "CHECK_BOOL", "JUMP", "JUMP_FALSE", "JUMP_TRUE",
     "JUMP_IF_FALSE_COMPARE", "PRECALL", "CALL", "RETURN", "HALT", "BUILD_ARRAY",
-    "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_SLICE",
-    "SET_FIELD", "SET_INDEX", "INC_LOCAL", "DEC_LOCAL", "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
+    "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_INDEX_LOCAL",
+    "GET_SLICE", "SET_FIELD", "SET_INDEX", "SET_INDEX_LOCAL", "INC_LOCAL", "DEC_LOCAL",
+    "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
 /** @brief 返回整次执行共用的操作码计数表；只由统计构建引用。 */
 std::array<std::uint64_t, kOpcodeCount> &opcode_counts() {
     static std::array<std::uint64_t, kOpcodeCount> counts{};
@@ -293,6 +294,20 @@ void VM::execute(const CompiledProgram &program) {
         const auto local = [&](std::uint32_t slot) {
             assert(slot < unit->local_count);
             return frame->base + slot;
+        };
+        // 融合指令与 INC_LOCAL 共用同一内部检查：编译器只在词法上已初始化的局部上生成，
+        // 这里保留检查以防产物损坏；错误位置取当前指令，正常程序不会到达。
+        const auto initialized_local = [&](std::uint32_t slot) {
+            const auto index = local(slot);
+            const auto binding = state(index);
+            if (binding != BindingState::Initialized) {
+                if (binding == BindingState::Dormant)
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
+                         "undeclared variable");
+                fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
+                     "uninitialized variable");
+            }
+            return index;
         };
         // 操作数槽的绑定状态恒为 Dormant，出栈只需清除值。
         const auto clear_operands = [&](std::size_t begin, std::size_t finish) {
@@ -578,6 +593,29 @@ void VM::execute(const CompiledProgram &program) {
                 drop();
                 break;
             }
+            case Op::GET_INDEX_LOCAL: {
+                const auto receiver_index = initialized_local(ins.a);
+                const auto index_index = initialized_local(ins.b);
+                auto &receiver = values[receiver_index];
+                const auto &index = values[index_index];
+                // 与 GET_INDEX 相同的数组快路径；两个来源槽已初始化，读取不会失败。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto position = std::get_if<std::int64_t>(&index.data)) {
+                        const auto length = static_cast<std::int64_t>(array->ptr->elements.size());
+                        if (*position >= -length && *position < length) {
+                            const auto offset = static_cast<std::size_t>(
+                                *position < 0 ? *position + length : *position);
+                            push_value(array->ptr->elements[offset]);
+                            break;
+                        }
+                    }
+                }
+                RootedValue result(roots_);
+                SequenceOps(heap_, roots_)
+                    .get_index(receiver, index, make_site(), result);
+                push_value(result.get());
+                break;
+            }
             case Op::GET_SLICE: {
                 if (ins.a > 3)
                     invalid();
@@ -637,18 +675,34 @@ void VM::execute(const CompiledProgram &program) {
                 frame->sp -= 3;
                 break;
             }
+            case Op::SET_INDEX_LOCAL: {
+                need(1);
+                const auto receiver_index = initialized_local(ins.a);
+                const auto index_index = initialized_local(ins.b);
+                auto &receiver = values[receiver_index];
+                const auto &index = values[index_index];
+                const auto &item = value(top_index - 1);
+                // 与 SET_INDEX 相同的数组快路径；非数组与越界仍走通用路径。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto position = std::get_if<std::int64_t>(&index.data)) {
+                        const auto length = static_cast<std::int64_t>(array->ptr->elements.size());
+                        if (*position >= -length && *position < length) {
+                            const auto offset = static_cast<std::size_t>(
+                                *position < 0 ? *position + length : *position);
+                            array->ptr->elements[offset] = item;
+                            drop();
+                            break;
+                        }
+                    }
+                }
+                SequenceOps(heap_, roots_).set_index(receiver, index, item, make_site());
+                drop();
+                break;
+            }
             case Op::INC_LOCAL:
             case Op::DEC_LOCAL: {
                 // 编译器只在词法上已初始化的局部发射；状态检查保留以防产物损坏。
-                const auto index = frame->base + ins.a;
-                const auto binding = state(index);
-                if (binding != BindingState::Initialized) {
-                    if (binding == BindingState::Dormant)
-                        fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
-                             "undeclared variable");
-                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
-                         "uninitialized variable");
-                }
+                const auto index = initialized_local(ins.a);
                 const auto previous = value(index);
                 const auto operation =
                     ins.op == Op::INC_LOCAL ? BinaryOp::Add : BinaryOp::Subtract;
