@@ -7,6 +7,7 @@
 #include <charconv>
 #include <stdexcept>
 #include <unordered_set>
+#include <variant>
 #include <vector>
 #ifdef MYB_TEST_HOOKS
 #include "test_hooks.hpp"
@@ -92,8 +93,7 @@ void push_frame(std::vector<DisplayFrame> &stack, Value value) {
     stack.push_back({value});
 }
 
-void display_graph(Value value, TextBuilder &output, ErrorSite site) {
-    std::vector<DisplayFrame> stack;
+void display_graph(Value value, TextBuilder &output, ErrorSite site) {    std::vector<DisplayFrame> stack;
     std::unordered_set<const HeapObject *> path;
     push_frame(stack, value);
     while (!stack.empty()) {
@@ -171,11 +171,43 @@ void display_graph(Value value, TextBuilder &output, ErrorSite site) {
         stack.pop_back();
     }
 }
+/**
+ * @brief 写入不构成引用图的标量、顶层 String 与 Range，不建立图工作区。
+ * @pre 值不是 Array 或结构；String 与 Range 的借用对象由输入根保活。
+ */
+void display_leaf(Value value, TextBuilder &output, ErrorSite site) {
+    if (auto string = std::get_if<StringRef>(&value.data)) {
+        append(output, string->ptr->utf8);
+        return;
+    }
+    if (auto range = std::get_if<RangeRef>(&value.data)) {
+        append_range(*range->ptr, output, site);
+        return;
+    }
+    std::visit(
+        [&](auto data) {
+            using T = decltype(data);
+            if constexpr (std::is_same_v<T, NullValue>)
+                append(output, "null");
+            else if constexpr (std::is_same_v<T, bool>)
+                append(output, data ? "true" : "false");
+            else if constexpr (std::is_same_v<T, std::int64_t>)
+                append_integer(output, data, site);
+            else if constexpr (std::is_same_v<T, double>)
+                append(output, DecimalCodec::format_float(data));
+        },
+        value.data);
+}
 } // namespace
 
 void display(Value value, TextBuilder &output, ErrorSite site) {
     try {
-        display_graph(value, output, site);
+        // 标量、顶层 String 与 Range 不构成引用图；Array 与结构仍用工作区处理共享与循环。
+        if (std::holds_alternative<ArrayRef>(value.data) ||
+            std::holds_alternative<StructRef>(value.data))
+            display_graph(value, output, site);
+        else
+            display_leaf(value, output, site);
     } catch (const std::bad_alloc &) {
         fail(site, FailureDomain::Resource, ReasonCode::Allocation,
              "display workspace allocation failed");

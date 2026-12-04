@@ -87,7 +87,17 @@ void builtin_append(NativeContext &context, std::span<const Value> args, RootedV
     const ErrorSite site{context.failure, context.span};
     const auto array = array_value(args[0], site);
     check_mutation(array, site);
-    insert_value(context, array, array.ptr->elements.size(), args[1], out);
+    auto &elements = array.ptr->elements;
+    // 容量足够时不扩容、不触发 GC，两个实参仍由调用者操作数根保活，可直接复制元素。
+    if (elements.size() < elements.capacity()) {
+        if (elements.size() ==
+            static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max()))
+            fail(site, FailureDomain::Resource, ReasonCode::Capacity, "array length exceeds Int64");
+        elements.push_back(args[1]);
+        out.set(Value{NullValue{}});
+        return;
+    }
+    insert_value(context, array, elements.size(), args[1], out);
 }
 void builtin_insert(NativeContext &context, std::span<const Value> args, RootedValue &out) {
     const ErrorSite site{context.failure, context.span};

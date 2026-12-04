@@ -163,6 +163,18 @@ std::optional<std::uint32_t> BytecodeCompiler::local_slot(std::string_view name)
     }
     return std::nullopt;
 }
+std::optional<std::uint32_t> BytecodeCompiler::initialized_local(const Expr &expr) const {
+    const Expr *current = &expr;
+    while (auto *group = dynamic_cast<const GroupExpr *>(current))
+        current = &group->expr();
+    const auto *name = dynamic_cast<const NameExpr *>(current);
+    if (!name)
+        return std::nullopt;
+    const auto slot = local_slot(name->name());
+    if (!slot || !definitely_initialized(*slot))
+        return std::nullopt;
+    return slot;
+}
 std::optional<std::int64_t> BytecodeCompiler::literal_int(const Expr &expr) const {
     const Expr *current = &expr;
     while (auto *group = dynamic_cast<const GroupExpr *>(current))
@@ -364,6 +376,13 @@ void BytecodeCompiler::visit(const FieldExpr &n) {
     emit(Op::GET_FIELD, n.access_span(), program_->intern_name(n.name(), first_));
 }
 void BytecodeCompiler::visit(const IndexExpr &n) {
+    // 接收者与下标都是已初始化局部时，融合读取两者；非数组与错误路径仍由 GET_INDEX 的语义回退。
+    if (const auto receiver = initialized_local(n.receiver())) {
+        if (const auto index = initialized_local(n.index())) {
+            emit(Op::GET_INDEX_LOCAL, n.access_span(), *receiver, *index);
+            return;
+        }
+    }
     n.receiver().accept(*this);
     n.index().accept(*this);
     emit(Op::GET_INDEX, n.access_span());
@@ -404,6 +423,13 @@ void BytecodeCompiler::assign(const Expr &target) {
         n->receiver().accept(*this);
         emit(Op::SET_FIELD, n->access_span(), program_->intern_name(n->name(), first_));
     } else if (auto n = dynamic_cast<const IndexExpr *>(&target)) {
+        // 右值已求完，目标位置此刻才定位；两个局部槽的读取不产生副作用，融合不改变求值顺序。
+        const auto receiver = initialized_local(n->receiver());
+        const auto index = initialized_local(n->index());
+        if (receiver && index) {
+            emit(Op::SET_INDEX_LOCAL, n->access_span(), *receiver, *index);
+            return;
+        }
         n->receiver().accept(*this);
         n->index().accept(*this);
         emit(Op::SET_INDEX, n->access_span());
@@ -486,6 +512,17 @@ void BytecodeCompiler::condition(const Expr &expr, SourceSpan fallback_span,
     if (auto *binary = dynamic_cast<const BinaryExpr *>(current)) {
         const auto operation = binary->op();
         if (const auto *compare = std::get_if<CompareOp>(&operation)) {
+            // 两侧都是已初始化局部时，融合读取两个槽位；读取不会失败，错误位置仍取比较运算符。
+            if (const auto lhs = initialized_local(binary->left())) {
+                if (const auto rhs = initialized_local(binary->right())) {
+                    const auto site = index_of(unit_->local_compares.size(),
+                                               {first_, binary->operator_span()});
+                    unit_->local_compares.push_back({*lhs, *rhs, *compare});
+                    false_jumps.push_back(emit(Op::JUMP_IF_FALSE_COMPARE_LOCAL,
+                                               binary->operator_span(), std::uint32_t{0}, site));
+                    return;
+                }
+            }
             // 比较结果必为 Bool；融合跳转把错误位置保留在比较运算符上。
             binary->left().accept(*this);
             binary->right().accept(*this);

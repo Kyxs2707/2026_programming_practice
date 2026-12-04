@@ -81,3 +81,22 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 
 - 四档中位数均高于 100 ms，全部判定 passed；峰值工作集与优化前基本一致（1M 141.3 → 141.8 MB），本轮没有改对象表示、分配策略或 GC 阈值。
 - 与第 5 节的首次记录相比，1M 中位数从 10.4629 s 降到 2.6158 s；两次优化前复测与逐步数据见归因报告第 12 节。
+
+## 8. 第二轮优化后复测（2026-12-04）
+
+首轮结果见第 7 节。第二轮从 `dev` 的 `7fd4aea` 继续 S6a（下标读写融合）、S6b（条件比较槽位跳转）、S7（内置调用与显示短路径）；S8 尝试后因负收益回退。脚本、`case.json`、输入、期望输出与测量阈值未改动。
+
+- 命令：`python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --all --rounds 10 --output benchmarks/results/20261204T004638-cafa415`
+- 解释器提交：`cafa415`；最终代码树与回退提交 `53a3d42` 一致；Release 构建，10 轮，单逻辑 CPU 与 `ABOVE_NORMAL_PRIORITY_CLASS` 控制同第 4 节。
+- 原始数据：[results.summary.json](../../results/20261204T004638-cafa415/results.summary.json)；完整 `results.json` 约 648 MB，按惯例移到本地 `tmp/big-results/`，不进版本库。
+- 用例状态：`mergesort: passed`；同一全量运行中 `integer_dispatch: passed`，`merge_ops` 因多档中位数低于 100 ms 判 inconclusive（测量下限，不是正确性失败）。
+
+| 输入 | MYB 中位数 | Python 中位数 | 波动 MYB / Python | 完整进程比值 | 峰值工作集 MYB / Python |
+|---|---:|---:|---:|---:|---:|
+| n_100k | 0.1912 s | 0.3822 s | 5.3% / 10.6% | 0.5003 | 21.3 / 21.9 MB |
+| n_200k | 0.3821 s | 0.8140 s | 3.4% / 16.6% | 0.4694 | 39.5 / 32.0 MB |
+| n_500k | 1.0040 s | 2.1595 s | 6.9% / 4.6% | 0.4649 | 92.0 / 61.4 MB |
+| n_1m | 1.9689 s | 4.5822 s | 6.0% / 2.8% | 0.4297 | 141.3 / 110.9 MB |
+
+- 四档中位数均高于 100 ms，全部判定 passed；峰值工作集与第 7 节基本一致（1M 141.8 → 141.3 MB）。
+- 本轮起点（`7fd4aea`）的 1M 中位数为 2.6154 s；第二轮四步数据、操作码分布与 S8 回退理由见归因报告第 13 节。

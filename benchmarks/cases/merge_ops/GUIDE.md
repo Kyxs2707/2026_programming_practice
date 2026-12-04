@@ -94,3 +94,26 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 | compare_2m | 0.2505 s | 0.3244 s | 4.8% / 17.0% | 0.7722 | 56.4 / 100.2 MB |
 
 相对 `baseline_1m` 的差分（ns/次）：add 2.8、branch 32.8、read 8.3、write 2.8、compare 19.1、call 61.9。S2a 之后 `baseline` 本身把 `s += 1` 与 `i += 1` 融合为一条指令，差分分母变快；比较单项变化请同时看绝对中位数。`read` 差分从首次记录的 24.3 ns 降到 8.3 ns，`compare` 从 112.3 ns 降到 19.1 ns。峰值工作集随数组规模变化，同一档位内各模式一致；该用例中 MYB 低于 Python，原因是 Python 的 list-of-int 对象开销更大。
+
+## 8. 第二轮优化后复测（2026-12-04）
+
+首轮结果见第 7 节。第二轮继续 S6a、S6b、S7，S8 尝试后回退；脚本、`case.json`、输入、期望输出与测量阈值未改动。
+
+- 命令：`python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --all --rounds 10 --output benchmarks/results/20261204T004638-cafa415`
+- 解释器提交：`cafa415`；最终代码树与回退提交 `53a3d42` 一致；测量控制同第 4 节。
+- 原始数据：[results.summary.json](../../results/20261204T004638-cafa415/results.summary.json)；完整文件在本地 `tmp/big-results/`。
+- 用例状态：`merge_ops: inconclusive`。原因是 `baseline_1m`（0.0894 s）、`read_1m`（0.0951 s）、`write_1m`（0.0906 s）、`compare_500k`（0.0611 s）等档位的中位数低于 100 ms，另有少数语言的波动超过 20%；这是测量方法与下限造成的判定，不是正确性或回退。
+
+| 输入 | MYB 中位数 | Python 中位数 | 波动 MYB / Python | 完整进程比值 | 峰值工作集 MYB / Python |
+|---|---:|---:|---:|---:|---:|
+| baseline_1m | 0.0894 s | 0.1469 s | 22.3% / 7.4% | 0.6083 | 29.7 / 56.0 MB |
+| add_1m | 0.0931 s | 0.1469 s | 9.2% / 14.7% | 0.6338 | 29.7 / 56.0 MB |
+| branch_1m | 0.1208 s | 0.1419 s | 7.1% / 11.5% | 0.8512 | 29.7 / 56.6 MB |
+| read_1m | 0.0951 s | 0.1529 s | 9.2% / 12.2% | 0.6217 | 29.7 / 56.0 MB |
+| write_1m | 0.0906 s | 0.1271 s | 13.0% / 20.6% | 0.7125 | 29.7 / 56.0 MB |
+| compare_1m | 0.1090 s | 0.1900 s | 18.6% / 18.9% | 0.5739 | 29.7 / 56.3 MB |
+| call_1m | 0.1503 s | 0.1578 s | 9.8% / 5.3% | 0.9523 | 29.7 / 56.0 MB |
+| compare_500k | 0.0611 s | 0.1069 s | 16.0% / 6.9% | 0.5716 | 22.6 / 34.2 MB |
+| compare_2m | 0.2051 s | 0.3404 s | 12.7% / 4.6% | 0.6026 | 56.4 / 100.3 MB |
+
+相对 `baseline_1m` 的差分（ns/次）：add 3.7、branch 31.4、read 5.7、write 1.2、compare 19.6、call 60.9。本轮起点（`7fd4aea`）重跑的同口径差分为 add 5.0、branch 33.8、read 9.6、write 3.5、compare 21.2、call 65.2。S7 之后 `baseline` 因内置调用与 `append` 短路径本身变快，差分与绝对中位数需一起看；逐步数据见归因报告第 13 节。

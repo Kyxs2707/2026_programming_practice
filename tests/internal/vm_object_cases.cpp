@@ -55,6 +55,30 @@ MYB_TEST(vm_index_paths) {
     REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
     r = f.run("print(1[0]);");
     REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 槽位融合与通用路径共用数组语义：负下标、越界、类型与 String 回退保持一致。
+    r = f.run("fn edit(a,i,v){let old=a[i];a[i]=v;return old;}"
+              "let a=[1,2,3];print(edit(a,0,7));print(a[0]);"
+              "print(edit(a,-1,9));print(a[2]);print(a[-1]);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n7\n3\n9\n9\n");
+    r = f.run("fn get(a,i){return a[i];}let a=[1];print(get(a,1));");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Range);
+    r = f.run("fn set(a,i,v){a[i]=v;}let a=[1];set(a,-2,0);");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Range);
+    r = f.run("fn get(a,i){return a[i];}let a=[1];print(get(a,0.0));");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("fn set(a,i,v){a[i]=v;}let a=[1];set(a,true,2);");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("fn set(s,i,v){s[i]=v;}let s=\"ab\";set(s,0,1);");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("fn read(o,i){return o[i];}print(read(1,0));");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    r = f.run("fn char_at(s,i){return s[i];}let s=\"北邮\";print(char_at(s,-1));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "邮\n");
+    // 未初始化下标与常量下标保持原序列，错误分类不变。
+    r = f.run("fn f(){let a=[0];let k;a[k]=0;}f();");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Uninitialized);
+    r = f.run("fn f(){let a=[1];a[0]=2;return a[0];}print(f());");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "2\n");
 }
 
 MYB_TEST(vm_objects_gc) {

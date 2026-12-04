@@ -20,9 +20,11 @@ constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
     "DECL_LOCAL", "DECL_GLOBAL", "LOAD_LOCAL", "LOAD_GLOBAL",
     "STORE_LOCAL", "STORE_GLOBAL", "CLEAR_LOCALS", "UNARY", "BINARY",
     "COMPARE", "CHECK_BOOL", "JUMP", "JUMP_FALSE", "JUMP_TRUE",
-    "JUMP_IF_FALSE_COMPARE", "PRECALL", "CALL", "RETURN", "HALT", "BUILD_ARRAY",
-    "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_SLICE",
-    "SET_FIELD", "SET_INDEX", "INC_LOCAL", "DEC_LOCAL", "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
+    "JUMP_IF_FALSE_COMPARE", "JUMP_IF_FALSE_COMPARE_LOCAL", "PRECALL", "CALL", "RETURN", "HALT",
+    "BUILD_ARRAY",
+    "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_INDEX_LOCAL",
+    "GET_SLICE", "SET_FIELD", "SET_INDEX", "SET_INDEX_LOCAL", "INC_LOCAL", "DEC_LOCAL",
+    "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
 /** @brief 返回整次执行共用的操作码计数表；只由统计构建引用。 */
 std::array<std::uint64_t, kOpcodeCount> &opcode_counts() {
     static std::array<std::uint64_t, kOpcodeCount> counts{};
@@ -70,6 +72,11 @@ const CallSite &VM::call_site(const CodeUnit &unit, std::uint32_t index) {
     if (index >= unit.calls.size())
         invalid();
     return unit.calls[index];
+}
+const LocalCompare &VM::local_compare(const CodeUnit &unit, std::uint32_t index) {
+    if (index >= unit.local_compares.size())
+        invalid();
+    return unit.local_compares[index];
 }
 const StructSchema &VM::construction_schema(const CodeUnit &unit, std::uint32_t id,
                                            ErrorSite site) const {
@@ -141,7 +148,8 @@ void VM::ensure_frames(std::size_t required, ErrorSite site) {
 }
 void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     const auto parent_index = frames_.size() - 1;
-    const auto parent = frames_[parent_index];
+    // 内置分支不改变帧表与值区，借用父帧即可；用户分支在发布子帧前保存所需标量。
+    const auto &parent = frames_[parent_index];
     const auto &call = call_site(program_->units[parent.unit_id], id);
     // PRECALL 已在实参求值前检查目标与数量；核验器保证 CALL 与它配对，这里只保留内部不变量。
     if (parent.sp < call.arity)
@@ -154,16 +162,21 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         const auto &unit = program_->units[function.unit];
         if (unit.local_count < call.arity || unit.parameter_count != call.arity)
             invalid();
+        // 子帧发布会使帧表增长并可能搬移当前元素，发布前先取出父帧标量。
+        const auto parent_sp = parent.sp;
+        const auto parent_operand_base = parent.operand_base;
+        const auto parent_region_end = parent.region_end;
+        const auto parent_call_ip = parent.executing_ip;
         Frame child;
         child.unit_id = function.unit;
         child.function_id = resolved.function_index;
-        child.base = parent.region_end;
+        child.base = parent_region_end;
         child.operand_base = checked_region_end(child.base, unit.local_count,
                                                 std::numeric_limits<std::size_t>::max(), first_);
         child.region_end = checked_region_end(child.operand_base, unit.max_operand,
                                               std::numeric_limits<std::size_t>::max(), first_);
-        child.caller_arg_base = parent.sp - call.arity;
-        child.caller_call_ip = parent.executing_ip;
+        child.caller_arg_base = parent_sp - call.arity;
+        child.caller_call_ip = parent_call_ip;
         child.iteration_base = iterations_.size();
         // 准备期间只保存索引，父sp与实参根保持不变。
         store_.ensure(child.region_end, site);
@@ -171,12 +184,13 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         store_.clear(child.base, child.region_end);
         for (std::size_t i = 0; i < call.arity; ++i) {
             store_.value(child.base + i) =
-                store_.value(parent.operand_base + child.caller_arg_base + i);
+                store_.value(parent_operand_base + child.caller_arg_base + i);
             store_.state(child.base + i) = BindingState::Initialized;
         }
         frames_.push_back(child); // 容量准备成功后无分配发布，子参数根先接管。
         frames_[parent_index].sp = child.caller_arg_base;
-        store_.clear(parent.operand_base + child.caller_arg_base, parent.operand_base + parent.sp);
+        store_.clear(parent_operand_base + child.caller_arg_base,
+                     parent_operand_base + parent_sp);
         return;
     }
     if (resolved.kind != CallTargetKind::Builtin || !resolved.builtin)
@@ -185,13 +199,14 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     if (!target.invoke)
         fail(site, FailureDomain::Internal, ReasonCode::Invariant,
              "builtin callback is not implemented");
-    const auto base = parent.operand_base + parent.sp - call.arity;
+    const auto parent_sp = parent.sp;
+    const auto base = parent.operand_base + parent_sp - call.arity;
     RootedValue result(roots_);
     NativeContext context{heap_, roots_, io_, first_, *site.span, runtime_};
     // native期间禁止VM扩容，实参在回调及GC期间仍属于父帧有效栈。
     invoke_builtin(target, context, std::span<const Value>(&store_.value(base), call.arity), result);
     store_.clear(base, base + call.arity);
-    frames_.back().sp = parent.sp - call.arity;
+    frames_.back().sp = parent_sp - call.arity;
     push(result.get());
 }
 void VM::return_to_caller(RootedValue &result) {
@@ -293,6 +308,20 @@ void VM::execute(const CompiledProgram &program) {
         const auto local = [&](std::uint32_t slot) {
             assert(slot < unit->local_count);
             return frame->base + slot;
+        };
+        // 融合指令与 INC_LOCAL 共用同一内部检查：编译器只在词法上已初始化的局部上生成，
+        // 这里保留检查以防产物损坏；错误位置取当前指令，正常程序不会到达。
+        const auto initialized_local = [&](std::uint32_t slot) {
+            const auto index = local(slot);
+            const auto binding = state(index);
+            if (binding != BindingState::Initialized) {
+                if (binding == BindingState::Dormant)
+                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
+                         "undeclared variable");
+                fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
+                     "uninitialized variable");
+            }
+            return index;
         };
         // 操作数槽的绑定状态恒为 Dormant，出栈只需清除值。
         const auto clear_operands = [&](std::size_t begin, std::size_t finish) {
@@ -578,6 +607,29 @@ void VM::execute(const CompiledProgram &program) {
                 drop();
                 break;
             }
+            case Op::GET_INDEX_LOCAL: {
+                const auto receiver_index = initialized_local(ins.a);
+                const auto index_index = initialized_local(ins.b);
+                auto &receiver = values[receiver_index];
+                const auto &index = values[index_index];
+                // 与 GET_INDEX 相同的数组快路径；两个来源槽已初始化，读取不会失败。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto position = std::get_if<std::int64_t>(&index.data)) {
+                        const auto length = static_cast<std::int64_t>(array->ptr->elements.size());
+                        if (*position >= -length && *position < length) {
+                            const auto offset = static_cast<std::size_t>(
+                                *position < 0 ? *position + length : *position);
+                            push_value(array->ptr->elements[offset]);
+                            break;
+                        }
+                    }
+                }
+                RootedValue result(roots_);
+                SequenceOps(heap_, roots_)
+                    .get_index(receiver, index, make_site(), result);
+                push_value(result.get());
+                break;
+            }
             case Op::GET_SLICE: {
                 if (ins.a > 3)
                     invalid();
@@ -637,18 +689,34 @@ void VM::execute(const CompiledProgram &program) {
                 frame->sp -= 3;
                 break;
             }
+            case Op::SET_INDEX_LOCAL: {
+                need(1);
+                const auto receiver_index = initialized_local(ins.a);
+                const auto index_index = initialized_local(ins.b);
+                auto &receiver = values[receiver_index];
+                const auto &index = values[index_index];
+                const auto &item = value(top_index - 1);
+                // 与 SET_INDEX 相同的数组快路径；非数组与越界仍走通用路径。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto position = std::get_if<std::int64_t>(&index.data)) {
+                        const auto length = static_cast<std::int64_t>(array->ptr->elements.size());
+                        if (*position >= -length && *position < length) {
+                            const auto offset = static_cast<std::size_t>(
+                                *position < 0 ? *position + length : *position);
+                            array->ptr->elements[offset] = item;
+                            drop();
+                            break;
+                        }
+                    }
+                }
+                SequenceOps(heap_, roots_).set_index(receiver, index, item, make_site());
+                drop();
+                break;
+            }
             case Op::INC_LOCAL:
             case Op::DEC_LOCAL: {
                 // 编译器只在词法上已初始化的局部发射；状态检查保留以防产物损坏。
-                const auto index = frame->base + ins.a;
-                const auto binding = state(index);
-                if (binding != BindingState::Initialized) {
-                    if (binding == BindingState::Dormant)
-                        fail(make_site(), FailureDomain::Runtime, ReasonCode::Name,
-                             "undeclared variable");
-                    fail(make_site(), FailureDomain::Runtime, ReasonCode::Uninitialized,
-                         "uninitialized variable");
-                }
+                const auto index = initialized_local(ins.a);
                 const auto previous = value(index);
                 const auto operation =
                     ins.op == Op::INC_LOCAL ? BinaryOp::Add : BinaryOp::Subtract;
@@ -708,6 +776,29 @@ void VM::execute(const CompiledProgram &program) {
                         ValueOps::compare(operation, lhs, rhs, make_site()).data);
                 clear_operands(top_index - 2, top_index);
                 frame->sp -= 2;
+                if (!result)
+                    frame->next_ip = ins.a;
+                break;
+            }
+            case Op::JUMP_IF_FALSE_COMPARE_LOCAL: {
+                const auto &site = local_compare(*unit, ins.b);
+                const auto lhs_index = initialized_local(site.lhs);
+                const auto rhs_index = initialized_local(site.rhs);
+                const auto &lhs = values[lhs_index];
+                const auto &rhs = values[rhs_index];
+                // 槽位读取不会失败；整数快分支与通用比较给出同一结果和错误位置。
+                bool result = false, fast = false;
+                if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
+                    if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
+                        if (const auto compared = compare_int64(site.op, *a, *b)) {
+                            result = std::get<bool>(compared->data);
+                            fast = true;
+                        }
+                    }
+                }
+                if (!fast)
+                    result = std::get<bool>(
+                        ValueOps::compare(site.op, lhs, rhs, make_site()).data);
                 if (!result)
                     frame->next_ip = ins.a;
                 break;

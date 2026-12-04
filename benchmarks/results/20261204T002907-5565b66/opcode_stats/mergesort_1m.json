@@ -1,0 +1,122 @@
+{
+  "total": 543263172,
+  "opcodes": [
+    {
+      "name": "LOAD_LOCAL",
+      "count": 149432534,
+      "share": 0.2750647231430589
+    },
+    {
+      "name": "JUMP_IF_FALSE_COMPARE",
+      "count": 86932777,
+      "share": 0.1600196396158435
+    },
+    {
+      "name": "INC_LOCAL",
+      "count": 81000000,
+      "share": 0.1490990079482141
+    },
+    {
+      "name": "GET_INDEX_LOCAL",
+      "count": 77433126,
+      "share": 0.14253336134480324
+    },
+    {
+      "name": "JUMP",
+      "count": 55464341,
+      "share": 0.10209479283458589
+    },
+    {
+      "name": "SET_INDEX_LOCAL",
+      "count": 40000000,
+      "share": 0.07362913972751313
+    },
+    {
+      "name": "STORE_LOCAL",
+      "count": 8000121,
+      "share": 0.014726050673650301
+    },
+    {
+      "name": "DECL_LOCAL",
+      "count": 7000073,
+      "share": 0.0128852338254948
+    },
+    {
+      "name": "CALL",
+      "count": 7000008,
+      "share": 0.012885114178142743
+    },
+    {
+      "name": "PRECALL",
+      "count": 7000008,
+      "share": 0.012885114178142743
+    },
+    {
+      "name": "CONST",
+      "count": 6000073,
+      "share": 0.011044505332306973
+    },
+    {
+      "name": "BINARY",
+      "count": 5000055,
+      "share": 0.009203743706006268
+    },
+    {
+      "name": "CLEAR_LOCALS",
+      "count": 4000028,
+      "share": 0.007362965513149122
+    },
+    {
+      "name": "DROP",
+      "count": 4000002,
+      "share": 0.0073629176542083
+    },
+    {
+      "name": "ITER_NEXT",
+      "count": 3000003,
+      "share": 0.005522191001748965
+    },
+    {
+      "name": "LOAD_GLOBAL",
+      "count": 2000004,
+      "share": 0.0036814643492896295
+    },
+    {
+      "name": "BUILD_ARRAY",
+      "count": 4,
+      "share": 7.3629139727513134e-09
+    },
+    {
+      "name": "DECL_GLOBAL",
+      "count": 3,
+      "share": 5.522185479563485e-09
+    },
+    {
+      "name": "ITER_BEGIN",
+      "count": 3,
+      "share": 5.522185479563485e-09
+    },
+    {
+      "name": "ITER_END",
+      "count": 3,
+      "share": 5.522185479563485e-09
+    },
+    {
+      "name": "STORE_GLOBAL",
+      "count": 3,
+      "share": 5.522185479563485e-09
+    },
+    {
+      "name": "RETURN",
+      "count": 2,
+      "share": 3.6814569863756567e-09
+    },
+    {
+      "name": "HALT",
+      "count": 1,
+      "share": 1.8407284931878284e-09
+    }
+  ],
+  "script": "benchmarks\\cases\\mergesort\\mergesort.myb",
+  "stdin": "benchmarks\\cases\\mergesort\\data\\case11.in"
+}

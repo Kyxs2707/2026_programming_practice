@@ -30,14 +30,16 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
     if (!count || count > limit || count != unit.locations.size() ||
         unit.parameter_count > unit.local_count || unit.constants.size() > limit ||
         unit.calls.size() > limit || unit.constructions.size() > limit ||
-        unit.iterations.size() > limit ||
+        unit.local_compares.size() > limit || unit.iterations.size() > limit ||
         unit.statement_boundaries.size() != unit.boundary_iterations.size())
         bad();
     // 先检查所有指令的形状及索引，死代码同样不能隐藏生成缺陷。
     for (const auto ins : unit.instructions) {
         const bool uses_b = ins.op == Op::CLEAR_LOCALS || ins.op == Op::CHECK_FIELD ||
                             ins.op == Op::ITER_NEXT || ins.op == Op::INC_LOCAL ||
-                            ins.op == Op::DEC_LOCAL || ins.op == Op::JUMP_IF_FALSE_COMPARE;
+                            ins.op == Op::DEC_LOCAL || ins.op == Op::JUMP_IF_FALSE_COMPARE ||
+                            ins.op == Op::JUMP_IF_FALSE_COMPARE_LOCAL ||
+                            ins.op == Op::GET_INDEX_LOCAL || ins.op == Op::SET_INDEX_LOCAL;
         if (!uses_b && ins.b)
             bad();
         switch (ins.op) {
@@ -49,6 +51,11 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
         case Op::LOAD_LOCAL:
         case Op::STORE_LOCAL:
             if (ins.a >= unit.local_count)
+                bad();
+            break;
+        case Op::GET_INDEX_LOCAL:
+        case Op::SET_INDEX_LOCAL:
+            if (ins.a >= unit.local_count || ins.b >= unit.local_count)
                 bad();
             break;
         case Op::INC_LOCAL:
@@ -81,6 +88,10 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
         case Op::JUMP_IF_FALSE_COMPARE:
             if (ins.a >= count ||
                 ins.b > static_cast<std::uint32_t>(CompareOp::GreaterEqual))
+                bad();
+            break;
+        case Op::JUMP_IF_FALSE_COMPARE_LOCAL:
+            if (ins.a >= count || ins.b >= unit.local_compares.size())
                 bad();
             break;
         case Op::PRECALL:
@@ -137,6 +148,11 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
     }
     for (const auto site : unit.iterations)
         if (site.slot >= unit.local_count)
+            bad();
+    for (const auto &site : unit.local_compares)
+        if (site.lhs >= unit.local_count || site.rhs >= unit.local_count ||
+            static_cast<std::uint32_t>(site.op) >
+                static_cast<std::uint32_t>(CompareOp::GreaterEqual))
             bad();
     for (std::size_t i = 0; i < unit.statement_boundaries.size(); ++i) {
         if (unit.statement_boundaries[i] >= count)
@@ -207,6 +223,12 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
                 consume = 2;
                 produce = 1;
                 break;
+            case Op::GET_INDEX_LOCAL:
+                produce = 1;
+                break;
+            case Op::SET_INDEX_LOCAL:
+                consume = 1;
+                break;
             case Op::GET_SLICE:
                 consume = 1 + ((ins.a & 1) != 0) + ((ins.a & 2) != 0);
                 produce = 1;
@@ -231,6 +253,8 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
                 break;
             case Op::JUMP_IF_FALSE_COMPARE:
                 consume = 2;
+                break;
+            case Op::JUMP_IF_FALSE_COMPARE_LOCAL:
                 break;
             case Op::PRECALL:
                 state.calls.emplace_back(ins.a, state.depth);
@@ -314,6 +338,7 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
             case Op::JUMP_FALSE:
             case Op::JUMP_TRUE:
             case Op::JUMP_IF_FALSE_COMPARE:
+            case Op::JUMP_IF_FALSE_COMPARE_LOCAL:
                 seed(ins.a, state);
                 seed(ip + 1, state);
                 break;
