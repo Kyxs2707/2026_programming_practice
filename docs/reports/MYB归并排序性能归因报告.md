@@ -551,7 +551,7 @@ S8 尝试把分派循环的指令位置、局部区起点、操作数区起点�
 | DROP | 4,000,002 | 0.98% | 0.51% |
 | ITER_NEXT | 3,000,003 | 0.73% | 0.39% |
 | LOAD_GLOBAL | 2,000,004 | 0.49% | 0.26% |
-| 其余 19 项 | 合计 19 | 0.00% | — |
+| 其余 7 项 | 合计 19 | 0.00% | — |
 | 合计 | 408,830,744 | 100.00% | 778,129,424 |
 
 合计从 778,129,424 降到 408,830,744（−47.5%）。`LOAD_LOCAL` 从 384,298,786 降到 15,000,106，说明下标与条件比较的操作数读取基本被融合指令吸收；`JUMP_IF_FALSE_COMPARE` 的剩余部分主要是 `nums[i] <= nums[j]` 这类带下标读取的数据比较，以及 `len(part) > 0` 等非槽位操作数。S7 不改指令条数，S8 已回退。
@@ -586,4 +586,4 @@ cmake --build build/stats --parallel
 python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/mergesort/mergesort.myb --stdin benchmarks/cases/mergesort/data/case11.in --expect benchmarks/cases/mergesort/data/case11.out --json benchmarks/results/<结果目录>/opcode_stats/mergesort_1m.json
 ```
 
-六个结果目录（本轮起点两个、S6a、S6b、S7、S8）已提交 `results.summary.json`，S6a、S6b、S8 另含 `opcode_stats/mergesort_1m.json`；完整 `results.json` 按首轮惯例移到本地 `tmp/big-results/`，不入库。
+六个结果目录（本轮起点两个、S6a、S6b、S7、S8）已提交 `results.summary.json`，S6a 与 S6b 另含 `opcode_stats/mergesort_1m.json`；完整 `results.json` 按首轮惯例移到本地 `tmp/big-results/`，不入库。
