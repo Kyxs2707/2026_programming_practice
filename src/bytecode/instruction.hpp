@@ -29,6 +29,7 @@ enum class Op : std::uint16_t {
     JUMP_FALSE,   ///< a=绝对指令号；消费严格 Bool 条件，1→0。
     JUMP_TRUE,    ///< a=绝对指令号；消费严格 Bool 条件，1→0。
     JUMP_IF_FALSE_COMPARE, ///< a=目标指令号、b=比较种类；比较为假时转移，2→0。
+    JUMP_IF_FALSE_COMPARE_LOCAL, ///< a=目标指令号、b=比较站点号；读取两个已初始化局部比较，假时转移，0→0。
     PRECALL,      ///< a=调用点号；预检用户函数或内置的目标及数量，0→0。
     CALL,         ///< a=调用点号；消费 k 个实参并接收一个结果，k→1。
     RETURN,       ///< a=b=0；返回一个结果并统一清理当前帧。

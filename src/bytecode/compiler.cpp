@@ -512,6 +512,17 @@ void BytecodeCompiler::condition(const Expr &expr, SourceSpan fallback_span,
     if (auto *binary = dynamic_cast<const BinaryExpr *>(current)) {
         const auto operation = binary->op();
         if (const auto *compare = std::get_if<CompareOp>(&operation)) {
+            // 两侧都是已初始化局部时，融合读取两个槽位；读取不会失败，错误位置仍取比较运算符。
+            if (const auto lhs = initialized_local(binary->left())) {
+                if (const auto rhs = initialized_local(binary->right())) {
+                    const auto site = index_of(unit_->local_compares.size(),
+                                               {first_, binary->operator_span()});
+                    unit_->local_compares.push_back({*lhs, *rhs, *compare});
+                    false_jumps.push_back(emit(Op::JUMP_IF_FALSE_COMPARE_LOCAL,
+                                               binary->operator_span(), std::uint32_t{0}, site));
+                    return;
+                }
+            }
             // 比较结果必为 Bool；融合跳转把错误位置保留在比较运算符上。
             binary->left().accept(*this);
             binary->right().accept(*this);

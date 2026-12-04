@@ -20,7 +20,8 @@ constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
     "DECL_LOCAL", "DECL_GLOBAL", "LOAD_LOCAL", "LOAD_GLOBAL",
     "STORE_LOCAL", "STORE_GLOBAL", "CLEAR_LOCALS", "UNARY", "BINARY",
     "COMPARE", "CHECK_BOOL", "JUMP", "JUMP_FALSE", "JUMP_TRUE",
-    "JUMP_IF_FALSE_COMPARE", "PRECALL", "CALL", "RETURN", "HALT", "BUILD_ARRAY",
+    "JUMP_IF_FALSE_COMPARE", "JUMP_IF_FALSE_COMPARE_LOCAL", "PRECALL", "CALL", "RETURN", "HALT",
+    "BUILD_ARRAY",
     "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_INDEX_LOCAL",
     "GET_SLICE", "SET_FIELD", "SET_INDEX", "SET_INDEX_LOCAL", "INC_LOCAL", "DEC_LOCAL",
     "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
@@ -71,6 +72,11 @@ const CallSite &VM::call_site(const CodeUnit &unit, std::uint32_t index) {
     if (index >= unit.calls.size())
         invalid();
     return unit.calls[index];
+}
+const LocalCompare &VM::local_compare(const CodeUnit &unit, std::uint32_t index) {
+    if (index >= unit.local_compares.size())
+        invalid();
+    return unit.local_compares[index];
 }
 const StructSchema &VM::construction_schema(const CodeUnit &unit, std::uint32_t id,
                                            ErrorSite site) const {
@@ -762,6 +768,29 @@ void VM::execute(const CompiledProgram &program) {
                         ValueOps::compare(operation, lhs, rhs, make_site()).data);
                 clear_operands(top_index - 2, top_index);
                 frame->sp -= 2;
+                if (!result)
+                    frame->next_ip = ins.a;
+                break;
+            }
+            case Op::JUMP_IF_FALSE_COMPARE_LOCAL: {
+                const auto &site = local_compare(*unit, ins.b);
+                const auto lhs_index = initialized_local(site.lhs);
+                const auto rhs_index = initialized_local(site.rhs);
+                const auto &lhs = values[lhs_index];
+                const auto &rhs = values[rhs_index];
+                // 槽位读取不会失败；整数快分支与通用比较给出同一结果和错误位置。
+                bool result = false, fast = false;
+                if (const auto a = std::get_if<std::int64_t>(&lhs.data)) {
+                    if (const auto b = std::get_if<std::int64_t>(&rhs.data)) {
+                        if (const auto compared = compare_int64(site.op, *a, *b)) {
+                            result = std::get<bool>(compared->data);
+                            fast = true;
+                        }
+                    }
+                }
+                if (!fast)
+                    result = std::get<bool>(
+                        ValueOps::compare(site.op, lhs, rhs, make_site()).data);
                 if (!result)
                     frame->next_ip = ins.a;
                 break;

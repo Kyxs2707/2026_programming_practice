@@ -51,6 +51,25 @@ MYB_TEST(vm_condition_paths) {
     // 非比较条件仍由条件跳转严格检查 Bool。
     r = f.run("while(1){}");
     REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 两个操作数都是已初始化局部时，槽位比较与通用路径给出同一结果。
+    r = f.run("fn f(a,b){if(a<=b){return 1;}return 0;}"
+              "print(f(1,2));print(f(2,1));print(f(2,2));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n1\n");
+    r = f.run("fn f(a,b){if(a<b){return 1;}return 0;}print(f(1.5,2.5));print(f(2.5,1.5));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n");
+    r = f.run("fn f(a,b){if(a<b){return 1;}return 0;}print(f(\"a\",\"b\"));print(f(\"b\",\"a\"));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n");
+    r = f.run("fn f(a,b,c,d){if(a<b&&c<d){return 1;}return 0;}"
+              "print(f(1,2,3,4));print(f(1,2,4,3));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n");
+    r = f.run("fn f(n){let i=0;do{i+=1;}while(i<n);return i;}print(f(3));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "3\n");
+    // 槽位读取不会失败；比较本身仍按运算符位置报告类型错误。
+    r = f.run("fn f(a,b){if(a<b){return 1;}return 0;}print(f(true,false));");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 未初始化局部不登记站点，错误分类保持 Uninitialized。
+    r = f.run("fn f(){let a=1;let b;if(a<b){return 1;}return 0;}f();");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Uninitialized);
 }
 
 MYB_TEST(vm_growth_failure) {
