@@ -1,6 +1,6 @@
 # MYB 归并排序性能归因报告
 
-> 2026-12-04 追记：解释器优化已按第 12 节分步实施并复测，mergesort n=1M 中位数从 9.5257 s 降到 2.6158 s。
+> 2026-12-04 追记：解释器优化已按第 12 节分步实施并复测，mergesort n=1M 中位数从 9.5257 s 降到 2.6158 s。同日第二轮从 dev `7fd4aea` 继续 S6a、S6b、S7，进一步降到 1.9689 s；S8 尝试因负收益回退，见第 13 节。
 
 ## 1. 结论摘要
 
@@ -430,3 +430,160 @@ print(join(parts, " "));
 ```powershell
 python tmp/perf-stages/harness.py
 ```
+
+## 13. 第二轮优化记录（2026-12-04）
+
+首轮 S1–S5 已合入 `dev`（合并提交 `7fd4aea`）。第二轮从该提交新建分支 `feat/interpreter-slot-operands`，按 S6a → S6b → S7 → S8 的顺序实施；每项单独提交并跑 Debug、Release 的 `tools/ci.ps1`，再用 Release 构建、独立结果目录、10 轮全量测量。脚本、`case.json`、输入、期望输出与测量阈值均未改动。
+
+本轮起点用 `dev` 的 `7fd4aea` 单独构建 Release 后测量，避免跨时段漂移：全量目录 [20261204T002426-7fd4aea](../../benchmarks/results/20261204T002426-7fd4aea/results.summary.json)；同一次运行中 `merge_ops` 判 inconclusive，按首轮惯例单独重跑为 [20261204T002826-7fd4aea](../../benchmarks/results/20261204T002826-7fd4aea/results.summary.json)，差分表采用重跑数据。
+
+### 13.1 结果摘要
+
+| 指标 | 本轮起点（`7fd4aea`） | 第二轮完成（`cafa415`） | 变化 |
+|---|---:|---:|---:|
+| mergesort n=1M 中位数 | 2.6154 s | 1.9689 s | −24.7% |
+| mergesort n=500k 中位数 | 1.2895 s | 1.0040 s | −22.1% |
+| mergesort n=200k 中位数 | 0.5084 s | 0.3821 s | −24.8% |
+| mergesort n=100k 中位数 | 0.2476 s | 0.1912 s | −22.8% |
+| 1M 的 MYB/Python 完整进程比值 | 0.5652 | 0.4297 | MYB 快于 Python |
+| 1M 峰值工作集 | 141.8 MB | 141.3 MB | 不变 |
+| 1M 执行的操作码条数 | 778,129,424 | 408,830,744 | −47.5% |
+| integer_dispatch n=1M 中位数 | 0.1566 s | 0.1591 s | 噪声范围 |
+| 相对首轮报告中的 10.4629 s | — | 1.9689 s | 累计 −81.2% |
+
+`cafa415` 是 S7 的提交，也是本轮最终代码状态；S8 尝试后回退（见 13.6），回退提交为 `53a3d42`。S8 回退后的代码与 `cafa415` 完全一致，因此最终数据沿用 S7 的结果目录。
+
+### 13.2 mergesort 分步数据
+
+每格是 MYB 中位数（秒），数据来自对应结果目录的 `results.summary.json`；状态是驱动对全部四档的判定。
+
+| 阶段 | 提交 | n=100k | n=200k | n=500k | n=1M | 1M 波动 | 1M 相对上一步 | 状态 |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| 本轮起点 | `7fd4aea` | 0.2476 | 0.5084 | 1.2895 | 2.6154 | 2.8% | — | passed |
+| S6a 局部下标读写融合 | `5565b66` | 0.2177 | 0.4362 | 1.1228 | 2.2480 | 1.4% | −14.0% | inconclusive |
+| S6b 局部槽条件比较跳转 | `3a354ac` | 0.1982 | 0.3990 | 1.0258 | 2.0555 | 1.6% | −8.6% | passed |
+| S7 内置调用与显示短路径 | `cafa415` | 0.1912 | 0.3821 | 1.0040 | 1.9689 | 6.0% | −4.2% | passed |
+| S8 分派热状态（已回退） | `8e5894c` | 0.2030 | 0.4076 | 1.0565 | 2.1176 | 2.2% | +7.6% | 回退 |
+
+S6a 的 n=100k 只有一轮 0.541 s，其余九轮 0.214–0.225 s，驱动据此判 inconclusive；四档中位数与相邻运行一致，未剔除轮次。S8 的同机交替复核见 13.6。
+
+### 13.3 峰值工作集
+
+`results.summary.json` 的每个输入保存每轮子进程 Windows 峰值工作集的中位数，单位 MB。
+
+| 阶段 | MYB 100k | MYB 200k | MYB 500k | MYB 1M | Python 100k | Python 200k | Python 500k | Python 1M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 本轮起点 | 22.2 | 39.6 | 91.9 | 141.8 | 21.9 | 31.3 | 61.4 | 110.9 |
+| S6a | 22.2 | 39.5 | 91.9 | 141.2 | 21.9 | 32.6 | 61.4 | 110.9 |
+| S6b | 21.3 | 39.5 | 92.0 | 141.2 | 21.9 | 31.3 | 61.4 | 110.9 |
+| S7 | 21.3 | 39.5 | 92.0 | 141.3 | 21.9 | 32.0 | 61.4 | 110.9 |
+| S8 尝试（已回退） | 21.3 | 39.6 | 92.0 | 141.3 | 21.9 | 31.3 | 61.4 | 110.9 |
+
+峰值工作集在本轮各阶段没有实质变化：新增指令只读写已有局部槽，不分配受管对象，也没有改对象表示、数组与字符串分配策略或 GC 阈值。1M 档的 ±0.6 MB 差异属于每轮进程级噪声。
+
+### 13.4 merge_ops 分步数据
+
+各模式 n=1M 的 MYB 中位数（秒）。`baseline` 是驱动内置的对照模式名，不是本轮起点；它先构造 `a[i] = i` 再执行固定循环体。S7 之后 `baseline` 本身因内置调用与 `append` 短路径变快，因此后续差分与较早阶段不可直接横比。
+
+| 阶段 | baseline | add | branch | read | write | compare | call |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 本轮起点（重跑） | 0.1089 | 0.1139 | 0.1427 | 0.1185 | 0.1124 | 0.1301 | 0.1741 |
+| S6a | 0.1089 | 0.1130 | 0.1412 | 0.1135 | 0.1095 | 0.1270 | 0.1685 |
+| S6b | 0.1050 | 0.1085 | 0.1350 | 0.1093 | 0.1044 | 0.1223 | 0.1654 |
+| S7 | 0.0894 | 0.0931 | 0.1208 | 0.0951 | 0.0906 | 0.1090 | 0.1503 |
+
+相对 `baseline_1m` 的差分（ns/次，工作量 100 万）：
+
+| 阶段 | add | branch | read | write | compare | call |
+|---|---:|---:|---:|---:|---:|---:|
+| 本轮起点（重跑） | 5.0 | 33.8 | 9.6 | 3.5 | 21.2 | 65.2 |
+| S6a | 4.1 | 32.3 | 4.6 | 0.6 | 18.1 | 59.6 |
+| S6b | 3.5 | 30.0 | 4.3 | −0.6 | 17.3 | 60.4 |
+| S7 | 3.7 | 31.4 | 5.7 | 1.2 | 19.6 | 60.9 |
+
+读路径差分从 9.6 ns 降到 4.3 ns（S6b），call 从 65.2 ns 降到 60.9 ns（S7），与“去掉下标操作数读取、缩短内置调用”的改动一致。`compare` 模式含两个下标读，其中 `a[i+1]` 的下标是表达式，只融合了接收者之外的其余部分，差分下降幅度小于读路径。`compare_500k` 在本轮多次运行中低于 100 ms，驱动按测量下限判 inconclusive，不是正确性失败。
+
+### 13.5 integer_dispatch 分步数据
+
+| 阶段 | n=1M | n=2M | n=3M | 状态 |
+|---|---:|---:|---:|---|
+| 本轮起点 | 0.1566 | 0.2981 | 0.4389 | inconclusive |
+| S6a | 0.1562 | 0.2975 | 0.4418 | inconclusive |
+| S6b | 0.1592 | 0.3038 | 0.4506 | inconclusive |
+| S7 | 0.1591 | 0.3036 | 0.4487 | passed |
+
+该用例的循环变量与累加变量都是文件顶层全局名称，本轮融合只作用于函数内的已初始化局部槽，因此三档变化都在噪声范围内。起点与 S6b 的 inconclusive 来自个别轮次离群（起点 n=1M 有一轮 0.243 s；S6b n=3m 有一轮 0.600 s），中位数未被影响。
+
+### 13.6 S8 负结果与回退
+
+S8 尝试把分派循环的指令位置、局部区起点、操作数区起点与有效栈深缓存到局部变量，只在可能分配或触发 GC 的操作前把栈深写回帧，提交为 `8e5894c`。Debug、Release CI 均通过，但 Release 测量显示整体变慢：
+
+| 输入 | S7（`cafa415`） | S8（`8e5894c`） | 变化 |
+|---|---:|---:|---:|
+| n=100k | 0.1901 s | 0.1995 s | +4.9% |
+| n=200k | 0.3808 s | 0.4120 s | +8.2% |
+| n=500k | 0.9924 s | 1.0427 s | +5.1% |
+| n=1M | 1.9709 s | 2.0872 s | +5.9% |
+
+上表是同一时段、同一机器上两个 Release 构建交替运行 `--case mergesort --rounds 10` 的结果；同组 Python 1M 中位数分别为 4.6066 s 与 4.6046 s，说明机器状态没有同向漂移。S8 的独立全量目录为 [20261204T005617-8e5894c](../../benchmarks/results/20261204T005617-8e5894c/results.summary.json)（1M 2.1176 s），与交替测量结论一致。
+
+结论：把四个热字段同时放进局部变量增加了寄存器压力，循环内反而出现更多溢出访问，收益为负。已用 `53a3d42` 回退 S8；回退后的代码树与 `cafa415` 完全一致，并重新运行了 Debug、Release CI。S8 的测量目录保留作证据，交替测量数据留在本地 `tmp/ab/`，不入库。
+
+### 13.7 第二轮后的操作码分布
+
+统计构建：`cmake -S . -B build/stats -G Ninja -DCMAKE_BUILD_TYPE=Release -DMYB_OPCODE_STATS=ON`，再运行 n=1M 的 `mergesort`：`python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/mergesort/mergesort.myb --stdin benchmarks/cases/mergesort/data/case11.in --expect benchmarks/cases/mergesort/data/case11.out --json benchmarks/results/20261204T003852-3a354ac/opcode_stats/mergesort_1m.json`。
+
+| opcode | 次数 | 占比 | 第一轮后占比 |
+|---|---:|---:|---:|
+| INC_LOCAL | 81,000,000 | 19.81% | 10.41% |
+| GET_INDEX_LOCAL | 77,433,126 | 18.94% | —（原为 LOAD + LOAD + GET_INDEX） |
+| JUMP_IF_FALSE_COMPARE_LOCAL | 67,216,214 | 16.44% | —（原为 LOAD + LOAD + JUMP_IF_FALSE_COMPARE） |
+| JUMP | 55,464,341 | 13.57% | 7.13% |
+| SET_INDEX_LOCAL | 40,000,000 | 9.78% | —（原为 LOAD + LOAD + SET_INDEX） |
+| JUMP_IF_FALSE_COMPARE | 19,716,563 | 4.82% | 11.17% |
+| LOAD_LOCAL | 15,000,106 | 3.67% | 49.39% |
+| STORE_LOCAL | 8,000,121 | 1.96% | 1.03% |
+| DECL_LOCAL | 7,000,073 | 1.71% | 0.90% |
+| CALL / PRECALL | 各 7,000,008 | 各 1.71% | 各 0.90% |
+| CONST | 6,000,073 | 1.47% | 0.77% |
+| BINARY | 5,000,055 | 1.22% | 0.64% |
+| CLEAR_LOCALS | 4,000,028 | 0.98% | 0.51% |
+| DROP | 4,000,002 | 0.98% | 0.51% |
+| ITER_NEXT | 3,000,003 | 0.73% | 0.39% |
+| LOAD_GLOBAL | 2,000,004 | 0.49% | 0.26% |
+| 其余 19 项 | 合计 19 | 0.00% | — |
+| 合计 | 408,830,744 | 100.00% | 778,129,424 |
+
+合计从 778,129,424 降到 408,830,744（−47.5%）。`LOAD_LOCAL` 从 384,298,786 降到 15,000,106，说明下标与条件比较的操作数读取基本被融合指令吸收；`JUMP_IF_FALSE_COMPARE` 的剩余部分主要是 `nums[i] <= nums[j]` 这类带下标读取的数据比较，以及 `len(part) > 0` 等非槽位操作数。S7 不改指令条数，S8 已回退。
+
+### 13.8 每步验证与提交
+
+| 阶段 | 提交 | 主要文件 | Debug CI | Release CI | 结果目录 | 操作码合计 |
+|---|---|---|---|---|---|---|
+| S6a | `5565b66` | `instruction.hpp`、`compiler.*`、`verify.cpp`、`vm.cpp`、测试、设计文档 | 通过 | 通过 | [20261204T002907-5565b66](../../benchmarks/results/20261204T002907-5565b66/results.summary.json) | 543,263,172 |
+| S6b | `3a354ac` | `instruction.hpp`、`program.hpp`、`compiler.cpp`、`verify.cpp`、`vm.*`、测试、设计文档 | 通过 | 通过 | [20261204T003852-3a354ac](../../benchmarks/results/20261204T003852-3a354ac/results.summary.json) | 408,830,744 |
+| S7 | `cafa415` | `vm.cpp`、`display.cpp`、`array_builtins.cpp`、设计文档 | 通过 | 通过 | [20261204T004638-cafa415](../../benchmarks/results/20261204T004638-cafa415/results.summary.json) | 不变 |
+| S8 | `8e5894c`（回退） | `vm.cpp`、设计文档 | 通过 | 通过 | [20261204T005617-8e5894c](../../benchmarks/results/20261204T005617-8e5894c/results.summary.json) | 不变 |
+| 回退 | `53a3d42` | 撤销 S8 | 通过 | 通过 | — | 不变 |
+
+Debug CI 运行 174 项内部测试、65 项驱动测试、17 项 CLI 测试和 504 项默认黑盒；新增 `bytecode_index_fusions`、`bytecode_condition_slots` 两个内部测试，并扩充 `bytecode_verify`、`vm_index_paths`、`vm_condition_paths`。Release CI 运行构建隔离核验、17 项 CLI、504 项黑盒和 B01/B02 规模增长检查。S6a、S6b、S7 的 Debug、Release 均一次通过；S8 回退后重跑也一次通过。
+
+语义与错误行为的验证覆盖：新增指令的槽位必须在局部区；未初始化局部不生成站点/融合（保持 Uninitialized）；负下标、越界、索引类型错误与 String 回退沿用原消息和范围；`SET_INDEX_LOCAL` 只在普通赋值的目标位置生成，复合赋值与 `++`/`--` 保持原序列；条件槽位比较在比较运算符位置报告类型错误。新增指令不分配受管对象，可能分配的原路径继续使用临时根。
+
+### 13.9 复现
+
+```powershell
+# 构建与全量检查（每条提交与回退后各跑一次）
+pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64
+pwsh -File ./tools/ci.ps1 -Configuration Release -Msys2Root D:/msys64
+
+# 每步测量：新目录，10 轮；<UTC时间>-<提交号>
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --all --rounds 10 --output benchmarks/results/<UTC时间>-<提交号>
+
+# 操作码统计（S6a、S6b）
+cmake -S . -B build/stats -G Ninja -DCMAKE_BUILD_TYPE=Release -DMYB_OPCODE_STATS=ON
+cmake --build build/stats --parallel
+python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/mergesort/mergesort.myb --stdin benchmarks/cases/mergesort/data/case11.in --expect benchmarks/cases/mergesort/data/case11.out --json benchmarks/results/<结果目录>/opcode_stats/mergesort_1m.json
+```
+
+六个结果目录（本轮起点两个、S6a、S6b、S7、S8）已提交 `results.summary.json`，S6a、S6b、S8 另含 `opcode_stats/mergesort_1m.json`；完整 `results.json` 按首轮惯例移到本地 `tmp/big-results/`，不入库。
