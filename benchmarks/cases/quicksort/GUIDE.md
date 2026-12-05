@@ -73,3 +73,7 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 - CPU 中位数与完整进程耗时接近，本负载以计算为主。
 - 原始数据：[results.summary.json](../../results/20261205T150139-0280255/results.summary.json)；完整 `results.json` 约 918 MB，已移到本地 `tmp/big-results/20261205T150139-0280255.results.json`，不进入版本库。
 - 复现命令见第 4 节；结果目录为 `benchmarks/results/20261205T150139-0280255`。
+
+## 7. 归因分析
+
+差分微基准、规模指数与 opcode 分布的详细分析见 [MYB 快速排序性能归因报告](../../../docs/reports/MYB快速排序性能归因报告.md)。本记录不重复原因分析。

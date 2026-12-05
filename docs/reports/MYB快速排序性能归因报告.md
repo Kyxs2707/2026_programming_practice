@@ -1,0 +1,225 @@
+# MYB 快速排序性能归因报告
+
+> 2026-12-05：基于 quicksort 初始测量、quicksort_ops 差分微基准与 opcode 统计的归因。本报告只分析，不修改解释器。
+
+## 1. 结论摘要
+
+- **总体**：n=1,000,000 时 MYB 快速排序 2.4293 s，Python 3.6189 s，完整进程比值 **0.6713**；三档输入 MYB 均快于 Python。
+- **规模**：扣除启动后，200k→500k 的规模指数 α 为 1.1035，500k→1M 为 0.9892，全程 1.0543；没有接近 2.0 的平方退化。
+- **指令分布**：n=1M 共执行 539,863,513 条指令。下标读写 26.1%，局部槽读写 20.8%，控制转移 23.0%，块级局部的声明与清理 15.9%。
+- **候选优化点**（按数据量排序，均未实施）：
+  1. 块级局部的声明/清理：`DECL_LOCAL` 31,518,514 次 + `CLEAR_LOCALS` 54,366,442 次，合计 15.9% 指令。
+  2. 下标比较与分支：`JUMP_IF_FALSE_COMPARE` 39,395,570 次，每次前置 `GET_INDEX_LOCAL` 与 `LOAD_LOCAL`；融合可去掉约 7,880 万条指令。
+  3. 用户函数调用/返回：1,333,854 次 `RETURN`；递归微基准每次调用 93.0 ns，Python 为 24.4 ns。
+  4. 循环回边 `JUMP` 55,006,759 次，占 10.2%；旋转循环可减少部分无条件跳转。
+- **上限估算**：若按 4.5 ns/指令平均成本，候选 1 最多约 0.24 s，候选 2 最多约 0.35 s；实际受融合指令自身成本、缓存与 GC 影响，应低于该值。
+
+## 2. 测量环境与命令
+
+| 项目 | 值 |
+|---|---|
+| 机器 | Windows 11 `10.0.26300`，AMD64 Family 25 Model 117 Stepping 2，16 个逻辑 CPU，32 GB |
+| 构建 | Release `build/release/myb.exe`，提交 `0280255`（解释器源码与 `792b2c0` 相同） |
+| 对照 | UCRT64 Python 3.12.12 |
+| 控制 | 单逻辑 CPU（掩码 16384，即 CPU 14）、`ABOVE_NORMAL_PRIORITY_CLASS`、逐子进程核对、退出后恢复 |
+| 轮次 | 每个输入预热 1 次，两种语言交替 10 轮 |
+
+正式测量：
+
+```powershell
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort --rounds 10 --output benchmarks/results/20261205T150139-0280255
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152049-546d297
+```
+
+- quicksort 结果：[results.summary.json](../../benchmarks/results/20261205T150139-0280255/results.summary.json)。
+- quicksort_ops 结果：[results.json](../../benchmarks/results/20261205T152049-546d297/results.json)。该用例因 `read_2m` Python 波动 22.7%、`write_2m` MYB 波动 21.6% 判 `inconclusive`；中位数在多次试跑中稳定，本报告采用该次中位数作差分，波动两项只作参考。
+- opcode 计数：[quicksort_1m.json](../../benchmarks/results/20261205T150139-0280255/opcode_stats/quicksort_1m.json)。
+
+## 3. 第 1 步：模块对比
+
+数据来自 quicksort 的 [results.summary.json](../../benchmarks/results/20261205T150139-0280255/results.summary.json)。“扣除启动后比值”= (MYB 中位数 − MYB 启动对照) / (Python 中位数 − Python 启动对照)。
+
+| 输入 | 工作量 | MYB 中位数 | Python 中位数 | 比值 | 扣除启动后比值 | MYB 纳秒/元素 | Python 纳秒/元素 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| n_200k | 200,000 | 0.4581 s | 0.6305 s | 0.7265 | 0.7410 | 2,290.4 | 3,152.6 |
+| n_500k | 500,000 | 1.2316 s | 1.7346 s | 0.7100 | 0.7148 | 2,463.2 | 3,469.3 |
+| n_1m | 1,000,000 | 2.4293 s | 3.6189 s | 0.6713 | 0.6732 | 2,429.3 | 3,618.9 |
+
+启动对照中位数：MYB 0.0157 s，Python 0.0336 s。
+
+与已有 [mergesort 记录](../../benchmarks/cases/mergesort/GUIDE.md) 的 n=1M 对比（不同日期、同一解释器源码形态，只比较模式）：
+
+| 用例 | MYB 中位数 | Python 中位数 | 比值 | MYB 纳秒/元素 | Python 纳秒/元素 |
+|---|---:|---:|---:|---:|---:|
+| mergesort | 1.9689 s | 4.5822 s | 0.4297 | 1,968.9 | 4,582.2 |
+| quicksort | 2.4293 s | 3.6189 s | 0.6713 | 2,429.3 | 3,618.9 |
+
+观测：
+
+1. MYB 快速排序每元素耗时比 mergesort 高约 23%，而 Python 快速排序每元素耗时比 mergesort 低约 21%。两者使用不同算法与不同记录，不能直接当作同一通过条件，但说明 MYB 在随机下标、交换和循环体局部声明上的相对成本更高。
+2. CPU 中位数与完整进程耗时接近（n=1M：MYB 2.4063 s 对 2.4293 s），本负载以计算为主。
+3. `integer_dispatch` 的 MYB/Python 比值在 1.08–1.15，分派与 Int64 算术不是本用例差异的主要来源；差异集中在数组访问、局部槽与控制转移。
+
+## 4. 第 2 步：差分操作
+
+[quicksort_ops](../../benchmarks/cases/quicksort_ops/case.json) 在同一函数内先构造 `a[i] = i`，再执行一个模式的循环体；构造开销在两种语言、所有模式中相同，差分时互相抵消。成本 =（该模式中位数 − `baseline_2m` 中位数）/ 工作量。`recur` 每轮外层迭代调用 8 次，表中增量已按每次调用折算。
+
+数据来自 [20261205T152049-546d297/results.json](../../benchmarks/results/20261205T152049-546d297/results.json)。
+
+| 模式 | 循环体相对 baseline 的差异 | MYB 纳秒/次 | Python 纳秒/次 |
+|---|---|---:|---:|
+| read | 增加 `a[i]` 下标读 | 6.91 | 6.56 |
+| write | 删除 `s += 1`，增加 `a[i] = i` 与末尾读取 | 2.24 | −22.24 |
+| compare | 增加 `a[i] <= a[i+1]` 与分支 | 19.30 | 35.20 |
+| swap | 增加一次两元素交换（2 读 + 2 写 + 临时变量） | 26.31 | 2.90 |
+| call | 增加一次用户函数 `inc(i)` 调用 | 60.88 | 7.86 |
+| recur | 增加一次 8 层递归调用（折算到每次调用） | 93.04 | 24.36 |
+
+观测：
+
+1. `read` 的 MYB 与 Python 增量接近（6.91 对 6.56 ns），说明现有 `GET_INDEX_LOCAL` 快路径已经把单次数组读压到与 Python 列表索引相近的水平。
+2. `compare` 的 MYB 增量 19.30 ns，低于 Python 的 35.20 ns；这部分不是当前的相对劣势。
+3. `swap` 的 MYB 增量 26.31 ns/次，Python 为 2.90 ns/次；MYB 的两次读、两次写和临时局部合在一起约是 Python 的 9 倍。差分里也包含 `let t` 的局部建立与块结束清理。
+4. `call` 的 MYB 增量 60.88 ns，Python 7.86 ns；`recur` 每次调用 93.04 ns 对 24.36 ns，约 3.8 倍。递归调用是四个可测项中相对差距最大的。
+5. `write` 的增量为负，因为该模式删除了 baseline 的 `s += 1`，只能说明“数组写 + 更少算术”的净差，不能当作单项写入成本的绝对值。
+
+## 5. 第 3 步：规模指数
+
+`α = ln(t2 / t1) / ln(n2 / n1)`，`t` 取扣除启动对照后的中位数。
+
+| 区间 | MYB α | Python α | 差值 |
+|---|---:|---:|---:|
+| 200,000→500,000 | 1.1035 | 1.1429 | −0.0394 |
+| 500,000→1,000,000 | 0.9892 | 1.0757 | −0.0865 |
+| 200,000→1,000,000（总） | 1.0543 | 1.1139 | −0.0596 |
+
+观测：
+
+1. 理论 `n log n` 在 200k→1M 区间约 1.13；MYB 总指数 1.0543、Python 1.1139，两者都在该量级，没有出现接近 2.0 的平方路径。
+2. 500k→1M 的 MYB α 为 0.9892，低于 Python 的 1.0757；MYB 在该区间的固定开销占比更高，规模增大时被摊薄。
+3. 三个区间都没有出现随规模上升的额外退化，快速排序的随机基准没有带来平方级路径。
+
+## 6. 第 4 步：opcode 分布与代码位置
+
+统计构建：
+
+```powershell
+cmake -S . -B build/stats -G Ninja -DCMAKE_BUILD_TYPE=Release -DMYB_OPCODE_STATS=ON
+cmake --build build/stats --parallel
+python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/quicksort/quicksort.myb --stdin benchmarks/cases/quicksort/data/n_1m.in --expect benchmarks/cases/quicksort/data/n_1m.out --json benchmarks/results/20261205T150139-0280255/opcode_stats/quicksort_1m.json
+```
+
+n=1,000,000 的分布（前 15 项）：
+
+| opcode | 次数 | 占比 |
+|---|---:|---:|
+| GET_INDEX_LOCAL | 90,094,850 | 16.69% |
+| LOAD_LOCAL | 79,916,419 | 14.80% |
+| JUMP | 55,006,759 | 10.19% |
+| CLEAR_LOCALS | 54,366,442 | 10.07% |
+| SET_INDEX_LOCAL | 51,032,354 | 9.45% |
+| JUMP_IF_FALSE_COMPARE | 39,395,570 | 7.30% |
+| STORE_LOCAL | 32,185,440 | 5.96% |
+| DECL_LOCAL | 31,518,514 | 5.84% |
+| JUMP_IF_FALSE_COMPARE_LOCAL | 28,184,116 | 5.22% |
+| INC_LOCAL | 25,941,664 | 4.81% |
+| DEC_LOCAL | 12,211,999 | 2.26% |
+| BINARY | 8,670,039 | 1.61% |
+| CONST | 8,336,193 | 1.54% |
+| CALL | 6,333,860 | 1.17% |
+| PRECALL | 6,333,860 | 1.17% |
+| 其余 11 项 | 10,335,434 | 1.91% |
+| 合计 | 539,863,513 | 100.00% |
+
+按类别汇总：
+
+| 类别 | 指令数 | 占比 |
+|---|---:|---:|
+| 数组下标读写（GET_INDEX_LOCAL + SET_INDEX_LOCAL） | 141,127,204 | 26.14% |
+| 控制转移（JUMP + 两种比较跳转 + JUMP_FALSE） | 123,920,298 | 22.95% |
+| 局部槽读写（LOAD_LOCAL + STORE_LOCAL） | 112,101,859 | 20.76% |
+| 块级局部生命周期（DECL_LOCAL + CLEAR_LOCALS） | 85,884,956 | 15.91% |
+| 自增/自减（INC_LOCAL + DEC_LOCAL） | 38,153,663 | 7.07% |
+| 调用（CALL + PRECALL + RETURN） | 14,001,574 | 2.59% |
+
+代码位置：
+
+| opcode | 分派位置 | 语义实现 | 生成位置 |
+|---|---|---|---|
+| GET_INDEX_LOCAL | [vm.cpp](../../src/vm/vm.cpp#L610) | 数组 + Int64 快路径，越界回退 `SequenceOps::get_index` | [compiler.cpp](../../src/bytecode/compiler.cpp#L380) |
+| SET_INDEX_LOCAL | [vm.cpp](../../src/vm/vm.cpp#L692) | 数组 + Int64 快路径，越界回退 `SequenceOps::set_index` | [compiler.cpp](../../src/bytecode/compiler.cpp#L425) |
+| JUMP_IF_FALSE_COMPARE | [vm.cpp](../../src/vm/vm.cpp#L760) | 操作数栈上的两个值比较，假时跳转 | [compiler.cpp](../../src/bytecode/compiler.cpp#L529) |
+| JUMP_IF_FALSE_COMPARE_LOCAL | [vm.cpp](../../src/vm/vm.cpp#L783) | 两个已初始化局部比较，假时跳转 | [compiler.cpp](../../src/bytecode/compiler.cpp#L521) |
+| CLEAR_LOCALS | [vm.cpp](../../src/vm/vm.cpp#L438) | `ValueStore::clear` 逐槽写 Null 与 Dormant | [compiler.cpp](../../src/bytecode/compiler.cpp#L147)、[BlockStmt](../../src/bytecode/compiler.cpp#L504) |
+| DECL_LOCAL | [vm.cpp](../../src/vm/vm.cpp#L391) | 槽位置为 Uninitialized | [compiler.cpp](../../src/bytecode/compiler.cpp#L407) |
+| JUMP | [vm.cpp](../../src/vm/vm.cpp#L745) | 无条件设置 `next_ip` | 循环回边与 `if` 合并 |
+| INC_LOCAL / DEC_LOCAL | [vm.cpp](../../src/vm/vm.cpp#L716) | 已初始化局部 Int64 加/减 1 | [compiler.cpp](../../src/bytecode/compiler.cpp#L273)、[复合赋值](../../src/bytecode/compiler.cpp#L457) |
+| CALL / PRECALL / RETURN | [vm.cpp](../../src/vm/vm.cpp#L806) | `prepare_call`、`return_to_caller` 建帧与退帧 | [compiler.cpp](../../src/bytecode/compiler.cpp#L350) |
+| LOAD_LOCAL / STORE_LOCAL | [vm.cpp](../../src/vm/vm.cpp#L401) | 局部槽读取/写入 | 绑定布局与编译器 |
+
+观测：
+
+1. 下标读写仍是最大类别（26.1%），但 `GET_INDEX_LOCAL`/`SET_INDEX_LOCAL` 已有数组 + Int64 快路径；`read` 差分已接近 Python，继续压缩单条成本的空间有限。
+2. 控制转移占 23.0%。`JUMP_IF_FALSE_COMPARE` 39,395,570 次对应划分循环中的 `nums[idx] < key` 与 `nums[idx] > key`；由于一侧是下标表达式、另一侧是局部变量，没有走 `JUMP_IF_FALSE_COMPARE_LOCAL`，每次前面仍有 `GET_INDEX_LOCAL` 与 `LOAD_LOCAL`。
+3. 块级局部生命周期占 15.9%，是本次最意外的类别。`quick_sort` 在循环体内声明 `let key_idx`、`let key`、`let l`、`let r`、`let idx`、`let t` 等；每次迭代都执行 `DECL_LOCAL`，块退出执行 `CLEAR_LOCALS`。`CLEAR_LOCALS` 次数高于 `DECL_LOCAL`，因为嵌套块退出也会清理自己的槽区间。
+4. `JUMP` 55,006,759 次占 10.2%，主要来自循环回边与 `if` 分支后的合并跳转；当前 `while` 每轮执行一次无条件回边。
+5. 用户函数调用 1,333,854 次（`RETURN` 计数）；`CALL`/`PRECALL` 各 6,333,860 次，包含 `int`、`str`、`append`、`join`、`split`、`next_rand` 等。递归调用在 quicksort 总时间中占比不高，但单次成本与 Python 的差距最大。
+6. 每条指令的平均墙钟成本为 2.4293 s / 539,863,513 ≈ 4.5 ns；该平均值只用于量级估算，不代表单条指令的真实成本。
+
+## 7. 可优化点与收益估算
+
+以下均为候选，本轮未改解释器源码。收益估算使用“指令占比 × 4.5 ns/指令”的上限口径，实际收益应低于上限。
+
+| 候选 | 数据依据 | 上限估算 | 风险 |
+|---|---|---:|---|
+| 块级局部声明/清理 | `DECL_LOCAL` 31.5M + `CLEAR_LOCALS` 54.4M，15.9% 指令 | 若去掉全部 `CLEAR_LOCALS`：54.4M × 4.5 ns ≈ **0.24 s**（约 10%）；同时合并 `DECL_LOCAL` 的上限更高 | 需保证循环退出、break/return 与 GC 根扫描的语义；可能延长对象存活 |
+| 下标比较与分支融合 | `JUMP_IF_FALSE_COMPARE` 39.4M 次，每次前置 `GET_INDEX_LOCAL` + `LOAD_LOCAL` | 去掉 2 条/次 = 78.8M 条，上限 **0.35 s**；融合指令自身有成本，净收益估计 0.15–0.30 s | 新 opcode/站点表、核验器与回退路径；错误位置需保持 |
+| 用户调用/返回路径 | 1.33M 次用户调用；每次 93.0 ns，Python 24.4 ns | 每次省 40–70 ns，约 **0.05–0.09 s**（2%–4%） | 需保持 GC 根、调用栈诊断与参数交接 |
+| 循环回边跳转 | `JUMP` 55.0M 次，10.2% 指令；每轮一次无条件回边 | 若旋转循环并新增条件真跳转，去掉约 20–30M 条，约 **0.09–0.14 s** | 编译器控制流改造，continue/break 目标需重算 |
+| 内置调用 | 6.33M 次 `CALL`/`PRECALL`；`call` 差分 60.9 ns 对 7.9 ns | 未单独测量各内置，暂不估算 | S7 已做过内置调用与显示短路径；继续特化会增加维护面 |
+| 数组下标单条成本 | 141.1M 次，26.1% 指令；`read` 差分 6.91 对 6.56 ns | 已接近 Python，继续压缩空间有限 | 快路径已存在，收益低 |
+
+建议顺序（由人决定是否实施）：
+
+1. **先做下标比较融合**：数据最直接，39.4M 次比较的指令序列固定，改动局限在编译器条件生成、VM 分派与核验器，便于逐步测量。
+2. **再做块级局部清理/声明**：指令占比更大，但涉及循环退出与 GC 存活，风险和验证面更大。
+3. **最后评估调用路径与循环旋转**：前者单次差距大但总占比小，后者需要控制流改造。
+
+## 8. 未做项与风险
+
+- 未做函数级采样；opcode 计数只说明执行次数，不代表单条指令耗时。
+- quicksort_ops 的 `read_2m` Python 波动 22.7%、`write_2m` MYB 波动 21.6%，用例状态为 `inconclusive`；差分中位数在多次试跑中稳定，但 `write` 的负增量不能作为单项成本。
+- `recur` 模式是固定 8 层的合成调用，只用于比较单次调用成本；quicksort 的实际递归深度为 O(log n)，调用次数与合成负载不同。
+- 与 mergesort 的跨用例对比来自不同日期、不同输入与不同算法，只比较每元素耗时的模式，不能当作同一通过条件。
+- 收益估算按平均 4.5 ns/指令计算，是上限；实际受缓存、分支预测、内存分配与 GC 影响。
+- 未修改解释器源码；所有候选都需要实现后重新跑 Debug/Release CI、正确性门与 10 轮测量。
+
+## 9. 复现
+
+```powershell
+# 1. 构建与统计构建
+pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64
+pwsh -File ./tools/ci.ps1 -Configuration Release -Msys2Root D:/msys64
+cmake -S . -B build/stats -G Ninja -DCMAKE_BUILD_TYPE=Release -DMYB_OPCODE_STATS=ON
+cmake --build build/stats --parallel
+
+# 2. 初始测量
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort --rounds 10 --output benchmarks/results/20261205T150139-0280255
+
+# 3. 差分微基准
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152049-546d297
+
+# 4. opcode 计数
+python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/quicksort/quicksort.myb --stdin benchmarks/cases/quicksort/data/n_1m.in --expect benchmarks/cases/quicksort/data/n_1m.out --json benchmarks/results/20261205T150139-0280255/opcode_stats/quicksort_1m.json
+```
+
+规模指数由 quicksort 三档扣除启动后的中位数按 `ln(t2/t1)/ln(n2/n1)` 计算。
+
+## 10. 参考
+
+- [性能测试指南](../guides/性能测试指南.md)
+- [quicksort 测试记录](../../benchmarks/cases/quicksort/GUIDE.md)
+- [quicksort_ops 测试记录](../../benchmarks/cases/quicksort_ops/GUIDE.md)
+- [mergesort 测试记录](../../benchmarks/cases/mergesort/GUIDE.md)
+- [MYB 归并排序性能归因报告](MYB归并排序性能归因报告.md)
+- [benchmark.py](../../tools/benchmark.py)、[opcode_stats.py](../../tools/opcode_stats.py)
