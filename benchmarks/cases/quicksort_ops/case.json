@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "name": "quicksort_ops",
+  "module": "objects_arrays",
+  "description": "快速排序差分微基准：固定数组构造后逐项测量读、写、比较、交换、平凡调用与递归调用",
+  "myb_script": "quicksort_ops.myb",
+  "python_script": "quicksort_ops.py",
+  "timeout_seconds": 600,
+  "startup": {
+    "stdin": "baseline\n10\n",
+    "expect_stdout": "10\n"
+  },
+  "inputs": [
+    {
+      "label": "baseline_2m",
+      "stdin": "baseline\n2000000\n",
+      "expect_stdout": "2000000\n",
+      "work": 2000000
+    },
+    {
+      "label": "read_2m",
+      "stdin": "read\n2000000\n",
+      "expect_stdout": "1999999000000\n",
+      "work": 2000000
+    },
+    {
+      "label": "write_2m",
+      "stdin": "write\n2000000\n",
+      "expect_stdout": "1999999\n",
+      "work": 2000000
+    },
+    {
+      "label": "compare_2m",
+      "stdin": "compare\n2000000\n",
+      "expect_stdout": "2000000\n",
+      "work": 2000000
+    },
+    {
+      "label": "swap_2m",
+      "stdin": "swap\n2000000\n",
+      "expect_stdout": "1999999\n",
+      "work": 2000000
+    },
+    {
+      "label": "call_2m",
+      "stdin": "call\n2000000\n",
+      "expect_stdout": "2000000\n",
+      "work": 2000000
+    },
+    {
+      "label": "recur_2m",
+      "stdin": "recur\n2000000\n",
+      "expect_stdout": "16000000\n",
+      "work": 2000000
+    }
+  ],
+  "boundary_inputs": [
+    {
+      "label": "baseline_0",
+      "stdin": "baseline\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "read_1",
+      "stdin": "read\n1\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "compare_2",
+      "stdin": "compare\n2\n",
+      "expect_stdout": "2\n"
+    },
+    {
+      "label": "write_1",
+      "stdin": "write\n1\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "swap_0",
+      "stdin": "swap\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "swap_2",
+      "stdin": "swap\n2\n",
+      "expect_stdout": "1\n"
+    },
+    {
+      "label": "recur_0",
+      "stdin": "recur\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "recur_2",
+      "stdin": "recur\n2\n",
+      "expect_stdout": "16\n"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "stdin": "unknown\n10\n"
+    },
+    {
+      "stdin": "baseline\n-1\n"
+    },
+    {
+      "stdin": "baseline\nabc\n"
+    }
+  ]
+}
