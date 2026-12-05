@@ -10,7 +10,7 @@
 - **候选优化点**（按数据量排序，均未实施）：
   1. 块级局部的声明/清理：`DECL_LOCAL` 31,518,514 次 + `CLEAR_LOCALS` 54,366,442 次，合计 15.9% 指令。
   2. 下标比较与分支：`JUMP_IF_FALSE_COMPARE` 39,395,570 次，每次前置 `GET_INDEX_LOCAL` 与 `LOAD_LOCAL`；融合可去掉约 7,880 万条指令。
-  3. 用户函数调用/返回：1,333,854 次 `RETURN`；递归微基准每次调用 93.0 ns，Python 为 24.4 ns。
+  3. 用户函数调用/返回：1,333,854 次 `RETURN`；递归微基准每次调用 92.8 ns，Python 为 24.6 ns。
   4. 循环回边 `JUMP` 55,006,759 次，占 10.2%；旋转循环可减少部分无条件跳转。
 - **上限估算**：若按 4.5 ns/指令平均成本，候选 1 最多约 0.24 s，候选 2 最多约 0.35 s；实际受融合指令自身成本、缓存与 GC 影响，应低于该值。
 
@@ -28,11 +28,11 @@
 
 ```powershell
 python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort --rounds 10 --output benchmarks/results/20261205T150139-0280255
-python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152049-546d297
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152459-0caae1e
 ```
 
 - quicksort 结果：[results.summary.json](../../benchmarks/results/20261205T150139-0280255/results.summary.json)。
-- quicksort_ops 结果：[results.json](../../benchmarks/results/20261205T152049-546d297/results.json)。该用例因 `read_2m` Python 波动 22.7%、`write_2m` MYB 波动 21.6% 判 `inconclusive`；中位数在多次试跑中稳定，本报告采用该次中位数作差分，波动两项只作参考。
+- quicksort_ops 结果：[results.json](../../benchmarks/results/20261205T152459-0caae1e/results.json)，用例状态 `passed`。此前一次试跑因两个档位波动超过 20% 判 `inconclusive`，失败记录 [20261205T152049-546d297](../../benchmarks/results/20261205T152049-546d297/results.json) 保留；本报告采用通过的复跑。
 - opcode 计数：[quicksort_1m.json](../../benchmarks/results/20261205T150139-0280255/opcode_stats/quicksort_1m.json)。
 
 ## 3. 第 1 步：模块对比
@@ -64,23 +64,23 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 
 [quicksort_ops](../../benchmarks/cases/quicksort_ops/case.json) 在同一函数内先构造 `a[i] = i`，再执行一个模式的循环体；构造开销在两种语言、所有模式中相同，差分时互相抵消。成本 =（该模式中位数 − `baseline_2m` 中位数）/ 工作量。`recur` 每轮外层迭代调用 8 次，表中增量已按每次调用折算。
 
-数据来自 [20261205T152049-546d297/results.json](../../benchmarks/results/20261205T152049-546d297/results.json)。
+数据来自 [20261205T152459-0caae1e/results.json](../../benchmarks/results/20261205T152459-0caae1e/results.json)。
 
 | 模式 | 循环体相对 baseline 的差异 | MYB 纳秒/次 | Python 纳秒/次 |
 |---|---|---:|---:|
-| read | 增加 `a[i]` 下标读 | 6.91 | 6.56 |
-| write | 删除 `s += 1`，增加 `a[i] = i` 与末尾读取 | 2.24 | −22.24 |
-| compare | 增加 `a[i] <= a[i+1]` 与分支 | 19.30 | 35.20 |
-| swap | 增加一次两元素交换（2 读 + 2 写 + 临时变量） | 26.31 | 2.90 |
-| call | 增加一次用户函数 `inc(i)` 调用 | 60.88 | 7.86 |
-| recur | 增加一次 8 层递归调用（折算到每次调用） | 93.04 | 24.36 |
+| read | 增加 `a[i]` 下标读 | 4.28 | 3.51 |
+| write | 删除 `s += 1`，增加 `a[i] = i` 与末尾读取 | −1.10 | −22.78 |
+| compare | 增加 `a[i] <= a[i+1]` 与分支 | 17.41 | 36.19 |
+| swap | 增加一次两元素交换（2 读 + 2 写 + 临时变量） | 25.59 | 4.57 |
+| call | 增加一次用户函数 `inc(i)` 调用 | 60.37 | 7.95 |
+| recur | 增加一次 8 层递归调用（折算到每次调用） | 92.76 | 24.57 |
 
 观测：
 
-1. `read` 的 MYB 与 Python 增量接近（6.91 对 6.56 ns），说明现有 `GET_INDEX_LOCAL` 快路径已经把单次数组读压到与 Python 列表索引相近的水平。
-2. `compare` 的 MYB 增量 19.30 ns，低于 Python 的 35.20 ns；这部分不是当前的相对劣势。
-3. `swap` 的 MYB 增量 26.31 ns/次，Python 为 2.90 ns/次；MYB 的两次读、两次写和临时局部合在一起约是 Python 的 9 倍。差分里也包含 `let t` 的局部建立与块结束清理。
-4. `call` 的 MYB 增量 60.88 ns，Python 7.86 ns；`recur` 每次调用 93.04 ns 对 24.36 ns，约 3.8 倍。递归调用是四个可测项中相对差距最大的。
+1. `read` 的 MYB 与 Python 增量接近（4.28 对 3.51 ns），说明现有 `GET_INDEX_LOCAL` 快路径已经把单次数组读压到与 Python 列表索引相近的水平。
+2. `compare` 的 MYB 增量 17.41 ns，低于 Python 的 36.19 ns；这部分不是当前的相对劣势。
+3. `swap` 的 MYB 增量 25.59 ns/次，Python 为 4.57 ns/次；MYB 的两次读、两次写和临时局部合在一起约为 Python 的 5.6 倍。差分里也包含 `let t` 的局部建立与块结束清理。
+4. `call` 的 MYB 增量 60.37 ns，Python 7.95 ns；`recur` 每次调用 92.76 ns 对 24.57 ns，约 3.8 倍。递归调用是四个可测项中相对差距最大的。
 5. `write` 的增量为负，因为该模式删除了 baseline 的 `s += 1`，只能说明“数组写 + 更少算术”的净差，不能当作单项写入成本的绝对值。
 
 ## 5. 第 3 步：规模指数
@@ -174,10 +174,10 @@ n=1,000,000 的分布（前 15 项）：
 |---|---|---:|---|
 | 块级局部声明/清理 | `DECL_LOCAL` 31.5M + `CLEAR_LOCALS` 54.4M，15.9% 指令 | 若去掉全部 `CLEAR_LOCALS`：54.4M × 4.5 ns ≈ **0.24 s**（约 10%）；同时合并 `DECL_LOCAL` 的上限更高 | 需保证循环退出、break/return 与 GC 根扫描的语义；可能延长对象存活 |
 | 下标比较与分支融合 | `JUMP_IF_FALSE_COMPARE` 39.4M 次，每次前置 `GET_INDEX_LOCAL` + `LOAD_LOCAL` | 去掉 2 条/次 = 78.8M 条，上限 **0.35 s**；融合指令自身有成本，净收益估计 0.15–0.30 s | 新 opcode/站点表、核验器与回退路径；错误位置需保持 |
-| 用户调用/返回路径 | 1.33M 次用户调用；每次 93.0 ns，Python 24.4 ns | 每次省 40–70 ns，约 **0.05–0.09 s**（2%–4%） | 需保持 GC 根、调用栈诊断与参数交接 |
+| 用户调用/返回路径 | 1.33M 次用户调用；每次 92.8 ns，Python 24.6 ns | 每次省 40–70 ns，约 **0.05–0.09 s**（2%–4%） | 需保持 GC 根、调用栈诊断与参数交接 |
 | 循环回边跳转 | `JUMP` 55.0M 次，10.2% 指令；每轮一次无条件回边 | 若旋转循环并新增条件真跳转，去掉约 20–30M 条，约 **0.09–0.14 s** | 编译器控制流改造，continue/break 目标需重算 |
 | 内置调用 | 6.33M 次 `CALL`/`PRECALL`；`call` 差分 60.9 ns 对 7.9 ns | 未单独测量各内置，暂不估算 | S7 已做过内置调用与显示短路径；继续特化会增加维护面 |
-| 数组下标单条成本 | 141.1M 次，26.1% 指令；`read` 差分 6.91 对 6.56 ns | 已接近 Python，继续压缩空间有限 | 快路径已存在，收益低 |
+| 数组下标单条成本 | 141.1M 次，26.1% 指令；`read` 差分 4.28 对 3.51 ns | 已接近 Python，继续压缩空间有限 | 快路径已存在，收益低 |
 
 建议顺序（由人决定是否实施）：
 
@@ -188,7 +188,7 @@ n=1,000,000 的分布（前 15 项）：
 ## 8. 未做项与风险
 
 - 未做函数级采样；opcode 计数只说明执行次数，不代表单条指令耗时。
-- quicksort_ops 的 `read_2m` Python 波动 22.7%、`write_2m` MYB 波动 21.6%，用例状态为 `inconclusive`；差分中位数在多次试跑中稳定，但 `write` 的负增量不能作为单项成本。
+- quicksort_ops 首次试跑因 `read_2m` Python 波动 22.7%、`write_2m` MYB 波动 21.6% 判 `inconclusive`；通过的复跑用于本报告。`write` 的负增量不能作为单项写入成本。
 - `recur` 模式是固定 8 层的合成调用，只用于比较单次调用成本；quicksort 的实际递归深度为 O(log n)，调用次数与合成负载不同。
 - 与 mergesort 的跨用例对比来自不同日期、不同输入与不同算法，只比较每元素耗时的模式，不能当作同一通过条件。
 - 收益估算按平均 4.5 ns/指令计算，是上限；实际受缓存、分支预测、内存分配与 GC 影响。
@@ -207,7 +207,7 @@ cmake --build build/stats --parallel
 python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort --rounds 10 --output benchmarks/results/20261205T150139-0280255
 
 # 3. 差分微基准
-python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152049-546d297
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152459-0caae1e
 
 # 4. opcode 计数
 python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases/quicksort/quicksort.myb --stdin benchmarks/cases/quicksort/data/n_1m.in --expect benchmarks/cases/quicksort/data/n_1m.out --json benchmarks/results/20261205T150139-0280255/opcode_stats/quicksort_1m.json

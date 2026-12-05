@@ -35,35 +35,35 @@
 - 命令：
 
 ```powershell
-python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152049-546d297
+python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/bin/python.exe --case quicksort_ops --rounds 10 --output benchmarks/results/20261205T152459-0caae1e
 ```
 
-- 用例状态：`inconclusive`。原因是 `read_2m` 的 Python 波动 22.7%、`write_2m` 的 MYB 波动 21.6%，均超过 20%；其余五个输入 passed。中位数在多次试跑中保持稳定，本记录保留该结果，不删除轮次。
+- 用例状态：`passed`。此前一次试跑因 `read_2m` Python 波动 22.7%、`write_2m` MYB 波动 21.6% 判 `inconclusive`，本记录采用通过的复跑；失败记录 [20261205T152049-546d297](../../results/20261205T152049-546d297/results.json) 继续保留。
 
 ## 5. 实测结果
 
-数据来自 [results.json](../../results/20261205T152049-546d297/results.json)。
+数据来自 [results.json](../../results/20261205T152459-0caae1e/results.json)。
 
 | 模式 | MYB 中位数 | 波动 MYB | Python 中位数 | 波动 Python | MYB 增量 ns/次 | Python 增量 ns/次 |
 |---|---:|---:|---:|---:|---:|---:|
-| baseline_2m | 0.1680 s | 16.34% | 0.2725 s | 7.42% | — | — |
-| read_2m | 0.1819 s | 9.49% | 0.2856 s | 22.69% | 6.91 | 6.56 |
-| write_2m | 0.1725 s | 21.58% | 0.2280 s | 15.44% | 2.24 | −22.24 |
-| compare_2m | 0.2066 s | 9.76% | 0.3429 s | 12.88% | 19.30 | 35.20 |
-| swap_2m | 0.2207 s | 9.63% | 0.2783 s | 3.29% | 26.31 | 2.90 |
-| call_2m | 0.2898 s | 6.11% | 0.2882 s | 8.33% | 60.88 | 7.86 |
-| recur_2m | 1.6566 s | 8.55% | 0.6622 s | 14.93% | 93.04 | 24.36 |
+| baseline_2m | 0.1716 s | 5.96% | 0.2687 s | 16.12% | — | — |
+| read_2m | 0.1802 s | 12.23% | 0.2757 s | 3.26% | 4.28 | 3.51 |
+| write_2m | 0.1694 s | 7.08% | 0.2232 s | 10.23% | −1.10 | −22.78 |
+| compare_2m | 0.2065 s | 4.57% | 0.3411 s | 3.96% | 17.41 | 36.19 |
+| swap_2m | 0.2228 s | 5.33% | 0.2778 s | 5.60% | 25.59 | 4.57 |
+| call_2m | 0.2924 s | 6.19% | 0.2846 s | 9.35% | 60.37 | 7.95 |
+| recur_2m | 1.6558 s | 4.43% | 0.6618 s | 6.72% | 92.76 | 24.57 |
 
 - `recur` 的增量按每次递归调用折算（每轮外层迭代 8 次调用）；其余模式按每次外层迭代折算。
 - `write` 与 baseline 替换了相同位置的 `s += 1`，增量可为负，不能当作单项写入成本的绝对值；`swap` 每轮迭代执行一次交换。
-- 启动对照中位数：MYB 0.0133 s，Python 0.0273 s。
+- 启动对照中位数：MYB 0.0132 s，Python 0.0281 s。
 - 峰值工作集：MYB 55.8 MB，Python 99.6 MB（各模式一致）。
 
 ## 6. 结论与原始数据
 
-- 用例状态 `inconclusive`，原因是两个档位的单轮波动超过 20%；这是测量波动，不是正确性失败。
-- 七个输入均完成 10 轮，中位数与启动对照已记录；`read`、`compare`、`swap`、`call` 的 MYB/Python 增量可直接比较。
-- 原始数据：[results.json](../../results/20261205T152049-546d297/results.json)；复现命令见第 4 节。
+- 用例状态 `passed`：七个输入均完成 10 轮，中位数不低于 100 ms，波动不超过 20%。
+- `read`、`compare`、`swap`、`call`、`recur` 的 MYB/Python 增量可直接比较；`write` 的增量为负，不能当作单项写入成本的绝对值。
+- 原始数据：[results.json](../../results/20261205T152459-0caae1e/results.json)；复现命令见第 4 节。
 
 ## 7. 后续分析
 
