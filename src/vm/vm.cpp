@@ -214,7 +214,7 @@ void VM::return_to_caller(RootedValue &result) {
         invalid();
     const auto child = frames_.back();
     unwind_iterations(child.iteration_base);
-    store_.clear(child.base, child.region_end);
+    // 子帧区域在下一次 prepare_call 发布子帧前统一清理；当前帧弹出后不再参与根扫描。
     frames_.pop_back();
     frames_.back().sp = child.caller_arg_base;
     push(result.get());
