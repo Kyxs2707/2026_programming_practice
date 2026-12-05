@@ -438,7 +438,7 @@ void VM::execute(const CompiledProgram &program) {
             case Op::CLEAR_LOCALS:
                 if (ins.a > unit->local_count || ins.b > unit->local_count - ins.a)
                     invalid();
-                store_.clear(frame->base + ins.a, frame->base + ins.a + ins.b);
+                store_.clear_states(frame->base + ins.a, frame->base + ins.a + ins.b);
                 break;
             case Op::UNARY:
                 need(1);
