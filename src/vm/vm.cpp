@@ -151,7 +151,7 @@ void VM::ensure_frames(std::size_t required, ErrorSite site) {
         throw;
     }
 }
-void VM::prepare_call(std::uint32_t id, ErrorSite site) {
+VM::RefreshMode VM::prepare_call(std::uint32_t id, ErrorSite site) {
     const auto parent_index = frames_.size() - 1;
     // 内置分支不改变帧表与值区，借用父帧即可；用户分支在发布子帧前保存所需标量。
     const auto &parent = frames_[parent_index];
@@ -172,6 +172,7 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         const auto parent_operand_base = parent.operand_base;
         const auto parent_region_end = parent.region_end;
         const auto parent_call_ip = parent.executing_ip;
+        const auto parent_unit = parent.unit_id;
         Frame child;
         child.unit_id = function.unit;
         child.function_id = resolved.function_index;
@@ -196,7 +197,7 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         frames_[parent_index].sp = child.caller_arg_base;
         store_.clear(parent_operand_base + child.caller_arg_base,
                      parent_operand_base + parent_sp);
-        return;
+        return function.unit == parent_unit ? RefreshMode::FrameOnly : RefreshMode::Full;
     }
     if (resolved.kind != CallTargetKind::Builtin || !resolved.builtin)
         invalid();
@@ -213,16 +214,19 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     store_.clear(base, base + call.arity);
     frames_.back().sp = parent_sp - call.arity;
     push(result.get());
+    return RefreshMode::None;
 }
-void VM::return_to_caller(RootedValue &result) {
+bool VM::return_to_caller(const Value &result) {
     if (frames_.size() < 2)
         invalid();
     const auto child = frames_.back();
     unwind_iterations(child.iteration_base);
     // 子帧区域在下一次 prepare_call 发布子帧前统一清理；当前帧弹出后不再参与根扫描。
     frames_.pop_back();
+    const auto same_unit = frames_.back().unit_id == child.unit_id;
     frames_.back().sp = child.caller_arg_base;
-    push(result.get());
+    push(result);
+    return same_unit;
 }
 void VM::capture_trace() noexcept {
     if (!trace_)
@@ -286,14 +290,19 @@ void VM::execute(const CompiledProgram &program) {
         const Value *constants = unit->constants.data();
         Value *values = store_.data();
         BindingState *states = store_.state_data();
-        // CALL/RETURN 改变活动帧或值区；之后重新取得单元、副表与值区借用。
-        const auto refresh = [&] {
+        // CALL/RETURN 改变活动帧或值区；之后按单元是否变化重新取得借用。
+        const auto refresh_full = [&] {
             frame = &frames_.back();
             unit = &program.units[frame->unit_id];
             code = unit->instructions.data();
             code_end = code + unit->instructions.size();
             locations = unit->locations.data();
             constants = unit->constants.data();
+            values = store_.data();
+            states = store_.state_data();
+        };
+        const auto refresh_frame = [&] {
+            frame = &frames_.back();
             values = store_.data();
             states = store_.state_data();
         };
@@ -850,16 +859,24 @@ void VM::execute(const CompiledProgram &program) {
             case Op::PRECALL:
                 precheck(call_site(*unit, ins.a), make_site());
                 break;
-            case Op::CALL:
-                prepare_call(ins.a, make_site());
-                refresh();
+            case Op::CALL: {
+                const auto mode = prepare_call(ins.a, make_site());
+                if (mode == RefreshMode::None)
+                    break;
+                if (mode == RefreshMode::Full)
+                    refresh_full();
+                else
+                    refresh_frame();
                 break;
+            }
             case Op::RETURN: {
                 need(1);
-                RootedValue result(roots_);
-                result.set(value(top_index - 1));
-                return_to_caller(result);
-                refresh();
+                const auto result = value(top_index - 1);
+                const auto same_unit = return_to_caller(result);
+                if (same_unit)
+                    refresh_frame();
+                else
+                    refresh_full();
                 break;
             }
             case Op::ITER_BEGIN:

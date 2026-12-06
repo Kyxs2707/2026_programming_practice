@@ -40,6 +40,8 @@ class VM final {
     }
 
   private:
+    /** @brief 描述 CALL/RETURN 后需要重新取得的借用范围。 */
+    enum class RefreshMode { None, FrameOnly, Full };
 #ifdef MYB_TEST_HOOKS
     friend std::size_t TestHooks::active_iteration_count(const VM &) noexcept;
 #endif
@@ -69,10 +71,12 @@ class VM final {
     /**
      * @brief 准备用户参数和子区域后才发布帧，准备失败保留父帧和实参根。
      * 所有可能分配的操作在提交前完成，提交后清父实参不分配或回收。
+     * @return 调用后需要重载的 VM 借用：内置调用无需重载；同一代码单元只需帧与值区；
+     *         跨单元调用还需重载指令、常量与源码位置。
      */
-    void prepare_call(std::uint32_t call_site_id, ErrorSite);
-    /** @brief 经结果根清理子帧并恢复父预留结果槽，不分配或回收。 */
-    void return_to_caller(RootedValue &);
+    RefreshMode prepare_call(std::uint32_t call_site_id, ErrorSite);
+    /** @brief 清理子帧并恢复父预留结果槽，不分配或回收；返回父帧与子帧是否同单元。 */
+    bool return_to_caller(const Value &);
     /** @brief 按至少16项和1.5倍策略准备帧容量，失败不发布新帧。 */
     void ensure_frames(std::size_t required, ErrorSite);
     /**
