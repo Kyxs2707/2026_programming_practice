@@ -14,6 +14,7 @@
   4. **用户调用/返回**：1,333,854 次 `RETURN`；每次调用 92.8 ns、Python 24.6 ns，总上限约 **0.09 s**；若以 `calls_frames` 模块为目标可提前。
   5. **循环回边 `JUMP`**：55,006,759 次，占 10.2%；上限约 **0.09–0.14 s**。
 - **按单项差距排序**：swap 5.6 倍、call 7.6 倍、recur 3.8 倍最突出，read/compare 已不落后。swap 同时是“单项差距大 + 绝对次数多”的交点；call/recur 单次差距更大，但 quicksort 中用户调用只有 133 万次，总时间收益有限。
+- **2026-12-06 优化结果**：融合交换与递归入口优化后，quicksort n=1M 从 2.4293 s 降到 2.0049 s（−17.5%）；swap_2m −8.0%，call_2m −13.7%，recur_2m −25.9%。详见第 10 节。
 - **上限估算**：按 4.5 ns/指令平均成本，swap 全差距上限约 0.54 s，比较融合约 0.35 s；块级局部清理的独立收益待拆分后估算。
 
 ## 2. 测量环境与命令
@@ -196,7 +197,7 @@ n=1,000,000 的分布（前 15 项）：
 - `recur` 模式是固定 8 层的合成调用，只用于比较单次调用成本；quicksort 的实际递归深度为 O(log n)，调用次数与合成负载不同。
 - 与 mergesort 的跨用例对比来自不同日期、不同输入与不同算法，只比较每元素耗时的模式，不能当作同一通过条件。
 - 收益估算按平均 4.5 ns/指令计算，是上限；实际受缓存、分支预测、内存分配与 GC 影响。
-- 本轮实现了 swap 与 call 两项清理优化；下标比较融合、循环旋转、内置调用未实施。
+- 本轮先后实现 swap 融合、调用入口清理与递归帧优化；下标比较融合、循环旋转、内置调用未实施。
 
 ## 9. 优化尝试记录（2026-12-05）
 
@@ -222,7 +223,58 @@ n=1,000,000 的分布（前 15 项）：
 - call：[quicksort 摘要](../../benchmarks/results/20261205T154346-14b1fd6-quicksort/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261205T154346-14b1fd6-quicksort_ops/results.json)
 - 最终：[quicksort 摘要](../../benchmarks/results/20261206T001559-022c8aa-quicksort-final/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261206T001559-022c8aa-quicksort_ops-final/results.json)
 
-## 10. 复现
+## 10. 融合交换与递归路径优化（2026-12-06）
+
+### 10.1 swap：SWAP_INDEX_LOCAL
+
+编译器在块语句中识别相邻的：
+
+```text
+let t = a[i];
+a[i] = a[j];
+a[j] = t;
+```
+
+保留 `let t = a[i]`，把后两条赋值替换为一条 `SWAP_INDEX_LOCAL`。快速路径在接收者为 Array、两个下标为 Int64 且都在界内时直接交换两个元素；慢路径按原顺序执行“读 a[j]、写 a[i]、写 a[j]”，三个错误位置分别取原语句的范围。提交 `be01a80`。
+
+- `swap_2m`：0.2228 s → 0.2105 s，下降 5.5%；
+- quicksort 1M：2.1279 s → 1.9633 s，比此前的 swap+call 状态下降 7.7%，比初始 2.4293 s 下降 19.2%；
+- 每次交换从“两读、两写、临时变量、块清理”降为一次融合交换；`let t` 本身仍保留。
+
+### 10.2 recur：调用帧与入口
+
+递归方向分成四个独立提交：
+
+| 提交 | 改动 | 结果 |
+|---|---|---|
+| `bcc39ef` | 子帧只清理局部区；`RETURN` 去掉临时根 | recur 1.4547 s（A/B 上一版 1.4724 s） |
+| `761e884` | 容量准备后在帧表尾部就位构造，去掉临时 Frame 复制 | recur 1.3804 s |
+| `a342dbd` | 跳过父帧实参槽清理；sp 以下不再参与根扫描 | recur 1.3557 s |
+| `2460618` | 容量已满足时跳过 `store_.ensure`/`ensure_frames` 调用，内联局部清理 | recur **1.2273 s** |
+
+中间还尝试过“按单元变化选择性刷新 CALL/RETURN 借用”（`3f5a8ea`），实测 recur 1.5555 s，比上一版慢，已由 `f502972` 回退。
+
+- `call_2m`：0.2924 s → 0.2524 s，下降 13.7%；
+- `recur_2m`：1.6558 s → 1.2273 s，下降 25.9%，每次调用约 93 ns → 66 ns；
+- quicksort 1M 最终通过记录 2.0049 s，比此前的 2.1279 s 下降 5.8%；同代码另两次中位数为 1.9530 s 和 1.9966 s，处于运行波动范围。
+
+### 10.3 两阶段汇总
+
+| 阶段 | 提交 | quicksort 1M | swap_2m | call_2m | recur_2m |
+|---|---|---:|---:|---:|---:|
+| 初始 | `0280255` | 2.4293 s | 0.2228 s | 0.2924 s | 1.6558 s |
+| swap 融合 | `be01a80` | 1.9633 s | 0.2105 s | 0.2796 s | 1.4583 s |
+| recur 收尾 | `2460618` | 2.0049 s | 0.2050 s | 0.2524 s | 1.2273 s |
+| 相对初始 | — | −17.5% | −8.0% | −13.7% | −25.9% |
+
+验证：Debug、Release `ci.ps1` 均通过；`quicksort` 与 `quicksort_ops` 正确性门通过；Release 的 B01/B02 性能回归通过。
+
+数据：
+
+- swap 融合：[quicksort 摘要](../../benchmarks/results/20261206T003101-be01a80-quicksort-swap2/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261206T003101-be01a80-quicksort_ops-swap2/results.json)
+- recur 收尾：[quicksort 摘要](../../benchmarks/results/20261206T005746-2460618-quicksort-final3/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261206T005233-2460618-quicksort_ops-recur6/results.json)
+
+## 11. 复现
 
 ```powershell
 # 1. 构建与统计构建
@@ -243,7 +295,7 @@ python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases
 
 规模指数由 quicksort 三档扣除启动后的中位数按 `ln(t2/t1)/ln(n2/n1)` 计算。
 
-## 11. 参考
+## 12. 参考
 
 - [性能测试指南](../guides/性能测试指南.md)
 - [quicksort 测试记录](../../benchmarks/cases/quicksort/GUIDE.md)

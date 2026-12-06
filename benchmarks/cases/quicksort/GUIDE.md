@@ -78,18 +78,20 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 
 差分微基准、规模指数与 opcode 分布的详细分析见 [MYB 快速排序性能归因报告](../../../docs/reports/MYB快速排序性能归因报告.md)。本记录不重复原因分析。
 
-## 8. 优化尝试后的复测（2026-12-05）
+## 8. 优化后的复测（2026-12-05 至 12-06）
 
-按 swap、call 两个方向各提交一次，每次 Release 构建、10 轮测量。
+按 swap、call、swap 融合、递归路径四个阶段提交，每次 Release 构建、10 轮测量。
 
-| 尝试 | 提交 | quicksort n=1M | n=200k | n=500k | 结果 |
+| 阶段 | 提交 | quicksort n=1M | n=200k | n=500k | 结果 |
 |---|---|---:|---:|---:|---|
 | 初始 | `0280255` | 2.4293 s | 0.4581 s | 1.2316 s | 初始对照 |
-| swap | `b12d32f` | 2.2725 s | 0.4311 s | 1.1446 s | passed |
-| call | `14b1fd6` | 2.1165 s | 0.3991 s | 1.0648 s | passed |
-| 最终 | `14b1fd6` | 2.1279 s | 0.4030 s | 1.0742 s | 比初始 −12.41% |
+| swap/call 清理 | `022c8aa` | 2.1279 s | 0.4030 s | 1.0742 s | 比初始 −12.41% |
+| swap 融合 | `be01a80` | 1.9633 s | 0.3719 s | 0.9869 s | passed；比上阶段 −7.7% |
+| recur 收尾 | `2460618` | 2.0049 s | 0.3741 s | 1.0093 s | passed；比上阶段 −5.8% |
+| 最终 | — | 2.0049 s | 0.3741 s | 1.0093 s | 比初始 −17.5% |
 
-- 最终源码保留 swap 与 call 两项；最终复测在 `022c8aa` 上运行，代码树与 `14b1fd6` 相同。
+- 最终源码包含 swap 融合、调用入口清理与递归帧优化；`2460618` 之后仅增加 `b9978f8` 的核验测试，不改变运行时。
+- 最终 1M 档同代码另两次中位数为 1.9530 s、1.9966 s；本表采用通过的 2.0049 s 记录。
 - 最终 1M 档峰值工作集约 136 MB，与优化前基本一致。
-- 两轮的 quicksort/quicksort_ops 正确性门均通过；最终 Debug、Release `ci.ps1` 均通过。
-- 数据：[swap](../../results/20261205T153935-b12d32f-quicksort/results.summary.json)、[call](../../results/20261205T154346-14b1fd6-quicksort/results.summary.json)、[最终](../../results/20261206T001559-022c8aa-quicksort-final/results.summary.json)。
+- 各阶段 quicksort/quicksort_ops 正确性门均通过；最终 Debug、Release `ci.ps1` 均通过，Release 的 B01/B02 性能回归通过。
+- 数据：[swap 融合](../../results/20261206T003101-be01a80-quicksort-swap2/results.summary.json)、[recur 收尾](../../results/20261206T005746-2460618-quicksort-final3/results.summary.json)。

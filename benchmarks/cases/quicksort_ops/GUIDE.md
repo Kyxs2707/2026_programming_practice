@@ -68,3 +68,16 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 ## 7. 后续分析
 
 差分结果、规模指数与 opcode 分布的跨用例分析见 [MYB 快速排序性能归因报告](../../../docs/reports/MYB快速排序性能归因报告.md)。
+
+## 8. 优化后复测（2026-12-06）
+
+融合交换与递归路径优化后，同一用例再测一轮：
+
+| 模式 | 初始 MYB | 优化后 MYB | 变化 |
+|---|---:|---:|---:|
+| swap_2m | 0.2228 s | 0.2050 s | −8.0% |
+| call_2m | 0.2924 s | 0.2524 s | −13.7% |
+| recur_2m | 1.6558 s | 1.2273 s | −25.9% |
+
+- 用例状态 `passed`；七个输入均完成 10 轮，中位数与波动满足阈值。
+- 原始数据：[results.json](../../results/20261206T005233-2460618-quicksort_ops-recur6/results.json)。
