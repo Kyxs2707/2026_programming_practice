@@ -200,8 +200,7 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         child.caller_call_ip = parent_call_ip;
         child.iteration_base = iterations_.size();
         frames_[parent_index].sp = caller_arg_base;
-        store_.clear(parent_operand_base + caller_arg_base,
-                     parent_operand_base + parent_sp);
+        // 父帧实参槽已低于 sp，不再参与根扫描；下一次压栈会覆盖旧值。
         return;
     }
     if (resolved.kind != CallTargetKind::Builtin || !resolved.builtin)
