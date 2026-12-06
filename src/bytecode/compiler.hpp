@@ -69,6 +69,14 @@ class BytecodeCompiler final : private AstVisitor {
     bool definitely_initialized(std::uint32_t slot) const;
     /** @brief 清除布局给出的词法子树局部区间。 */
     void clear(LocalRange, SourceSpan);
+    /**
+     * @brief 识别相邻的 `let t = a[i]; a[i] = a[j]; a[j] = t;` 并生成融合交换。
+     * @return 识别并生成时返回 true；调用方跳过三条语句。
+     *
+     * 只接受接收者、两个下标和临时变量都是已初始化局部槽的形态；
+     * 保留 let 本身的读取，融合指令慢路径按原顺序执行两次写入。
+     */
+    bool try_emit_swap(const LetStmt &, const AssignStmt &, const AssignStmt &);
     /** @brief 在运行值求完后生成普通赋值的最终写入位置。 */
     void assign(const Expr &);
     /**

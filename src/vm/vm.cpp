@@ -23,7 +23,7 @@ constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
     "JUMP_IF_FALSE_COMPARE", "JUMP_IF_FALSE_COMPARE_LOCAL", "PRECALL", "CALL", "RETURN", "HALT",
     "BUILD_ARRAY",
     "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_INDEX_LOCAL",
-    "GET_SLICE", "SET_FIELD", "SET_INDEX", "SET_INDEX_LOCAL", "INC_LOCAL", "DEC_LOCAL",
+    "GET_SLICE", "SET_FIELD", "SET_INDEX", "SET_INDEX_LOCAL", "SWAP_INDEX_LOCAL", "INC_LOCAL", "DEC_LOCAL",
     "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
 /** @brief 返回整次执行共用的操作码计数表；只由统计构建引用。 */
 std::array<std::uint64_t, kOpcodeCount> &opcode_counts() {
@@ -77,6 +77,11 @@ const LocalCompare &VM::local_compare(const CodeUnit &unit, std::uint32_t index)
     if (index >= unit.local_compares.size())
         invalid();
     return unit.local_compares[index];
+}
+const SwapSite &VM::swap_site(const CodeUnit &unit, std::uint32_t index) {
+    if (index >= unit.swap_sites.size())
+        invalid();
+    return unit.swap_sites[index];
 }
 const StructSchema &VM::construction_schema(const CodeUnit &unit, std::uint32_t id,
                                            ErrorSite site) const {
@@ -711,6 +716,45 @@ void VM::execute(const CompiledProgram &program) {
                 }
                 SequenceOps(heap_, roots_).set_index(receiver, index, item, make_site());
                 drop();
+                break;
+            }
+            case Op::SWAP_INDEX_LOCAL: {
+                const auto &site = swap_site(*unit, ins.a);
+                const auto receiver_index = initialized_local(site.receiver);
+                const auto index1_index = initialized_local(site.index1);
+                const auto index2_index = initialized_local(site.index2);
+                const auto temp_index = initialized_local(site.temp);
+                const auto receiver = values[receiver_index];
+                const auto index1 = values[index1_index];
+                const auto index2 = values[index2_index];
+                // 数组与严格 Int64 快路径：先完成两个下标的边界检查，再原地交换。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto first = std::get_if<std::int64_t>(&index1.data)) {
+                        if (const auto second = std::get_if<std::int64_t>(&index2.data)) {
+                            const auto length =
+                                static_cast<std::int64_t>(array->ptr->elements.size());
+                            if (*first >= -length && *first < length && *second >= -length &&
+                                *second < length) {
+                                const auto first_offset = static_cast<std::size_t>(
+                                    *first < 0 ? *first + length : *first);
+                                const auto second_offset = static_cast<std::size_t>(
+                                    *second < 0 ? *second + length : *second);
+                                std::swap(array->ptr->elements[first_offset],
+                                          array->ptr->elements[second_offset]);
+                                break;
+                            }
+                        }
+                    }
+                }
+                // 慢路径按原语句顺序读取 a[j]、写 a[i]、写 a[j]，位置分别取对应语句。
+                const auto temp = values[temp_index];
+                RootedValue read(roots_);
+                SequenceOps(heap_, roots_)
+                    .get_index(receiver, index2, {first_, site.read_span}, read);
+                SequenceOps(heap_, roots_)
+                    .set_index(receiver, index1, read.get(), {first_, site.write_span});
+                SequenceOps(heap_, roots_)
+                    .set_index(receiver, index2, temp, {first_, site.final_span});
                 break;
             }
             case Op::INC_LOCAL:

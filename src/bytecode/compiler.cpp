@@ -495,11 +495,67 @@ void BytecodeCompiler::visit(const ExprStmt &n) {
     n.expr().accept(*this);
     emit(Op::DROP, n.span());
 }
+bool BytecodeCompiler::try_emit_swap(const LetStmt &let, const AssignStmt &first,
+                                     const AssignStmt &second) {
+    if (first.compound() || second.compound())
+        return false;
+    const auto *initializer = dynamic_cast<const IndexExpr *>(let.initializer());
+    const auto *first_target = dynamic_cast<const IndexExpr *>(&first.target());
+    const auto *first_value = dynamic_cast<const IndexExpr *>(&first.value());
+    const auto *second_target = dynamic_cast<const IndexExpr *>(&second.target());
+    const auto *second_value = dynamic_cast<const NameExpr *>(&second.value());
+    if (!initializer || !first_target || !first_value || !second_target || !second_value)
+        return false;
+    if (second_value->name() != let.name())
+        return false;
+    const auto index_slots = [&](const IndexExpr &index) -> std::optional<std::pair<std::uint32_t, std::uint32_t>> {
+        const auto receiver = initialized_local(index.receiver());
+        const auto position = initialized_local(index.index());
+        if (!receiver || !position)
+            return std::nullopt;
+        return std::make_pair(*receiver, *position);
+    };
+    const auto read = index_slots(*initializer);
+    const auto first_write = index_slots(*first_target);
+    const auto first_read = index_slots(*first_value);
+    const auto second_write = index_slots(*second_target);
+    if (!read || !first_write || !first_read || !second_write)
+        return false;
+    if (read->first != first_write->first || read->second != first_write->second)
+        return false;
+    if (read->first != first_read->first || read->first != second_write->first)
+        return false;
+    if (first_read->second != second_write->second)
+        return false;
+    const auto temp = unit_layout_->slots.at(&let);
+    let.accept(*this);
+    // 两条赋值语句的语句入口指向融合指令；慢路径由该指令内部完成原顺序。
+    statement();
+    statement();
+    const auto site = index_of(unit_->swap_sites.size(), {first_, first.span()});
+    unit_->swap_sites.push_back({read->first, read->second, first_read->second, temp,
+                                 first_value->access_span(), first_target->access_span(),
+                                 second_target->access_span()});
+    emit(Op::SWAP_INDEX_LOCAL, first.span(), site);
+    return true;
+}
 void BytecodeCompiler::visit(const BlockStmt &n) {
     statement();
     scopes_.emplace_back();
-    for (const auto &stmt : n.statements())
-        stmt.accept(*this);
+    const auto &statements = n.statements();
+    for (std::size_t i = 0; i < statements.size();) {
+        if (i + 2 < statements.size()) {
+            const auto *let = dynamic_cast<const LetStmt *>(&statements[i]);
+            const auto *first = dynamic_cast<const AssignStmt *>(&statements[i + 1]);
+            const auto *second = dynamic_cast<const AssignStmt *>(&statements[i + 2]);
+            if (let && first && second && try_emit_swap(*let, *first, *second)) {
+                i += 3;
+                continue;
+            }
+        }
+        statements[i].accept(*this);
+        ++i;
+    }
     statement();
     clear(unit_layout_->ranges.at(&n), n.span());
     scopes_.pop_back();

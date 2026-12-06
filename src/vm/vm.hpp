@@ -51,6 +51,8 @@ class VM final {
     const CallSite &call_site(const CodeUnit &, std::uint32_t);
     /** @brief 检查本单元索引，借用只读条件比较站点。 */
     const LocalCompare &local_compare(const CodeUnit &, std::uint32_t);
+    /** @brief 检查本单元索引，借用只读交换站点。 */
+    const SwapSite &swap_site(const CodeUnit &, std::uint32_t);
     /**
      * @brief 查找构造方案的具名结构定义，未知类型与不可构造名称分别报告名称或类型错误。
      * @return 借用执行程序中地址稳定的 Schema，其寿命覆盖 VM 执行；不分配或触发 GC。
