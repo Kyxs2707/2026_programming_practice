@@ -1,19 +1,20 @@
 # MYB 控制台交互验收
 
-本文记录 D87 六个控制台内置（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`）的验收结果，供维护者判断自动检查范围、复现隐藏控制台检查和复查真实控制台行为。记录日期：2026-12-06。依据为 [MYB 控制台交互与游戏支持计划](../plans/2026-12-06-MYB控制台交互与游戏支持计划.md)与[语言规范第 9.4 节](../specs/MYB语言规范.md)。
+本文记录 D87 六个控制台内置（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`）与 D88 双缓冲帧发布（`screen_flush`）的验收结果，供维护者判断自动检查范围、复现隐藏控制台检查和复查真实控制台行为。记录日期：2026-12-06。依据为 [MYB 控制台交互与游戏支持计划](../plans/2026-12-06-MYB控制台交互与游戏支持计划.md)、[MYB 控制台双缓冲与帧发布计划](../plans/2026-12-06-MYB控制台双缓冲计划.md)与[语言规范第 9.4 节](../specs/MYB语言规范.md)。
 
 ## 1. 结果摘要
 
 | 检查 | 结果 | 证据 |
 |---|---|---|
-| Debug 全量 CI：182 项内部测试、65 项驱动、17 项 CLI、512 项默认黑盒 | 通过，退出 0 | `build/ci-logs/debug/ci.log` |
-| Release 全量 CI：17 项 CLI、512 项默认黑盒、B01/B02 性能检查 | 通过，退出 0 | `build/ci-logs/release/ci.log` |
-| 控制台黑盒分组 8 项 | 通过 | `tests/blackbox/console/manifest.json` |
-| 隐藏控制台检查，代码页 65001 与 936 各 13 项（Debug 与 Release 程序） | 通过，退出 0 | `build/console-acceptance/cp65001/result.json`、`build/console-acceptance-release/cp65001/result.json` 等四份结果 |
+| Debug 全量 CI：184 项内部测试、65 项驱动、17 项 CLI、515 项默认黑盒 | 通过，退出 0 | `build/ci-logs/debug/ci.log` |
+| Release 全量 CI：17 项 CLI、515 项默认黑盒、B01/B02 性能检查 | 通过，退出 0 | `build/ci-logs/release/ci.log` |
+| 控制台黑盒分组 11 项 | 通过 | `tests/blackbox/console/manifest.json` |
+| 隐藏控制台检查，代码页 65001 与 936 各 15 项（Debug 与 Release 程序） | 通过，退出 0 | `build/console-acceptance/cp65001/result.json`、`build/console-acceptance-release/cp65001/result.json` 等四份结果 |
+| ConPTY 字节流测量：每帧可见更新由“空白 + 内容”变为只有一次整帧内容 | 通过，见第 5 节 | 伪控制台捕获脚本与原始字节（构建产物，不提交） |
 | 验证样例管道运行 `wasd` | 通过，退出 0，输出 `示例结束：按键 eof，位置 1,1` | `build/console-demo-pipe.txt` |
-| PowerShell 7 控制台实测（用户 2026-12-06 指定实际控制台），代码页 936 与 65001 各一轮 | 通过，见第 4 节 | 本次 DSH 持久终端 PowerShell 7（ConPTY）会话；本地记录 `build/console-ps7/acceptance-notes.json`（构建产物不提交） |
+| PowerShell 7 控制台实测（用户 2026-12-06 指定实际控制台），代码页 936 与 65001 各一轮 | D87 项通过，见第 4 节；D88 的整帧发布由第 5 节 ConPTY 测量覆盖，窗口观感待用户按第 6 节复查 | 本次 DSH 持久终端 PowerShell 7（ConPTY）会话；本地记录 `build/console-ps7/acceptance-notes.json`（构建产物不提交） |
 
-解释器版本为 `myb 0.5.0 (language 0.5)`；语言版本保持 0.5；内置总数 31。
+解释器版本为 `myb 0.6.0 (language 0.5)`；语言版本保持 0.5；内置总数 32。
 
 ## 2. 自动检查环境与命令
 
@@ -38,9 +39,9 @@ python tools/verify_console.py --interpreter build/debug/myb.exe `
 cmd /c "build\debug\myb.exe examples\console_demo.myb < tests\blackbox\console\fixtures\wasd.stdin"
 ```
 
-内部测试新增 8 项：`console_defaults`、`console_keys`、`console_layout`、`console_screen`、`console_screen_errors`、`console_restore`、`console_input_mix`、`console_builtin_table`。Debug CI 内部测试总数为 182 项。
+内部测试新增 8 项：`console_defaults`、`console_keys`、`console_layout`、`console_screen`、`console_screen_errors`、`console_restore`、`console_input_mix`、`console_builtin_table`；D88 又新增 `console_flush_defaults`、`console_flush_staging` 两项，控制台分组共 10 项。
 
-黑盒分组 8 项：`read-key-pipe`、`read-key-eof`、`read-line-then-key`、`screen-noop-pipe`、`screen-color-range`、`screen-control-char`、`check-console`、`screen-empty-text`；同时登记到默认清单。
+黑盒分组由 8 项增至 11 项：`read-key-pipe`、`read-key-eof`、`read-line-then-key`、`screen-noop-pipe`、`screen-color-range`、`screen-control-char`、`check-console`、`screen-empty-text`、`screen-flush-arity`、`screen-flush-noop-pipe`、`screen-flush-outside-page`；同时登记到默认清单。
 
 ## 3. 隐藏 Win32 控制台检查
 
@@ -57,14 +58,16 @@ cmd /c "build\debug\myb.exe examples\console_demo.myb < tests\blackbox\console\f
 | 绘制位置、中文宽度与颜色 | `draw_grid.myb` 在 (1,1) 画 `中文A`、 (2,1) 画 `AB`、 (3,1) 画 `中文AB`、 (0,0) 覆盖 `首列`，并在 (4,1)、(5,1) 使用颜色端点 (0,15)、(15,7)；读回字符位置正确，属性低 8 位分别为 73、28、42、62、240、127 | 通过 |
 | 安全区 | 最后一列与最后一行读取为空格；写入 40 行不触发滚屏 | 通过 |
 | 窗口尺寸 | `ready.txt` 记录的 `screen_size` 与 `GetConsoleScreenBufferInfo` 的可见窗口一致（`120x30`） | 通过 |
-| 多帧不滚屏 | 连续 10 帧绘制后首行 `TOP` 仍存在，`srWindow.Top` 为 0，最后一行与最后一列为空 | 通过 |
+| 多帧不滚屏 | 连续 10 帧绘制并逐帧发布后首行 `TOP` 仍存在，`srWindow.Top` 为 0，最后一行与最后一列为空 | 通过 |
+| 分阶段发布 | `staged_frames.myb` 先发布 `FRAME-A`；画出 `FRAME-B` 但不发布时读屏仍为 `FRAME-A`；发布后读屏为 `FRAME-B` | 通过 |
+| 窗口缩放后发布裁剪 | 页面活动时把窗口从 `120x30` 放大到 `124x32`；发布后 `AFTER` 与旧缓冲最后可绘制行 `OLDLAST` 可见，超出后台缓冲的行列保持空白，`srWindow.Top` 为 0、不滚屏 | 通过 |
 | 运行时错误恢复 | `wait_error.myb` 进入页面后触发断言失败，退出码 1；原屏幕标记、光标可见性、输入模式、输入输出代码页恢复，诊断出现在恢复后的原缓冲 | 通过 |
 | Ctrl+C 恢复 | 向共享控制台广播 `CTRL_C_EVENT`，子进程以 `0xC000013A`（3221225786）退出；原屏幕标记与终端状态恢复，随后仍能读取注入的 `y` | 通过 |
-| 验证样例 | `examples/console_demo.myb` 初始棋子位于 (4,4) 且属性 96；注入 `w`、`a`、`sd` 后棋子依次移动到 (3,4)、(3,2)、(4,4)；注入 `q` 退出 0；恢复页面后结束行包含 `示例结束` 与 `1,1` | 通过 |
+| 验证样例 | `examples/console_demo.myb` 每帧发布；初始棋子位于 (4,4) 且属性 96；注入 `w`、`a`、`sd` 后棋子依次移动到 (3,4)、(3,2)、(4,4)；注入 `q` 退出 0；恢复页面后结束行包含 `示例结束` 与 `1,1` | 通过 |
 
 恢复检查比较运行前保存的输入模式、输入代码页、输出代码页、光标位置与可见性、窗口位置和原屏幕首行标记。Ctrl+C 检查先让验收进程忽略 `Ctrl+C`，再向共享控制台广播事件，确保只终止被测子进程；不使用 Ctrl+Break 代替。
 
-两种代码页分别在 Debug 与 Release 程序上各执行 13 项，合计 52 项通过。结果 JSON 同时保存旧的行读取与长输出检查，说明本次改动未改变 `read_line` 与 `write` 的控制台行为。
+两种代码页分别在 Debug 与 Release 程序上各执行 15 项，合计 60 项通过。结果 JSON 同时保存旧的行读取与长输出检查，说明本次改动未改变 `read_line` 与 `write` 的控制台行为。
 
 ## 4. PowerShell 7 控制台实测
 
@@ -95,10 +98,39 @@ cmd /c "build\debug\myb.exe examples\console_demo.myb < tests\blackbox\console\f
 2. 本次实测同时覆盖 936 与 65001；`screen_begin` 期间输出代码页临时设为 UTF-8，退出后恢复原值。
 3. Windows Terminal 与传统控制台按用户指示不在本轮验收范围，保留为可选复查环境。
 
-## 5. 未覆盖项
+## 5. 双缓冲与帧发布（D88）
+
+### 5.1 测量方法
+
+用 Windows 伪控制台（ConPTY）创建 120×30 的终端，把 MYB 子进程的标准句柄接到伪控制台上，捕获终端实际收到的字节流。脚本每帧清屏、绘制 1 行标题与 10 行中文，然后发布并等待一次按键（间隔 0.35 秒），共 6 帧。
+
+对照组是改动前的 Release 程序（`myb 0.5.0`，页面内直接写可见页面，脚本不调用 `screen_flush`）；实验组是当前 Release 程序（`myb 0.6.0`，同一脚本在每帧末尾调用 `screen_flush`）。捕获脚本按宿主每次写出统计批次，并把不含可见字符的批标记为空白批。
+
+### 5.2 结果
+
+| 指标 | 改动前（直接绘制） | 改动后（双缓冲发布） |
+|---|---|---|
+| 宿主总写出批数 | 15 | 10 |
+| 其中空白批 | 9（6 次帧间空白 + 3 次初始化/结束） | 4（全部为初始化/标题/结束） |
+| 每帧可见更新 | 空白画面一次，内容一次 | 只有内容一次 |
+| 每帧空白画面字节 | 183 | 无 |
+| 每帧内容字节 | 280 | 3658–3661（整帧 120×30） |
+| 6 帧总字节 | 2955 | 22308 |
+| `ESC[2J` 整屏擦除 | 1（初始化） | 1（初始化） |
+| 帧间空白更新 | 6 次 | 0 次 |
+
+改动前的帧边界先出现只含 `\r\n` 与 `ESC[K` 的空白批，再出现内容批，终端因此存在“空白→内容”的中间状态；改动后每次发布只有一批整帧内容，帧间没有空白批。发布失败或后台缓冲未修改时不会产生终端输出。
+
+### 5.3 结论与代价
+
+双缓冲消除了“先清屏、再逐格绘制”造成的整屏空白中间状态：可见页面每帧只更新一次，`read_key` 不触发发布，`screen_end` 丢弃未发布画面。代价是每次发布重写整个可见区：120×30 窗口约 3.7 KB 终端字节，高于单缓冲的约 0.5 KB/帧；脏标记会跳过无变化的发布。该取舍与计划中的风险表一致，未做脏矩形优化。
+
+隐藏控制台的“分阶段发布”用例从行为层面交叉验证了同一结论：`FRAME-B` 绘制完成但未发布时读屏仍为 `FRAME-A`，发布后一次变为 `FRAME-B`。
+
+## 6. 未覆盖项
 
 1. 非 Windows 平台后端未实现；`HostIO` 的默认实现保证其他宿主可编译并保持确定的非控制台行为。
-2. 非阻塞按键、计时器、鼠标、图形、声音、网络、ANSI 兼容层与 RGB/256 色不在 D87 范围；非阻塞按键与计时器另见[实时控制台循环计划](../plans/2026-12-06-MYB实时控制台循环计划.md)。
-3. PowerShell 7 的实际配色观感依赖终端主题，未由自动检查覆盖；0–15 属性值与绘制位置已验证。Windows Terminal 与传统控制台按用户指示不在本轮范围。
+2. 非阻塞按键、计时器、鼠标、图形、声音、网络、ANSI 兼容层与 RGB/256 色不在 D87、D88 范围；非阻塞按键与计时器另见[实时控制台循环计划](../plans/2026-12-06-MYB实时控制台循环计划.md)。
+3. PowerShell 7 的实际配色观感与闪烁观感依赖终端主题与刷新方式，未由自动检查主观覆盖；第 5 节的 ConPTY 字节流测量证明终端不再收到空白中间画面，0–15 属性值与绘制位置已由隐藏控制台验证。Windows Terminal 与传统控制台按用户指示不在本轮范围。
 4. emoji 等未列入宽字符范围的码点按 1 列计算，文档已写明；真实终端若按 2 列显示，属于已知显示宽度差异。
-5. 每帧清屏再整页重绘在 ConPTY 下会造成整屏闪烁；双缓冲与帧发布的方案见 [MYB 控制台双缓冲计划](../plans/2026-12-06-MYB控制台双缓冲计划.md)，尚未实施。
+5. 每次发布重写整个可见区，未实现脏矩形或按行差异发布；大窗口高频重绘的终端字节量高于单缓冲，见第 5.3 节。双缓冲方案见 [MYB 控制台双缓冲计划](../plans/2026-12-06-MYB控制台双缓冲计划.md)。

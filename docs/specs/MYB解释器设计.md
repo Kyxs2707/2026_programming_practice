@@ -33,7 +33,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 
 本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导；现行实现与验收记录见[需求覆盖表](../reports/需求覆盖表.md)。
 
-首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面与颜色绘制已纳入；计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
+首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
 
 ## 模块、依赖与完整执行链
 
@@ -47,7 +47,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 | 字节码生成 | CheckedAst → CompiledProgram | 指令、副表、位置、容量分析；借用受保护 Heap 建常量 |
 | VM | CompiledProgram → 程序副作用或首错 | 动态运算、统一值区、显式帧、遍历及清理 |
 | 运行时与 Heap | Value/受控请求 → 对象、根与回收 | Value、Schema、受保护分配、非移动标记—清除 |
-| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 31 个内置，含控制台交互；数值和文本辅助；HostIO 隔离平台 API |
+| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 32 个内置，含控制台交互；数值和文本辅助；HostIO 隔离平台 API |
 
 ```mermaid
 flowchart LR
@@ -257,7 +257,7 @@ std::unique_ptr<AstProgram> Driver::parse();
 
 ### 三遍检查与登记
 
-检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。多文件导入时，检查对象是导入加载器合并后的程序，第 1 遍收集的全局名称集合覆盖全部文件，跨文件重名按同一规则拒绝；导入环、导入读取与深度错误由加载器在进入检查前报告。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 31 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
+检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。多文件导入时，检查对象是导入加载器合并后的程序，第 1 遍收集的全局名称集合覆盖全部文件，跨文件重名按同一规则拒绝；导入环、导入读取与深度错误由加载器在进入检查前报告。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 32 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
 
 第 2 遍在所有结构名已知后检查结构字段：同一结构不得重复字段名；类型只能是五个已支持基类型或已登记结构，允许一个 `?`。保存字段声明顺序及解析后的 `FieldType{base_kind, optional_struct_id, nullable}`，支持前向、自身和相互引用；不构造实例，不追踪递归展开，不将 `Null` 当基类型。函数固定形参数量来自有序参数列表，不在登记时执行函数体。
 
@@ -942,7 +942,7 @@ struct BuiltinDescriptor {
 };
 ```
 
-只登记规范已确认的 31 项：len/range/append/insert/pop/remove_at/deep_copy/print/write/read_line，int/float/str/try_int/try_float/assert/read_text/write_text/split/join/trim/split_lines，sqrt/rand_int/seed，以及 read_key/screen_begin/screen_end/screen_clear/screen_size/screen_draw。
+只登记规范已确认的 32 项：len/range/append/insert/pop/remove_at/deep_copy/print/write/read_line，int/float/str/try_int/try_float/assert/read_text/write_text/split/join/trim/split_lines，sqrt/rand_int/seed，以及 read_key/screen_begin/screen_end/screen_clear/screen_size/screen_draw/screen_flush。
 除 `range` 的 `arity=1、max_arity=3` 外，其余内置的 `max_arity` 为 0（即精确数量）；`range` 是唯一接受可变数量的接口，0 或 4 个实参在 PRECALL 报参数数量错误。
 名称和数量范围放静态表，具体解析/数组/文本/文件实现分别组织，不在 VM 分派巨型名称分支。
 NativeContext 建议仅借用 Heap、RootRegistry、HostIO 以及当前 MYB 调用位置/诊断上下文。
@@ -998,9 +998,9 @@ MYB 自己先验证完整数字文法，源码模式不允许符号/首尾空白
 
 数值验证须包含精确半途值、最大有限值、最小次正规值、下溢到正负零、2^53 邻域、Int64 两端，以及定点/科学阈值两侧。期望位模式和文本独立给定；随机有限位模式补充回读检查，不能仅凭 round-trip 成功证明已经满足“最短、最近、偶数”的全部选择条件。
 
-## 31 个内置的实现责任
+## 32 个内置的实现责任
 
-所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。31 个内置保持全局 prelude：多文件导入不改变内置名称集合、调用方式或受保护名称规则，也不引入模块访问语法。六个控制台内置（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`）见语言规范第 9.4 节，由 `src/builtins/console_builtins.cpp` 实现并按同一 NativeFn 交接。
+所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。32 个内置保持全局 prelude：多文件导入不改变内置名称集合、调用方式或受保护名称规则，也不引入模块访问语法。七个控制台内置（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`）见语言规范第 9.4 节，由 `src/builtins/console_builtins.cpp` 实现并按同一 NativeFn 交接。
 
 | 实现组 | 固定数量 | 关键实现责任 |
 |---|---|---|
@@ -1050,21 +1050,35 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 ### 控制台几何、绘制与文本宽度
 
-`HostIO` 新增 `KeyEvent`、`ScreenSize` 与六个虚方法：`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`。默认实现为 `read_key` 立即返回 End、屏幕方法空操作、`screen_size` 返回 `{80, 25}`；`WindowsHostIO` 覆盖全部方法；`MemoryHostIO` 覆盖为脚本化按键、记录绘制与页面状态。
+`HostIO` 新增 `KeyEvent`、`ScreenSize` 与七个虚方法：`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`。默认实现为 `read_key` 立即返回 End、屏幕方法空操作、`screen_size` 返回 `{80, 25}`；`WindowsHostIO` 覆盖全部方法；`MemoryHostIO` 覆盖为脚本化按键、后台绘制、可见画面、发布计数与页面状态。
 
 可见区坐标以窗口左上为 0 基，安全区为列 `0..width-2`、行 `0..height-2`。每次绘制重新查询窗口与缓冲尺寸，取窗口与缓冲的较小值再减一列一行作为裁剪边界；列坐标按显示宽度推进。宽字符占 2 列、组合符占 0 列、其他字符占 1 列，范围表与语言规范第 9.4 节一致；裁剪在平台层完成，不拆分宽字符。绘制只写一行，不换行、不滚动。
 
-绘制使用 `SetConsoleCursorPosition`、`SetConsoleTextAttribute`、`WriteConsoleW`，按连续列合并写入，不依赖全局颜色状态。`screen_clear` 使用 `FillConsoleOutputCharacterW` 与 `FillConsoleOutputAttribute`，随后把光标移回可见区左上。`screen_size` 使用 `GetConsoleScreenBufferInfo` 的可见窗口矩形。
+绘制使用 `SetConsoleCursorPosition`、`SetConsoleTextAttribute`、`WriteConsoleW`，按连续列合并写入，不依赖全局颜色状态。`screen_clear` 使用 `FillConsoleOutputCharacterW` 与 `FillConsoleOutputAttribute`，随后把光标移回可见区左上。`screen_size` 使用 `GetConsoleScreenBufferInfo` 的可见窗口矩形。页面内的清屏与绘制把目标句柄换为后台页面缓冲，成功后设置脏标记；页面外仍直接写可见页面缓冲。
+
+### 双缓冲与帧发布
+
+`WindowsHostIO` 为页面保存可见页面缓冲与后台页面缓冲两个句柄，并记录脏标记、发布缓冲与已分配单元容量。`screen_begin` 在可见页面之后创建与可见窗口同尺寸的后台缓冲，两者各清屏一次，并把脏标记置为 true；任一创建或尺寸设置失败走与 D87 相同的恢复路径。页面状态与输入缓冲、恢复顺序共用同一对象，析构与控制台中断处理仍走同一恢复函数。
+
+`screen_flush` 的执行顺序：
+
+1. 无页面、非控制台或脏标记为 false 时返回，不产生任何终端输出。
+2. 分别查询可见页面与后台缓冲的 `GetConsoleScreenBufferInfo`，取两个可见窗口列数与行数的较小值；复制区域从各自可见窗口左上角开始，因此窗口缩放后不会写出任一缓冲的范围。
+3. 按单元数复用发布缓冲（`std::vector<CHAR_INFO>`），容量不足时重新分配；分配失败作为宿主分配故障上抛。
+4. 用 `ReadConsoleOutputW` 一次读回后台缓冲区域，再用 `WriteConsoleOutputW` 一次写入可见页面区域。
+5. 写入成功后清除脏标记；读回或写入失败报 `[IO]` 并保留脏标记，脚本可在同一次运行中重试。
+
+发布不改变可见页面的光标位置、控制台属性或输出代码页，也不调用 `SetConsoleActiveScreenBuffer`。整帧复制只覆盖可见窗口，不做脏矩形优化；未修改时由脏标记跳过。`MemoryHostIO` 用后台绘制记录、可见绘制记录与发布计数表达同一语义，供内部测试区分“已暂存”和“已发布”。
 
 ### 单键输入、页面会话与恢复
 
 输入缓冲状态 `input_bytes_`、`input_wide_`、`input_started_`、`input_console_`、`input_end_` 与 `read_line` 共用。`read_key` 先消费 `input_wide_` 中已缓冲的码点；控制台路径再临时切换原始模式并调用 `ReadConsoleInputW`，只接受 `KEY_EVENT` 与按下事件；管道路径从 `input_bytes_` 消费一个完整 UTF-8 码点。原始模式保留系统对 Ctrl+C 的处理，切换与恢复由 RAII 完成。键名映射表集中一处：控制台按虚拟键与字符映射，管道按 UTF-8 码点映射，CR/LF 都映射为 `enter`。无字符按键事件（修饰键、锁定键、输入法处理键及其他未命名键）被跳过并继续等待下一个按键，`unknown` 只用于无法命名的控制字符；这样一次物理按键不会先返回一个 `unknown`。管道 EOF 与断管返回 End，其他失败报 `[IO]`，非法 UTF-8 报 `[Encoding]`。
 
-页面状态由 `WindowsHostIO` 持有：活动缓冲句柄、页面缓冲句柄、原光标信息、原控制台属性、原输出代码页、原始输入模式。`screen_begin` 保存状态，创建与可见窗口同尺寸的独立缓冲，切换活动缓冲、隐藏光标、清屏，并把输出代码页设为 UTF-8。`screen_end` 与析构按“活动缓冲→光标→属性→输出代码页→输入模式”的顺序恢复，并关闭页面缓冲。同一会话只支持一层页面：第二次 `screen_begin` 与未进入页面的 `screen_end` 为空操作。运行时错误与断言失败由 `Session` 在输出诊断前调用 `screen_end`，诊断因此落在恢复后的原缓冲，shell 提示不会覆盖诊断；`WindowsHostIO` 析构仍作为最后兜底。`screen_begin` 时登记控制台中断处理，`screen_end` 时撤销；处理程序先恢复页面与输入模式，再交回系统默认处理。
+页面状态由 `WindowsHostIO` 持有：活动缓冲句柄、可见页面缓冲句柄、后台页面缓冲句柄、脏标记、发布缓冲、原光标信息、原控制台属性、原输出代码页、原始输入模式。`screen_begin` 保存状态，创建与可见窗口同尺寸的可见页面缓冲并切换过去、隐藏光标、清屏，再创建后台缓冲并清屏，随后把输出代码页设为 UTF-8。页面内清屏与绘制只改后台缓冲，`screen_flush` 才发布整帧；`screen_end` 不发布未提交画面。`screen_end` 与析构按“活动缓冲→光标→属性→输出代码页→输入模式”的顺序恢复，并关闭可见页面缓冲与后台缓冲，清空页面句柄、发布缓冲容量与脏标记。同一会话只支持一层页面：第二次 `screen_begin` 与未进入页面的 `screen_end` 为空操作。运行时错误与断言失败由 `Session` 在输出诊断前调用 `screen_end`，诊断因此落在恢复后的原缓冲，shell 提示不会覆盖诊断；`WindowsHostIO` 析构仍作为最后兜底。`screen_begin` 时登记控制台中断处理，`screen_end` 时撤销；处理程序先恢复页面与输入模式，再交回系统默认处理。
 
 ### 控制台错误映射
 
-参数类型错误报 `[Type]`，颜色超出 0–15、文本含控制字符报 `[Range]`，控制台 API 失败报 `[IO]`，管道非法 UTF-8 报 `[Encoding]`；字符串与返回数组分配失败为资源错误。行、列越界不报错，按安全区裁剪。非控制台路径在完成参数检查后返回默认行为，保证管道测试确定，屏幕方法不产生输出。
+参数类型或数量错误报 `[Type]`，颜色超出 0–15、文本含控制字符报 `[Range]`，控制台 API 失败、后台缓冲读回或发布失败报 `[IO]`，管道非法 UTF-8 报 `[Encoding]`；字符串、返回数组与发布缓冲分配失败为资源错误。行、列越界不报错，按安全区裁剪。非控制台路径在完成参数检查后返回默认行为，保证管道测试确定，屏幕方法不产生输出。
 
 ## CLI、诊断与统一边界
 
@@ -1072,7 +1086,7 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --help`、`myb --version`；`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。--check 不重复，必须在文件前；help/version 单独使用，不能与文件或其他模式混合。未知选项、多文件、无文件和其他多余参数为用法故障 2。语言 0.5 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。
 
-版本显示 `myb 0.5.0 (language 0.5)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入与控制台交互（单键、页面、颜色）。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
+版本显示 `myb 0.6.0 (language 0.5)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入与控制台交互（单键、页面、双缓冲发布、颜色）。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
 
 | 退出状态 | 分类 |
 |---|---|
