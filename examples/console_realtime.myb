@@ -51,6 +51,7 @@ let move_start = 0;
 let move_duration = MOVE_MS;
 let move_active = false;
 let queued_key = null;
+let held_move_key = null;
 let moves = 0;
 let hold_next = 0;
 
@@ -128,6 +129,11 @@ let world_accum = 0;
 while (running && frame < FRAME_LIMIT) {
     let now = now_ms();
 
+    # 松开方向键后清掉“已按住”标记，下一次物理按下才重新触发即时移动。
+    if (held_move_key != null && !key_down(held_move_key)) {
+        held_move_key = null;
+    }
+
     # 1. 动画结束落点；已在动画期间排队的按键下一帧再处理。
     if (move_active && now - move_start >= move_duration) {
         move_active = false;
@@ -151,7 +157,12 @@ while (running && frame < FRAME_LIMIT) {
         } else if (key == "space") {
             cooldown_end = now + COOLDOWN_MS;
         } else if (key == "a" || key == "d" || key == "w" || key == "s") {
-            # 自动重复的当前方向不进入队列；新方向覆盖旧队列，队列长度仍为 1。
+            # 只有新的物理按下才立即移动；自动重复交给 key_down 的 120 ms 节奏，
+            # 否则按住纵向键时重复事件会让移动“先慢后快”。
+            let new_press = key != held_move_key;
+            if (new_press) {
+                held_move_key = key;
+            }
             let same_direction = false;
             if (key == "a" && move_to_col < move_from_col) {
                 same_direction = true;
@@ -163,14 +174,13 @@ while (running && frame < FRAME_LIMIT) {
                 same_direction = true;
             }
             if (move_active) {
-                if (same_direction) {
-                    queued_key = null;
-                } else {
+                if (new_press && !same_direction) {
                     queued_key = key;
                 }
-            } else {
+            } else if (new_press) {
                 # 未在动画中时后按下的方向覆盖本帧较早的命令，保证换向立即生效。
                 command = key;
+                hold_next = now + HOLD_MS;
             }
         }
         key = poll_key();
