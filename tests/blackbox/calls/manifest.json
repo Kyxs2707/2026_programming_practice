@@ -281,6 +281,14 @@
       "expect_exit": 1,
       "expect_stdout_file": "expected/return-error-propagates.stdout",
       "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n  at fail_value \\($SCRIPT:\\d+:\\d+\\)\\n"
+    },
+    {
+      "id": "calls-binding-state-reuse",
+      "script": "cases/binding-state-reuse.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/binding-state-reuse.stdout",
+      "expect_stderr_file": "expected/empty.bin"
     }
   ]
 }
