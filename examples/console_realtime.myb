@@ -16,6 +16,13 @@ let width = 80;
 let height = 25;
 let safe_width = 79;
 let safe_height = 24;
+let player_top = 5;
+let player_bottom = 13;
+let story_top = 15;
+let cooldown_row = 19;
+let countdown_row = 20;
+let hint_row1 = 22;
+let hint_row2 = 23;
 
 let page_start = 0;
 let frame = 0;
@@ -64,6 +71,17 @@ if (safe_width < 20) {
 if (safe_height < 12) {
     safe_height = 12;
 }
+# 角色可行走区域随窗口高度扩展：底部留给剧情、冷却、倒计时和提示。
+player_top = 5;
+player_bottom = safe_height - 11;
+if (player_bottom < player_top + 2) {
+    player_bottom = player_top + 2;
+}
+story_top = player_bottom + 2;
+cooldown_row = story_top + 4;
+countdown_row = cooldown_row + 1;
+hint_row1 = countdown_row + 2;
+hint_row2 = hint_row1 + 1;
 page_start = now_ms();
 cooldown_end = page_start + COOLDOWN_MS;
 block_start = page_start;
@@ -161,18 +179,18 @@ while (running && frame < FRAME_LIMIT) {
             dy = 1;
         }
         let target_col = player_col + dx * 4;
-        if (target_col < 6) {
-            target_col = 6;
+        if (target_col < 2) {
+            target_col = 2;
         }
-        if (target_col > safe_width - 6) {
-            target_col = safe_width - 6;
+        if (target_col > safe_width - 2) {
+            target_col = safe_width - 2;
         }
         let target_row = player_row + dy;
-        if (target_row < 5) {
-            target_row = 5;
+        if (target_row < player_top) {
+            target_row = player_top;
         }
-        if (target_row > 6) {
-            target_row = 6;
+        if (target_row > player_bottom) {
+            target_row = player_bottom;
         }
         if (target_col != player_col || target_row != player_row) {
             move_from_col = player_col;
@@ -294,10 +312,10 @@ while (running && frame < FRAME_LIMIT) {
         let take = len(line);
         if (take > story_remaining) {
             let part = line[0:story_remaining];
-            screen_draw(8 + story_line_index, 8, part, 11, 0);
+            screen_draw(story_top + story_line_index, 8, part, 11, 0);
             story_remaining = 0;
         } else {
-            screen_draw(8 + story_line_index, 8, line, 11, 0);
+            screen_draw(story_top + story_line_index, 8, line, 11, 0);
             story_remaining -= take;
         }
         story_line_index += 1;
@@ -313,12 +331,13 @@ while (running && frame < FRAME_LIMIT) {
     screen_draw(3, block_col, "####", 10, 0);
     screen_draw(4, 2, "角色", 14, 0);
     screen_draw(player_draw_row, player_draw_col, "@", 15, 1);
-    screen_draw(8, 2, "剧情", 14, 0);
-    screen_draw(12, 2, "冷却 [" + cooldown_bar + "]", 13, 0);
+    screen_draw(story_top, 2, "剧情", 14, 0);
+    screen_draw(cooldown_row, 2, "冷却 [" + cooldown_bar + "]", 13, 0);
     let frames_left = FRAME_LIMIT - frame;
-    screen_draw(13, 2, "倒计时 " + str(frames_left * FRAME_MS // 1000) + " 秒", 12, 0);
-    screen_draw(15, 2, "WASD 移动 · 按住连续走动 · 空格重置冷却 · Q 退出", 7, 0);
-    screen_draw(16, 2, "任意键跳过剧情 · 30 fps · 动画 180 ms · 输入队列 1", 7, 0);
+    screen_draw(countdown_row, 2, "倒计时 " + str(frames_left * FRAME_MS // 1000) + " 秒", 12, 0);
+    screen_draw(hint_row1, 2, "WASD 移动 · 按住连续走动 · 空格重置冷却 · Q 退出", 7, 0);
+    screen_draw(hint_row2, 2,
+        "角色行 " + str(player_top) + "-" + str(player_bottom) + " · 任意键跳过剧情 · 30 fps", 7, 0);
     screen_flush();
 
     # 12. 帧时间记录与固定截止时间；next 每帧加 33 ms，迟到帧不补睡。
