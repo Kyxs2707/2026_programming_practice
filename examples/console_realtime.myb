@@ -1,0 +1,355 @@
+# MYB 实时控制台演示：30 fps 字符动画、非阻塞按键与脏行发布。
+# 运行：build/release/myb.exe examples/console_realtime.myb
+# 结束后在当前工作目录写出帧间隔与运行摘要，供自动验收读取。
+# 页面内不用 print/write 画界面；安全区仍排除最后一列和最后一行。
+# 说明：本样例把动画与输入逻辑内联在循环中，不依赖用户函数调用。
+
+let FRAME_MS = 33;
+let FRAME_LIMIT = 330;
+let TYPE_MS = 40;
+let MOVE_MS = 180;
+let HOLD_MS = 120;
+let COOLDOWN_MS = 1200;
+let STORY = "北邮的夜色里，代码与星光一起流动；终端每秒重绘三十次，按键在帧与帧之间被拾起。按任意键跳过这段剧情，再用 WASD 让角色走动。";
+
+let width = 80;
+let height = 25;
+let safe_width = 79;
+let safe_height = 24;
+
+let page_start = 0;
+let frame = 0;
+let world_tick = 0;
+let running = true;
+let last_key = "无";
+let last_frame = 0;
+let previous_frame_end = 0;
+let intervals = [];
+let processed_keys = [];
+
+let story_lines = [];
+let story_total = 0;
+let type_start = 0;
+let typing = false;
+
+let player_col = 6;
+let player_row = 5;
+let move_from_col = 6;
+let move_from_row = 5;
+let move_to_col = 6;
+let move_to_row = 5;
+let move_start = 0;
+let move_active = false;
+let queued_key = null;
+let moves = 0;
+let hold_next = 0;
+
+let block_from = 6;
+let block_to = 20;
+let block_start = 0;
+let block_duration = 800;
+let block_col = 6;
+
+let cooldown_end = 0;
+
+screen_begin();
+let size = screen_size();
+width = size[0];
+height = size[1];
+safe_width = width - 1;
+safe_height = height - 1;
+if (safe_width < 20) {
+    safe_width = 20;
+}
+if (safe_height < 12) {
+    safe_height = 12;
+}
+page_start = now_ms();
+cooldown_end = page_start + COOLDOWN_MS;
+block_start = page_start;
+story_total = len(STORY);
+type_start = page_start;
+typing = true;
+last_frame = page_start;
+previous_frame_end = page_start;
+
+# 按终端显示列宽拆行；保留空行，不拆分宽字符。
+let story_limit = safe_width - 8;
+if (story_limit < 10) {
+    story_limit = 10;
+}
+let wrap_line = "";
+let wrap_used = 0;
+for (let index in range(story_total)) {
+    let ch = STORY[index:index + 1];
+    let ch_width = text_width(ch);
+    if (wrap_used + ch_width > story_limit && wrap_used > 0) {
+        append(story_lines, wrap_line);
+        wrap_line = ch;
+        wrap_used = ch_width;
+    } else {
+        wrap_line += ch;
+        wrap_used += ch_width;
+    }
+}
+append(story_lines, wrap_line);
+
+let next = page_start + FRAME_MS;
+let world_accum = 0;
+
+while (running && frame < FRAME_LIMIT) {
+    let now = now_ms();
+
+    # 1. 动画结束落点；已在动画期间排队的按键下一帧再处理。
+    if (move_active && now - move_start >= MOVE_MS) {
+        move_active = false;
+    }
+    let command = null;
+    if (!move_active && queued_key != null) {
+        command = queued_key;
+        queued_key = null;
+    }
+
+    # 2. 排空按键队列。剧情显示期间任意键跳过；移动键进入动画或长度为 1 的队列。
+    let key = poll_key();
+    while (key != null) {
+        last_key = key;
+        append(processed_keys, key);
+        if (key == "q") {
+            running = false;
+        } else if (typing) {
+            type_start = now - story_total * TYPE_MS;
+            typing = false;
+        } else if (key == "space") {
+            cooldown_end = now + COOLDOWN_MS;
+        } else if (key == "a" || key == "d" || key == "w" || key == "s") {
+            if (move_active) {
+                if (queued_key == null) {
+                    queued_key = key;
+                }
+            } else if (command == null) {
+                command = key;
+            }
+        }
+        key = poll_key();
+    }
+
+    # 3. 按住方向键：超过 120 ms 间隔后作为新的移动命令。
+    if (!typing && !move_active && command == null && now >= hold_next) {
+        if (key_down("w")) {
+            command = "w";
+        } else if (key_down("s")) {
+            command = "s";
+        } else if (key_down("a")) {
+            command = "a";
+        } else if (key_down("d")) {
+            command = "d";
+        }
+    }
+
+    # 4. 唯一开始移动的位置：目标列按 4 列一格，行限制在 5–6。
+    if (!move_active && command != null) {
+        let dx = 0;
+        let dy = 0;
+        if (command == "a") {
+            dx = -1;
+        } else if (command == "d") {
+            dx = 1;
+        } else if (command == "w") {
+            dy = -1;
+        } else if (command == "s") {
+            dy = 1;
+        }
+        let target_col = player_col + dx * 4;
+        if (target_col < 6) {
+            target_col = 6;
+        }
+        if (target_col > safe_width - 6) {
+            target_col = safe_width - 6;
+        }
+        let target_row = player_row + dy;
+        if (target_row < 5) {
+            target_row = 5;
+        }
+        if (target_row > 6) {
+            target_row = 6;
+        }
+        if (target_col != player_col || target_row != player_row) {
+            move_from_col = player_col;
+            move_from_row = player_row;
+            move_to_col = target_col;
+            move_to_row = target_row;
+            player_col = target_col;
+            player_row = target_row;
+            move_start = now;
+            move_active = true;
+            moves += 1;
+            hold_next = now + HOLD_MS;
+        }
+    }
+
+    # 5. 固定时间步：逻辑 tick 100 ms，迟到帧的 dt 截断到 200 ms，不追帧。
+    let elapsed = now - last_frame;
+    last_frame = now;
+    if (elapsed > 200) {
+        elapsed = 200;
+    }
+    if (!typing) {
+        world_accum += elapsed;
+        while (world_accum >= 100) {
+            world_tick += 1;
+            world_accum -= 100;
+        }
+    } else {
+        world_accum = 0;
+    }
+
+    # 6. 剧情按墙钟推进，40 ms 一个字符；到时停止打字并恢复世界 tick。
+    if (typing && now - type_start >= story_total * TYPE_MS) {
+        typing = false;
+    }
+
+    # 7. 方块按墙钟在左右边界之间滑动，反向时重新计算时长。
+    if (now - block_start >= block_duration) {
+        block_from = block_to;
+        if (block_from > 20) {
+            block_to = 6;
+        } else {
+            block_to = safe_width - 8;
+        }
+        block_start = now;
+        let distance = block_to - block_from;
+        if (distance < 0) {
+            distance = -distance;
+        }
+        block_duration = 360 + distance * 12;
+        if (block_duration > 1200) {
+            block_duration = 1200;
+        }
+    }
+    let block_elapsed = now - block_start;
+    if (block_elapsed < 0) {
+        block_elapsed = 0;
+    }
+    if (block_elapsed > block_duration) {
+        block_elapsed = block_duration;
+    }
+    if (block_duration > 0) {
+        block_col = block_from + (block_to - block_from) * block_elapsed // block_duration;
+    }
+
+    # 8. 冷却条按毫秒循环；空格可随时重置。
+    if (now >= cooldown_end) {
+        cooldown_end = now + COOLDOWN_MS;
+    }
+    let cooldown_left = cooldown_end - now;
+    if (cooldown_left < 0) {
+        cooldown_left = 0;
+    }
+    if (cooldown_left > COOLDOWN_MS) {
+        cooldown_left = COOLDOWN_MS;
+    }
+    let cooldown_filled = cooldown_left * 10 // COOLDOWN_MS;
+    let cooldown_bar = "";
+    for (let index in range(10)) {
+        if (index < cooldown_filled) {
+            cooldown_bar += "#";
+        } else {
+            cooldown_bar += ".";
+        }
+    }
+
+    # 9. 玩家显示位置：按当前墙钟在起点与终点之间插值。
+    let player_draw_col = player_col;
+    let player_draw_row = player_row;
+    if (move_active) {
+        let move_elapsed = now - move_start;
+        if (move_elapsed < 0) {
+            move_elapsed = 0;
+        }
+        if (move_elapsed > MOVE_MS) {
+            move_elapsed = MOVE_MS;
+        }
+        player_draw_col = move_from_col + (move_to_col - move_from_col) * move_elapsed // MOVE_MS;
+        player_draw_row = move_from_row + (move_to_row - move_from_row) * move_elapsed // MOVE_MS;
+    }
+
+    # 10. 逐字剧情：按已显示字符数裁剪每行，超出安全区的部分由 screen_draw 裁剪。
+    let story_shown = story_total;
+    if (typing) {
+        story_shown = (now - type_start) // TYPE_MS;
+        if (story_shown < 0) {
+            story_shown = 0;
+        }
+        if (story_shown > story_total) {
+            story_shown = story_total;
+        }
+    }
+    let story_remaining = story_shown;
+    let story_line_index = 0;
+    for (let line in story_lines) {
+        if (story_remaining <= 0) {
+            break;
+        }
+        let take = len(line);
+        if (take > story_remaining) {
+            let part = line[0:story_remaining];
+            screen_draw(8 + story_line_index, 8, part, 11, 0);
+            story_remaining = 0;
+        } else {
+            screen_draw(8 + story_line_index, 8, line, 11, 0);
+            story_remaining -= take;
+        }
+        story_line_index += 1;
+    }
+
+    # 11. 整帧重绘并发布；页面内不使用 print/write。
+    screen_clear();
+    screen_draw(0, 2, "MYB 30 FPS 实时控制台演示", 11, 0);
+    screen_draw(1, 2,
+        "帧 " + str(frame) + " · tick " + str(world_tick) + " · 最近按键 " + last_key +
+        " · 移动 " + str(moves), 8, 0);
+    screen_draw(2, 2, "方块滑动", 14, 0);
+    screen_draw(3, block_col, "####", 10, 0);
+    screen_draw(4, 2, "角色", 14, 0);
+    screen_draw(player_draw_row, player_draw_col, "@", 15, 1);
+    screen_draw(8, 2, "剧情", 14, 0);
+    screen_draw(12, 2, "冷却 [" + cooldown_bar + "]", 13, 0);
+    let frames_left = FRAME_LIMIT - frame;
+    screen_draw(13, 2, "倒计时 " + str(frames_left * FRAME_MS // 1000) + " 秒", 12, 0);
+    screen_draw(15, 2, "WASD 移动 · 按住连续走动 · 空格重置冷却 · Q 退出", 7, 0);
+    screen_draw(16, 2, "任意键跳过剧情 · 30 fps · 动画 180 ms · 输入队列 1", 7, 0);
+    screen_flush();
+
+    # 12. 帧时间记录与固定截止时间；next 每帧加 33 ms，迟到帧不补睡。
+    let frame_end = now_ms();
+    if (frame > 0) {
+        append(intervals, frame_end - previous_frame_end);
+    }
+    previous_frame_end = frame_end;
+    frame += 1;
+    now = now_ms();
+    if (now < next) {
+        sleep_ms(next - now);
+    }
+    next = next + FRAME_MS;
+}
+
+screen_end();
+
+# 13. 结束时一次性写出帧时间与摘要，供隐藏控制台与 30 fps 验收统计。
+let interval_parts = [];
+for (let value in intervals) {
+    append(interval_parts, str(value));
+}
+write_text("console_realtime_frames.txt", join(interval_parts, "\n") + "\n");
+let ended = "limit";
+if (!running) {
+    ended = "quit";
+}
+write_text("console_realtime_summary.txt",
+    "frames=" + str(frame) + "\n" +
+    "moves=" + str(moves) + "\n" +
+    "keys=" + join(processed_keys, "") + "\n" +
+    "ended=" + ended + "\n" +
+    "size=" + str(width) + "x" + str(height) + "\n");

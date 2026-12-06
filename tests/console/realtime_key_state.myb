@@ -1,0 +1,47 @@
+# 隐藏控制台按键状态检查：等待注入 d 的按下与抬起，最后一次按键 q 退出。
+screen_begin();
+screen_clear();
+screen_draw(0, 0, "KEY-STATE", 15, 0);
+screen_draw(1, 0, "等待 D 按下", 14, 0);
+screen_flush();
+
+let down = false;
+let guard = 0;
+while (!down && guard < 400) {
+    down = key_down("d");
+    sleep_ms(16);
+    guard += 1;
+}
+if (down) {
+    write_text("keystate.txt", "down");
+    screen_draw(1, 0, "D 已按下", 10, 0);
+    screen_flush();
+}
+
+let up = false;
+guard = 0;
+while (!up && guard < 400) {
+    up = !key_down("d");
+    sleep_ms(16);
+    guard += 1;
+}
+if (up) {
+    write_text("keystate.txt", "up");
+    screen_draw(1, 0, "D 已松开", 12, 0);
+    screen_flush();
+}
+
+let quit = false;
+guard = 0;
+while (!quit && guard < 800) {
+    let key = poll_key();
+    while (key != null) {
+        if (key == "q") {
+            quit = true;
+        }
+        key = poll_key();
+    }
+    sleep_ms(16);
+    guard += 1;
+}
+screen_end();

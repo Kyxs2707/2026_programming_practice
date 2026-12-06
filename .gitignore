@@ -229,5 +229,9 @@ __marimo__/
 # 临时、可销毁文件（不入版本控制）
 /tmp/
 
+# 实时控制台样例在仓库根运行时的帧时间与摘要（构建产物）
+/console_realtime_frames.txt
+/console_realtime_summary.txt
+
 # 黑盒 import 组的模块源码目录；避免被上方 Python 模板规则 lib/ 误伤
 !tests/blackbox/import/fixtures/lib/
