@@ -30,7 +30,8 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
     if (!count || count > limit || count != unit.locations.size() ||
         unit.parameter_count > unit.local_count || unit.constants.size() > limit ||
         unit.calls.size() > limit || unit.constructions.size() > limit ||
-        unit.local_compares.size() > limit || unit.iterations.size() > limit ||
+        unit.local_compares.size() > limit || unit.swap_sites.size() > limit ||
+        unit.iterations.size() > limit ||
         unit.statement_boundaries.size() != unit.boundary_iterations.size())
         bad();
     // 先检查所有指令的形状及索引，死代码同样不能隐藏生成缺陷。
@@ -56,6 +57,10 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
         case Op::GET_INDEX_LOCAL:
         case Op::SET_INDEX_LOCAL:
             if (ins.a >= unit.local_count || ins.b >= unit.local_count)
+                bad();
+            break;
+        case Op::SWAP_INDEX_LOCAL:
+            if (ins.a >= unit.swap_sites.size())
                 bad();
             break;
         case Op::INC_LOCAL:
@@ -154,6 +159,10 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
             static_cast<std::uint32_t>(site.op) >
                 static_cast<std::uint32_t>(CompareOp::GreaterEqual))
             bad();
+    for (const auto &site : unit.swap_sites)
+        if (site.receiver >= unit.local_count || site.index1 >= unit.local_count ||
+            site.index2 >= unit.local_count || site.temp >= unit.local_count)
+            bad();
     for (std::size_t i = 0; i < unit.statement_boundaries.size(); ++i) {
         if (unit.statement_boundaries[i] >= count)
             bad();
@@ -228,6 +237,8 @@ void verify(CodeUnit &unit, EmergencyFailure &first) {
                 break;
             case Op::SET_INDEX_LOCAL:
                 consume = 1;
+                break;
+            case Op::SWAP_INDEX_LOCAL:
                 break;
             case Op::GET_SLICE:
                 consume = 1 + ((ins.a & 1) != 0) + ((ins.a & 2) != 0);

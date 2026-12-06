@@ -23,7 +23,7 @@ constexpr std::array<const char *, kOpcodeCount> kOpcodeNames = {
     "JUMP_IF_FALSE_COMPARE", "JUMP_IF_FALSE_COMPARE_LOCAL", "PRECALL", "CALL", "RETURN", "HALT",
     "BUILD_ARRAY",
     "CHECK_STRUCT", "CHECK_FIELD", "BUILD_STRUCT", "GET_FIELD", "GET_INDEX", "GET_INDEX_LOCAL",
-    "GET_SLICE", "SET_FIELD", "SET_INDEX", "SET_INDEX_LOCAL", "INC_LOCAL", "DEC_LOCAL",
+    "GET_SLICE", "SET_FIELD", "SET_INDEX", "SET_INDEX_LOCAL", "SWAP_INDEX_LOCAL", "INC_LOCAL", "DEC_LOCAL",
     "ITER_BEGIN", "ITER_NEXT", "ITER_END"};
 /** @brief 返回整次执行共用的操作码计数表；只由统计构建引用。 */
 std::array<std::uint64_t, kOpcodeCount> &opcode_counts() {
@@ -77,6 +77,11 @@ const LocalCompare &VM::local_compare(const CodeUnit &unit, std::uint32_t index)
     if (index >= unit.local_compares.size())
         invalid();
     return unit.local_compares[index];
+}
+const SwapSite &VM::swap_site(const CodeUnit &unit, std::uint32_t index) {
+    if (index >= unit.swap_sites.size())
+        invalid();
+    return unit.swap_sites[index];
 }
 const StructSchema &VM::construction_schema(const CodeUnit &unit, std::uint32_t id,
                                            ErrorSite site) const {
@@ -167,30 +172,40 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         const auto parent_operand_base = parent.operand_base;
         const auto parent_region_end = parent.region_end;
         const auto parent_call_ip = parent.executing_ip;
-        Frame child;
+        const auto child_base = parent_region_end;
+        const auto child_operand_base = checked_region_end(
+            child_base, unit.local_count, std::numeric_limits<std::size_t>::max(), first_);
+        const auto child_region_end = checked_region_end(
+            child_operand_base, unit.max_operand, std::numeric_limits<std::size_t>::max(), first_);
+        const auto caller_arg_base = parent_sp - call.arity;
+        // 准备期间只保存索引，父sp与实参根保持不变；容量足够时不进入 out-of-line 准备。
+        if (child_region_end > store_.size())
+            store_.ensure(child_region_end, site);
+        if (frames_.size() + 1 > frames_.capacity())
+            ensure_frames(frames_.size() + 1, site);
+        // 只需清理局部区；操作数区由 sp 决定有效范围，压栈时覆盖旧值。
+        for (auto slot = child_base; slot < child_operand_base; ++slot) {
+            store_.value(slot) = Value{NullValue{}};
+            store_.state(slot) = BindingState::Dormant;
+        }
+        for (std::size_t i = 0; i < call.arity; ++i) {
+            store_.value(child_base + i) =
+                store_.value(parent_operand_base + caller_arg_base + i);
+            store_.state(child_base + i) = BindingState::Initialized;
+        }
+        // 容量已准备：直接在帧表尾部构造，避免复制临时 Frame。
+        frames_.emplace_back();
+        auto &child = frames_.back();
         child.unit_id = function.unit;
         child.function_id = resolved.function_index;
-        child.base = parent_region_end;
-        child.operand_base = checked_region_end(child.base, unit.local_count,
-                                                std::numeric_limits<std::size_t>::max(), first_);
-        child.region_end = checked_region_end(child.operand_base, unit.max_operand,
-                                              std::numeric_limits<std::size_t>::max(), first_);
-        child.caller_arg_base = parent_sp - call.arity;
+        child.base = child_base;
+        child.operand_base = child_operand_base;
+        child.region_end = child_region_end;
+        child.caller_arg_base = caller_arg_base;
         child.caller_call_ip = parent_call_ip;
         child.iteration_base = iterations_.size();
-        // 准备期间只保存索引，父sp与实参根保持不变。
-        store_.ensure(child.region_end, site);
-        ensure_frames(frames_.size() + 1, site);
-        store_.clear(child.base, child.region_end);
-        for (std::size_t i = 0; i < call.arity; ++i) {
-            store_.value(child.base + i) =
-                store_.value(parent_operand_base + child.caller_arg_base + i);
-            store_.state(child.base + i) = BindingState::Initialized;
-        }
-        frames_.push_back(child); // 容量准备成功后无分配发布，子参数根先接管。
-        frames_[parent_index].sp = child.caller_arg_base;
-        store_.clear(parent_operand_base + child.caller_arg_base,
-                     parent_operand_base + parent_sp);
+        frames_[parent_index].sp = caller_arg_base;
+        // 父帧实参槽已低于 sp，不再参与根扫描；下一次压栈会覆盖旧值。
         return;
     }
     if (resolved.kind != CallTargetKind::Builtin || !resolved.builtin)
@@ -209,15 +224,15 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     frames_.back().sp = parent_sp - call.arity;
     push(result.get());
 }
-void VM::return_to_caller(RootedValue &result) {
+void VM::return_to_caller(const Value &result) {
     if (frames_.size() < 2)
         invalid();
     const auto child = frames_.back();
     unwind_iterations(child.iteration_base);
-    store_.clear(child.base, child.region_end);
+    // 子帧区域在下一次 prepare_call 发布子帧前统一清理；当前帧弹出后不再参与根扫描。
     frames_.pop_back();
     frames_.back().sp = child.caller_arg_base;
-    push(result.get());
+    push(result);
 }
 void VM::capture_trace() noexcept {
     if (!trace_)
@@ -438,7 +453,7 @@ void VM::execute(const CompiledProgram &program) {
             case Op::CLEAR_LOCALS:
                 if (ins.a > unit->local_count || ins.b > unit->local_count - ins.a)
                     invalid();
-                store_.clear(frame->base + ins.a, frame->base + ins.a + ins.b);
+                store_.clear_states(frame->base + ins.a, frame->base + ins.a + ins.b);
                 break;
             case Op::UNARY:
                 need(1);
@@ -713,6 +728,45 @@ void VM::execute(const CompiledProgram &program) {
                 drop();
                 break;
             }
+            case Op::SWAP_INDEX_LOCAL: {
+                const auto &site = swap_site(*unit, ins.a);
+                const auto receiver_index = initialized_local(site.receiver);
+                const auto index1_index = initialized_local(site.index1);
+                const auto index2_index = initialized_local(site.index2);
+                const auto temp_index = initialized_local(site.temp);
+                const auto receiver = values[receiver_index];
+                const auto index1 = values[index1_index];
+                const auto index2 = values[index2_index];
+                // 数组与严格 Int64 快路径：先完成两个下标的边界检查，再原地交换。
+                if (const auto array = std::get_if<ArrayRef>(&receiver.data)) {
+                    if (const auto first = std::get_if<std::int64_t>(&index1.data)) {
+                        if (const auto second = std::get_if<std::int64_t>(&index2.data)) {
+                            const auto length =
+                                static_cast<std::int64_t>(array->ptr->elements.size());
+                            if (*first >= -length && *first < length && *second >= -length &&
+                                *second < length) {
+                                const auto first_offset = static_cast<std::size_t>(
+                                    *first < 0 ? *first + length : *first);
+                                const auto second_offset = static_cast<std::size_t>(
+                                    *second < 0 ? *second + length : *second);
+                                std::swap(array->ptr->elements[first_offset],
+                                          array->ptr->elements[second_offset]);
+                                break;
+                            }
+                        }
+                    }
+                }
+                // 慢路径按原语句顺序读取 a[j]、写 a[i]、写 a[j]，位置分别取对应语句。
+                const auto temp = values[temp_index];
+                RootedValue read(roots_);
+                SequenceOps(heap_, roots_)
+                    .get_index(receiver, index2, {first_, site.read_span}, read);
+                SequenceOps(heap_, roots_)
+                    .set_index(receiver, index1, read.get(), {first_, site.write_span});
+                SequenceOps(heap_, roots_)
+                    .set_index(receiver, index2, temp, {first_, site.final_span});
+                break;
+            }
             case Op::INC_LOCAL:
             case Op::DEC_LOCAL: {
                 // 编译器只在词法上已初始化的局部发射；状态检查保留以防产物损坏。
@@ -812,8 +866,7 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             case Op::RETURN: {
                 need(1);
-                RootedValue result(roots_);
-                result.set(value(top_index - 1));
+                const auto result = value(top_index - 1);
                 return_to_caller(result);
                 refresh();
                 break;

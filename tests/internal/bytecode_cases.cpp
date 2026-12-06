@@ -20,6 +20,7 @@ CodeUnit unit_with(std::vector<Instruction> instructions) {
     unit.calls = {{0, 0}, {0, 1}, {0, 2}};
     unit.constructions = {{0, {}}, {0, {0}}, {0, {0, 1}}};
     unit.local_compares = {{0, 1, CompareOp::Less}};
+    unit.swap_sites = {{0, 1, 2, 0, {}, {}, {}}};
     unit.iterations = {{0}, {1}};
     unit.instructions = std::move(instructions);
     unit.locations.resize(unit.instructions.size());
@@ -420,7 +421,7 @@ MYB_TEST(bytecode_verify) {
                    {Op::DROP, 0, 0},        {Op::CONST, 0, 0},        {Op::CONST, 0, 0},
                    {Op::JUMP_IF_FALSE_COMPARE, 92, static_cast<std::uint32_t>(CompareOp::Less)},
                    {Op::JUMP_IF_FALSE_COMPARE_LOCAL, 93, 0},
-                   {Op::CLEAR_LOCALS, 0, 3}, {Op::HALT, 0, 0}});
+                   {Op::CLEAR_LOCALS, 0, 3}, {Op::SWAP_INDEX_LOCAL, 0, 0}, {Op::HALT, 0, 0}});
     std::array<bool, static_cast<std::size_t>(Op::ITER_END) + 1> covered{};
     for (const auto ins : all.instructions)
         covered[static_cast<std::size_t>(ins.op)] = true;
