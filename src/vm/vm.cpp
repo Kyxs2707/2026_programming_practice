@@ -186,7 +186,8 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         // 准备期间只保存索引，父sp与实参根保持不变。
         store_.ensure(child.region_end, site);
         ensure_frames(frames_.size() + 1, site);
-        store_.clear(child.base, child.region_end);
+        // 只需清理局部区；操作数区由 sp 决定有效范围，压栈时覆盖旧值。
+        store_.clear(child.base, child.operand_base);
         for (std::size_t i = 0; i < call.arity; ++i) {
             store_.value(child.base + i) =
                 store_.value(parent_operand_base + child.caller_arg_base + i);
@@ -214,7 +215,7 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
     frames_.back().sp = parent_sp - call.arity;
     push(result.get());
 }
-void VM::return_to_caller(RootedValue &result) {
+void VM::return_to_caller(const Value &result) {
     if (frames_.size() < 2)
         invalid();
     const auto child = frames_.back();
@@ -222,7 +223,7 @@ void VM::return_to_caller(RootedValue &result) {
     // 子帧区域在下一次 prepare_call 发布子帧前统一清理；当前帧弹出后不再参与根扫描。
     frames_.pop_back();
     frames_.back().sp = child.caller_arg_base;
-    push(result.get());
+    push(result);
 }
 void VM::capture_trace() noexcept {
     if (!trace_)
@@ -856,8 +857,7 @@ void VM::execute(const CompiledProgram &program) {
                 break;
             case Op::RETURN: {
                 need(1);
-                RootedValue result(roots_);
-                result.set(value(top_index - 1));
+                const auto result = value(top_index - 1);
                 return_to_caller(result);
                 refresh();
                 break;

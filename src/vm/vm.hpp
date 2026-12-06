@@ -71,8 +71,8 @@ class VM final {
      * 所有可能分配的操作在提交前完成，提交后清父实参不分配或回收。
      */
     void prepare_call(std::uint32_t call_site_id, ErrorSite);
-    /** @brief 经结果根清理子帧并恢复父预留结果槽，不分配或回收。 */
-    void return_to_caller(RootedValue &);
+    /** @brief 清理子帧局部区并恢复父预留结果槽，不分配或回收；结果在交接期间保持有效。 */
+    void return_to_caller(const Value &);
     /** @brief 按至少16项和1.5倍策略准备帧容量，失败不发布新帧。 */
     void ensure_frames(std::size_t required, ErrorSite);
     /**
