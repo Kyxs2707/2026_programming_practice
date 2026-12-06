@@ -172,30 +172,35 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         const auto parent_operand_base = parent.operand_base;
         const auto parent_region_end = parent.region_end;
         const auto parent_call_ip = parent.executing_ip;
-        Frame child;
-        child.unit_id = function.unit;
-        child.function_id = resolved.function_index;
-        child.base = parent_region_end;
-        child.operand_base = checked_region_end(child.base, unit.local_count,
-                                                std::numeric_limits<std::size_t>::max(), first_);
-        child.region_end = checked_region_end(child.operand_base, unit.max_operand,
-                                              std::numeric_limits<std::size_t>::max(), first_);
-        child.caller_arg_base = parent_sp - call.arity;
-        child.caller_call_ip = parent_call_ip;
-        child.iteration_base = iterations_.size();
+        const auto child_base = parent_region_end;
+        const auto child_operand_base = checked_region_end(
+            child_base, unit.local_count, std::numeric_limits<std::size_t>::max(), first_);
+        const auto child_region_end = checked_region_end(
+            child_operand_base, unit.max_operand, std::numeric_limits<std::size_t>::max(), first_);
+        const auto caller_arg_base = parent_sp - call.arity;
         // 准备期间只保存索引，父sp与实参根保持不变。
-        store_.ensure(child.region_end, site);
+        store_.ensure(child_region_end, site);
         ensure_frames(frames_.size() + 1, site);
         // 只需清理局部区；操作数区由 sp 决定有效范围，压栈时覆盖旧值。
-        store_.clear(child.base, child.operand_base);
+        store_.clear(child_base, child_operand_base);
         for (std::size_t i = 0; i < call.arity; ++i) {
-            store_.value(child.base + i) =
-                store_.value(parent_operand_base + child.caller_arg_base + i);
-            store_.state(child.base + i) = BindingState::Initialized;
+            store_.value(child_base + i) =
+                store_.value(parent_operand_base + caller_arg_base + i);
+            store_.state(child_base + i) = BindingState::Initialized;
         }
-        frames_.push_back(child); // 容量准备成功后无分配发布，子参数根先接管。
-        frames_[parent_index].sp = child.caller_arg_base;
-        store_.clear(parent_operand_base + child.caller_arg_base,
+        // 容量已准备：直接在帧表尾部构造，避免复制临时 Frame。
+        frames_.emplace_back();
+        auto &child = frames_.back();
+        child.unit_id = function.unit;
+        child.function_id = resolved.function_index;
+        child.base = child_base;
+        child.operand_base = child_operand_base;
+        child.region_end = child_region_end;
+        child.caller_arg_base = caller_arg_base;
+        child.caller_call_ip = parent_call_ip;
+        child.iteration_base = iterations_.size();
+        frames_[parent_index].sp = caller_arg_base;
+        store_.clear(parent_operand_base + caller_arg_base,
                      parent_operand_base + parent_sp);
         return;
     }
