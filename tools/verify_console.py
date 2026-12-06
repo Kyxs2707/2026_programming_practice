@@ -358,6 +358,21 @@ def worker(arguments):
             if differences:
                 raise AssertionError(label + ": " + "; ".join(differences))
 
+        def require_error_restored(before_state, label):
+            # 错误路径先恢复页面再写诊断，光标会停在诊断末尾而不是进入页面前的位置。
+            after_state = terminal_state(kernel, handles)
+            changes = [f"{name}: {before_state[name]!r} != {after_state[name]!r}"
+                       for name in ("input_mode", "output_cp", "input_cp", "cursor_visible",
+                                    "cursor_size", "window")
+                       if before_state[name] != after_state[name]]
+            if changes:
+                raise AssertionError(label + ": " + "; ".join(changes))
+            row = read_characters(kernel, handles["stdout"], 0, 0, 160)
+            if not row.startswith("RESTORE-MARKER"):
+                raise AssertionError(f"{label}: 原屏幕内容未恢复: {row!r}")
+            if "runtime error [Assertion]" not in row:
+                raise AssertionError(f"{label}: 诊断未出现在恢复后的屏幕: {row!r}")
+
         def require_page_text(expected, row, column, label):
             active = open_active_console(kernel)
             try:
@@ -530,9 +545,10 @@ def worker(arguments):
         exit_code = finish_myb(process)
         if exit_code != 1:
             raise AssertionError(f"wait_error: exit={exit_code} != 1")
-        require_page_restored(before, "wait_error")
+        require_error_restored(before, "wait_error")
         report["cases"].append({"name": "error_path_restore", "result": "PASS",
-                                "exit": exit_code, "restored": "PASS"})
+                                "exit": exit_code, "restored": "PASS",
+                                "diagnostic_visible": "PASS"})
 
         # 控制台中断退出后恢复页面，并继续接受输入。
         reset_outputs()

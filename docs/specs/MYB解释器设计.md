@@ -1060,7 +1060,7 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 输入缓冲状态 `input_bytes_`、`input_wide_`、`input_started_`、`input_console_`、`input_end_` 与 `read_line` 共用。`read_key` 先消费 `input_wide_` 中已缓冲的码点；控制台路径再临时切换原始模式并调用 `ReadConsoleInputW`，只接受 `KEY_EVENT` 与按下事件；管道路径从 `input_bytes_` 消费一个完整 UTF-8 码点。原始模式保留系统对 Ctrl+C 的处理，切换与恢复由 RAII 完成。键名映射表集中一处：控制台按虚拟键与字符映射，管道按 UTF-8 码点映射，CR/LF 都映射为 `enter`。管道 EOF 与断管返回 End，其他失败报 `[IO]`，非法 UTF-8 报 `[Encoding]`。
 
-页面状态由 `WindowsHostIO` 持有：活动缓冲句柄、页面缓冲句柄、原光标信息、原控制台属性、原输出代码页、原始输入模式。`screen_begin` 保存状态，创建与可见窗口同尺寸的独立缓冲，切换活动缓冲、隐藏光标、清屏，并把输出代码页设为 UTF-8。`screen_end` 与析构按“活动缓冲→光标→属性→输出代码页→输入模式”的顺序恢复，并关闭页面缓冲。同一会话只支持一层页面：第二次 `screen_begin` 与未进入页面的 `screen_end` 为空操作。`screen_begin` 时登记控制台中断处理，`screen_end` 时撤销；处理程序先恢复页面与输入模式，再交回系统默认处理。诊断仍写 stderr，恢复页面后可见。
+页面状态由 `WindowsHostIO` 持有：活动缓冲句柄、页面缓冲句柄、原光标信息、原控制台属性、原输出代码页、原始输入模式。`screen_begin` 保存状态，创建与可见窗口同尺寸的独立缓冲，切换活动缓冲、隐藏光标、清屏，并把输出代码页设为 UTF-8。`screen_end` 与析构按“活动缓冲→光标→属性→输出代码页→输入模式”的顺序恢复，并关闭页面缓冲。同一会话只支持一层页面：第二次 `screen_begin` 与未进入页面的 `screen_end` 为空操作。运行时错误与断言失败由 `Session` 在输出诊断前调用 `screen_end`，诊断因此落在恢复后的原缓冲，shell 提示不会覆盖诊断；`WindowsHostIO` 析构仍作为最后兜底。`screen_begin` 时登记控制台中断处理，`screen_end` 时撤销；处理程序先恢复页面与输入模式，再交回系统默认处理。
 
 ### 控制台错误映射
 

@@ -254,12 +254,13 @@ MYB_TEST(console_restore) {
     REQUIRE(run.screen_ends == 0);
     REQUIRE(!run.screen_active);
 
-    // 会话在页面内出错时不代替宿主恢复；真实宿主的恢复路径在析构与控制台中断处理中兜底。
+    // 会话在页面内出错时先退出页面再报告诊断；宿主析构仍是最后兜底。
     VmFixture failing;
     run = failing.run("screen_begin();assert(false, \"环境错误\");");
     REQUIRE(run.exit_code == 1);
     REQUIRE(run.screen_begins == 1);
-    REQUIRE(run.screen_active);
+    REQUIRE(run.screen_ends == 1);
+    REQUIRE(!run.screen_active);
 }
 
 MYB_TEST(console_input_mix) {
