@@ -50,8 +50,8 @@ struct BuiltinDescriptor {
     }
 };
 /**
- * @brief 返回25个静态名称及数量范围的描述表，供结构保护和调用预检共用。
- * 25 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
+ * @brief 返回31个静态名称及数量范围的描述表，供结构保护和调用预检共用。
+ * 31 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
  */
 std::span<const BuiltinDescriptor> builtin_descriptors() noexcept;
 /**
