@@ -178,11 +178,16 @@ void VM::prepare_call(std::uint32_t id, ErrorSite site) {
         const auto child_region_end = checked_region_end(
             child_operand_base, unit.max_operand, std::numeric_limits<std::size_t>::max(), first_);
         const auto caller_arg_base = parent_sp - call.arity;
-        // 准备期间只保存索引，父sp与实参根保持不变。
-        store_.ensure(child_region_end, site);
-        ensure_frames(frames_.size() + 1, site);
+        // 准备期间只保存索引，父sp与实参根保持不变；容量足够时不进入 out-of-line 准备。
+        if (child_region_end > store_.size())
+            store_.ensure(child_region_end, site);
+        if (frames_.size() + 1 > frames_.capacity())
+            ensure_frames(frames_.size() + 1, site);
         // 只需清理局部区；操作数区由 sp 决定有效范围，压栈时覆盖旧值。
-        store_.clear(child_base, child_operand_base);
+        for (auto slot = child_base; slot < child_operand_base; ++slot) {
+            store_.value(slot) = Value{NullValue{}};
+            store_.state(slot) = BindingState::Dormant;
+        }
         for (std::size_t i = 0; i < call.arity; ++i) {
             store_.value(child_base + i) =
                 store_.value(parent_operand_base + caller_arg_base + i);
