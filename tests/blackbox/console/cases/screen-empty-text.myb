@@ -1,3 +1,4 @@
 screen_begin();
 screen_draw(0, 0, "", 7, 7);
+screen_flush();
 screen_end();

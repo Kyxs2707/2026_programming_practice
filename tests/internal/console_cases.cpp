@@ -74,6 +74,7 @@ MYB_TEST(console_defaults) {
     host.screen_begin();
     host.screen_clear();
     host.screen_draw(0, 0, "文本", 0, 15);
+    host.screen_flush();
     host.screen_end();
     host.screen_end();
 
@@ -90,6 +91,120 @@ MYB_TEST(console_defaults) {
     REQUIRE(run.exit_code == 0);
     REQUIRE(run.stdout_bytes == "null\n");
     REQUIRE(run.key_reads == 1);
+}
+
+MYB_TEST(console_flush_defaults) {
+    // 默认宿主与未进入页面的正式宿主都为空操作，不改变终端状态。
+    DefaultHost host;
+    host.screen_flush();
+    EmergencyFailure first;
+    WindowsHostIO windows(first);
+    windows.screen_flush();
+    REQUIRE(!first.is_set());
+
+    // 页面外的 screen_flush 只计数调用，不提交任何画面。
+    MemoryHostIO memory;
+    memory.screen_flush();
+    REQUIRE(memory.screen_flushes == 1);
+    REQUIRE(memory.screen_publishes == 0);
+
+    VmFixture fixture;
+    auto run = fixture.run("screen_flush();print(\"after\");");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.stdout_bytes == "after\n");
+    REQUIRE(run.screen_flushes == 1);
+    REQUIRE(run.screen_publishes == 0);
+    REQUIRE(run.visible_draws.empty());
+    REQUIRE(run.staged_draws.empty());
+}
+
+MYB_TEST(console_flush_staging) {
+    // 页面内绘制只进入后台缓冲：未发布时可见画面保持为空。
+    VmFixture fixture;
+    fixture.set_screen_size(10, 5);
+    auto run = fixture.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.screen_active);
+    REQUIRE(run.screen_publishes == 0);
+    REQUIRE(run.visible_draws.empty());
+    REQUIRE(run.staged_draws.size() == 1);
+    REQUIRE(run.staged_draws[0].text == "A");
+    REQUIRE(run.screen_dirty);
+
+    // 发布后可见画面更新，后台缓冲不再标记为待发布。
+    run = fixture.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);screen_flush();");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.screen_flushes == 1);
+    REQUIRE(run.screen_publishes == 1);
+    REQUIRE(run.visible_draws.size() == 1);
+    REQUIRE(run.visible_draws[0].text == "A");
+    REQUIRE(!run.screen_dirty);
+
+    // 重复发布为空操作；发布后再绘制只改后台，可见画面保持上一帧。
+    run = fixture.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);screen_flush();"
+                      "screen_flush();screen_draw(1, 0, \"B\", 3, 4);");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.screen_flushes == 2);
+    REQUIRE(run.screen_publishes == 1);
+    REQUIRE(run.visible_draws.size() == 1);
+    REQUIRE(run.visible_draws[0].text == "A");
+    REQUIRE(run.staged_draws.size() == 2);
+
+    // 再绘制后发布一次，可见画面一次更新为完整画面。
+    run = fixture.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);screen_flush();"
+                      "screen_draw(1, 0, \"B\", 3, 4);screen_flush();");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.screen_publishes == 2);
+    REQUIRE(run.visible_draws.size() == 2);
+    REQUIRE(run.visible_draws[1].text == "B");
+    REQUIRE(!run.screen_dirty);
+
+    // 清屏后未发布时可见画面仍是上一帧；发布后显示清屏结果。
+    run = fixture.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);screen_flush();"
+                      "screen_clear();");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.visible_draws.size() == 1);
+    REQUIRE(run.visible_draws[0].text == "A");
+    REQUIRE(run.staged_draws.empty());
+    REQUIRE(run.screen_dirty);
+    run = fixture.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);screen_flush();"
+                      "screen_clear();screen_flush();");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.screen_publishes == 2);
+    REQUIRE(run.visible_draws.empty());
+    REQUIRE(!run.screen_dirty);
+
+    // screen_end 丢弃未发布的画面，可见画面停留在最后一次发布的内容。
+    run = fixture.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);screen_flush();"
+                      "screen_draw(1, 0, \"B\", 3, 4);screen_end();");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(!run.screen_active);
+    REQUIRE(run.screen_publishes == 1);
+    REQUIRE(run.visible_draws.size() == 1);
+    REQUIRE(run.visible_draws[0].text == "A");
+    REQUIRE(run.staged_draws.empty());
+    REQUIRE(!run.screen_dirty);
+
+    // 页面外绘制直接可见，不建立后台缓冲。
+    run = fixture.run("screen_draw(0, 0, \"outside\", 5, 6);screen_flush();");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.visible_draws.size() == 1);
+    REQUIRE(run.visible_draws[0].text == "outside");
+    REQUIRE(run.staged_draws.empty());
+    REQUIRE(run.screen_publishes == 0);
+
+    // 发布失败按 [IO] 报告，且不提交画面；会话仍退出页面。
+    VmFixture failing;
+    failing.set_screen_size(10, 5);
+    failing.fail_screen_flush();
+    run = failing.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);screen_flush();");
+    REQUIRE(run.exit_code == 1);
+    REQUIRE(run.failure.has_value());
+    REQUIRE(run.failure->reason == ReasonCode::IO);
+    REQUIRE(run.screen_publishes == 0);
+    REQUIRE(run.visible_draws.empty());
+    REQUIRE(run.screen_ends == 1);
+    REQUIRE(!run.screen_active);
 }
 
 MYB_TEST(console_keys) {
@@ -184,16 +299,35 @@ MYB_TEST(console_screen) {
     REQUIRE(run.screen_draws[0].background == 0);
     REQUIRE(run.screen_draws[1].row == -1);
     REQUIRE(run.screen_draws[1].column == -3);
+    // 页面内绘制进入后台缓冲；未发布就退出页面时可见画面保持为空。
+    REQUIRE(run.visible_draws.empty());
+    REQUIRE(run.screen_publishes == 0);
+
+    // 发布后同样的绘制出现在可见画面上。
+    VmFixture published;
+    published.set_screen_size(10, 5);
+    run = published.run(
+        "screen_begin();"
+        "screen_draw(1, 2, \"中a\", 15, 0);"
+        "screen_draw(-1, -3, \"x\", 1, 2);"
+        "screen_flush();screen_end();");
+    REQUIRE(run.exit_code == 0);
+    REQUIRE(run.screen_publishes == 1);
+    REQUIRE(run.visible_draws.size() == 2);
+    REQUIRE(run.visible_draws[0].text == "中a");
+    REQUIRE(run.visible_draws[1].text == "x");
 
     VmFixture cleared;
     run = cleared.run("screen_begin();screen_draw(0, 0, \"old\", 0, 0);"
-                      "screen_clear();screen_draw(0, 0, \"\", 7, 7);screen_end();");
+                      "screen_clear();screen_draw(0, 0, \"\", 7, 7);screen_flush();screen_end();");
     REQUIRE(run.exit_code == 0);
     REQUIRE(run.screen_clears == 2);
     REQUIRE(run.screen_draws.size() == 1);
     REQUIRE(run.screen_draws[0].text.empty());
     REQUIRE(run.screen_draws[0].foreground == 7);
     REQUIRE(run.screen_draws[0].background == 7);
+    REQUIRE(run.visible_draws.size() == 1);
+    REQUIRE(run.visible_draws[0].text.empty());
 
     // 颜色端点 0、7、15 都合法，并按前景/背景分列保存。
     VmFixture colors;
@@ -201,15 +335,16 @@ MYB_TEST(console_screen) {
                      "screen_draw(0, 1, \"a\", 0, 15);"
                      "screen_draw(0, 2, \"b\", 7, 7);"
                      "screen_draw(0, 3, \"c\", 15, 0);"
-                     "screen_end();");
+                     "screen_flush();screen_end();");
     REQUIRE(run.exit_code == 0);
     REQUIRE(run.screen_draws.size() == 3);
-    REQUIRE(run.screen_draws[0].foreground == 0);
-    REQUIRE(run.screen_draws[0].background == 15);
-    REQUIRE(run.screen_draws[1].foreground == 7);
-    REQUIRE(run.screen_draws[1].background == 7);
-    REQUIRE(run.screen_draws[2].foreground == 15);
-    REQUIRE(run.screen_draws[2].background == 0);
+    REQUIRE(run.visible_draws.size() == 3);
+    REQUIRE(run.visible_draws[0].foreground == 0);
+    REQUIRE(run.visible_draws[0].background == 15);
+    REQUIRE(run.visible_draws[1].foreground == 7);
+    REQUIRE(run.visible_draws[1].background == 7);
+    REQUIRE(run.visible_draws[2].foreground == 15);
+    REQUIRE(run.visible_draws[2].background == 0);
 }
 
 MYB_TEST(console_screen_errors) {
@@ -246,6 +381,8 @@ MYB_TEST(console_restore) {
     REQUIRE(run.screen_ends == 1);
     REQUIRE(!run.screen_active);
     REQUIRE(run.screen_clears == 1);
+    REQUIRE(run.screen_publishes == 0);
+    REQUIRE(!run.screen_dirty);
 
     VmFixture lone_end;
     run = lone_end.run("screen_end();screen_end();");
@@ -254,13 +391,17 @@ MYB_TEST(console_restore) {
     REQUIRE(run.screen_ends == 0);
     REQUIRE(!run.screen_active);
 
-    // 会话在页面内出错时先退出页面再报告诊断；宿主析构仍是最后兜底。
+    // 会话在页面内出错时先退出页面再报告诊断；后台缓冲随页面一起丢弃。
     VmFixture failing;
-    run = failing.run("screen_begin();assert(false, \"环境错误\");");
+    run = failing.run("screen_begin();screen_draw(0, 0, \"A\", 1, 2);"
+                      "assert(false, \"环境错误\");");
     REQUIRE(run.exit_code == 1);
     REQUIRE(run.screen_begins == 1);
     REQUIRE(run.screen_ends == 1);
     REQUIRE(!run.screen_active);
+    REQUIRE(!run.screen_dirty);
+    REQUIRE(run.visible_draws.empty());
+    REQUIRE(run.staged_draws.empty());
 }
 
 MYB_TEST(console_input_mix) {
@@ -340,11 +481,11 @@ MYB_TEST(console_input_mix) {
 
 MYB_TEST(console_builtin_table) {
     const auto descriptors = builtin_descriptors();
-    REQUIRE(descriptors.size() == 31);
+    REQUIRE(descriptors.size() == 32);
     for (const auto &[name, arity] : {std::pair<std::string_view, std::size_t>{"read_key", 0},
                                       {"screen_begin", 0}, {"screen_end", 0},
                                       {"screen_clear", 0}, {"screen_size", 0},
-                                      {"screen_draw", 5}}) {
+                                      {"screen_draw", 5}, {"screen_flush", 0}}) {
         const auto descriptor = std::find_if(
             descriptors.begin(), descriptors.end(),
             [&](const BuiltinDescriptor &entry) { return entry.name == name; });

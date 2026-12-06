@@ -1,0 +1,16 @@
+# 分阶段发布：A 帧发布、B 帧暂存、B 帧发布各等待一次按键，供隐藏控制台分步读屏。
+screen_begin();
+screen_clear();
+screen_draw(0, 0, "FRAME-A", 15, 0);
+screen_flush();
+write_text("ready.txt", "stage1");
+let k1 = read_key();
+screen_clear();
+screen_draw(0, 0, "FRAME-B", 11, 2);
+write_text("ready.txt", "stage2");
+let k2 = read_key();
+screen_flush();
+write_text("ready.txt", "stage3");
+let k3 = read_key();
+screen_end();
+write_text("keys.txt", k1 + "|" + k2 + "|" + k3);

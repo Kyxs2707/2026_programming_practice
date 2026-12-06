@@ -25,6 +25,8 @@ while (true) {
         }
     }
     screen_draw(board_row + 4, board_column, "棋子位置 " + str(row) + "," + str(column), 14, 0);
+    # 每帧绘制完成后发布一次，终端只看到完整画面。
+    screen_flush();
     key = read_key();
     if (key == null) {
         break;

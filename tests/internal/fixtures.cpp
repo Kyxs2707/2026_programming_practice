@@ -132,6 +132,7 @@ const CompiledProgram &VmFixture::compile(std::string_view source) {
     state_->io.files = import_files_;
     state_->io.keys = keys_;
     state_->io.window = window_;
+    state_->io.flush_failure = flush_failure_;
     return state_->session.compile_entry("fixture.myb");
 }
 TestRun VmFixture::execute(std::string_view source, bool check) {
@@ -140,6 +141,7 @@ TestRun VmFixture::execute(std::string_view source, bool check) {
     state_->io.files = import_files_;
     state_->io.keys = keys_;
     state_->io.window = window_;
+    state_->io.flush_failure = flush_failure_;
     TestRun result;
     result.exit_code = state_->session.run({check ? RunMode::Check : RunMode::Run, "fixture.myb"});
     result.stdout_bytes = state_->io.out;
@@ -151,11 +153,16 @@ TestRun VmFixture::execute(std::string_view source, bool check) {
     result.import_reads = state_->io.import_reads;
     result.imported_paths = state_->io.imported_paths;
     result.screen_draws = state_->io.draws;
+    result.visible_draws = state_->io.visible_draws;
+    result.staged_draws = state_->io.staged_draws;
     result.key_reads = state_->io.key_reads;
     result.screen_begins = state_->io.screen_begins;
     result.screen_ends = state_->io.screen_ends;
     result.screen_clears = state_->io.screen_clears;
+    result.screen_flushes = state_->io.screen_flushes;
+    result.screen_publishes = state_->io.screen_publishes;
     result.screen_active = state_->io.screen_active;
+    result.screen_dirty = state_->io.screen_dirty;
     result.screen_size = state_->io.window;
     for (const auto &entry : state_->session.call_trace())
         result.call_names.push_back(entry.name);

@@ -1,0 +1,5 @@
+screen_flush();
+let size = screen_size();
+print(size[0]);
+print(size[1]);
+print("ok");

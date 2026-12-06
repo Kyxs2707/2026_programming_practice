@@ -61,6 +61,7 @@ def win32():
         "GetConsoleCP": ([], w.UINT),
         "GetConsoleOutputCP": ([], w.UINT),
         "SetConsoleScreenBufferSize": ([w.HANDLE, COORD], w.BOOL),
+        "SetConsoleWindowInfo": ([w.HANDLE, w.BOOL, ctypes.POINTER(SMALL_RECT)], w.BOOL),
         "SetConsoleCursorPosition": ([w.HANDLE, COORD], w.BOOL),
         "FillConsoleOutputCharacterW": ([w.HANDLE, w.WCHAR, w.DWORD, COORD,
                                          ctypes.POINTER(w.DWORD)], w.BOOL),
@@ -238,6 +239,20 @@ def wait_for_file(path, timeout=10.0):
             return
         time.sleep(0.02)
     raise AssertionError(f"等待文件超时: {path.name}")
+
+
+def wait_for_text(path, expected, timeout=10.0):
+    """等待脚本写入指定文本；文件可能被覆盖，内容不匹配时继续轮询。"""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if path.exists():
+            try:
+                if path.read_text(encoding="utf-8") == expected:
+                    return
+            except (OSError, UnicodeError):
+                pass
+        time.sleep(0.02)
+    raise AssertionError(f"等待文件内容超时: {path.name} -> {expected!r}")
 
 
 def start_myb(interpreter, script, directory):
@@ -543,6 +558,100 @@ def worker(arguments):
         require_page_restored(before, "many_frames")
         report["cases"].append({"name": "many_frames_no_scroll", "result": "PASS",
                                 "frames": 10, "restored": "PASS"})
+
+        # 双缓冲分阶段发布：B 帧绘制完成但未发布时，可见页面仍是 A 帧。
+        reset_outputs()
+        before = prepare_terminal(kernel, handles)
+        process = start_myb(arguments.interpreter, scripts / "staged_frames.myb", directory)
+        try:
+            wait_for_text(paths["ready"], "stage1")
+            active = open_active_console(kernel)
+            try:
+                if read_characters(kernel, active, 0, 0, 7) != "FRAME-A":
+                    raise AssertionError("首帧发布后应显示 FRAME-A")
+            finally:
+                kernel.CloseHandle(active)
+            inject(kernel, handles["stdin"], "x")
+            wait_for_text(paths["ready"], "stage2")
+            active = open_active_console(kernel)
+            try:
+                if read_characters(kernel, active, 0, 0, 7) != "FRAME-A":
+                    raise AssertionError("未发布的 FRAME-B 不应出现在可见页面")
+            finally:
+                kernel.CloseHandle(active)
+            inject(kernel, handles["stdin"], "x")
+            wait_for_text(paths["ready"], "stage3")
+            active = open_active_console(kernel)
+            try:
+                if read_characters(kernel, active, 0, 0, 7) != "FRAME-B":
+                    raise AssertionError("发布后应显示 FRAME-B")
+            finally:
+                kernel.CloseHandle(active)
+            inject(kernel, handles["stdin"], "x")
+            exit_code = finish_myb(process)
+        except BaseException:
+            process.kill()
+            process.wait()
+            raise
+        actual = read_bytes(paths["keys"])
+        if exit_code != 0 or actual != b"x|x|x":
+            raise AssertionError(f"staged_frames: exit={exit_code}, keys={actual!r}")
+        require_page_restored(before, "staged_frames")
+        report["cases"].append({"name": "staged_publish_visibility", "result": "PASS",
+                                "visible_before_publish": "FRAME-A",
+                                "visible_after_publish": "FRAME-B", "restored": "PASS"})
+
+        # 窗口放大后发布区域按可见页面与后台缓冲的较小值裁剪，不滚屏。
+        reset_outputs()
+        before = prepare_terminal(kernel, handles)
+        process = start_myb(arguments.interpreter, scripts / "resize_publish.myb", directory)
+        try:
+            wait_for_text(paths["ready"], "before")
+            active = open_active_console(kernel)
+            try:
+                info = screen_info(kernel, active)
+                width = info.window.Right - info.window.Left + 1
+                height = info.window.Bottom - info.window.Top + 1
+            finally:
+                kernel.CloseHandle(active)
+            grew_width, grew_height = width + 4, height + 2
+            active = open_active_console(kernel)
+            try:
+                checked(kernel.SetConsoleScreenBufferSize(active, COORD(grew_width, grew_height)))
+                window = SMALL_RECT(0, 0, grew_width - 1, grew_height - 1)
+                checked(kernel.SetConsoleWindowInfo(active, True, ctypes.byref(window)))
+            finally:
+                kernel.CloseHandle(active)
+            inject(kernel, handles["stdin"], "x")
+            wait_for_text(paths["ready"], f"after:{grew_width}x{grew_height}")
+            active = open_active_console(kernel)
+            try:
+                info = screen_info(kernel, active)
+                if info.window.Top != 0:
+                    raise AssertionError(f"缩放后窗口顶部为 {info.window.Top}，应为 0")
+                if read_characters(kernel, active, 0, 0, 5) != "AFTER":
+                    raise AssertionError("缩放后发布的新画面缺失")
+                if read_characters(kernel, active, height - 2, 0, 7) != "OLDLAST":
+                    raise AssertionError("旧缓冲最后可绘制行未发布")
+                if read_characters(kernel, active, height, 0, grew_width).strip():
+                    raise AssertionError("超出后台缓冲的行不应被绘制")
+                if read_characters(kernel, active, 0, width, 1) != " ":
+                    raise AssertionError("超出后台缓冲的列不应被绘制")
+            finally:
+                kernel.CloseHandle(active)
+            inject(kernel, handles["stdin"], "x")
+            exit_code = finish_myb(process)
+        except BaseException:
+            process.kill()
+            process.wait()
+            raise
+        actual = read_bytes(paths["keys"])
+        if exit_code != 0 or actual != b"x|x":
+            raise AssertionError(f"resize_publish: exit={exit_code}, keys={actual!r}")
+        require_page_restored(before, "resize_publish")
+        report["cases"].append({"name": "resize_publish_clip", "result": "PASS",
+                                "window": f"{width}x{height} -> {grew_width}x{grew_height}",
+                                "published_clip": f"{width}x{height}", "restored": "PASS"})
 
         # 运行时错误退出后恢复页面、光标、模式与代码页。
         reset_outputs()

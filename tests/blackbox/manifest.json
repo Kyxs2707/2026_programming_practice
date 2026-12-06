@@ -4496,6 +4496,27 @@
       "expect_exit": 0,
       "expect_stdout_file": "console/expected/empty.bin",
       "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-screen-flush-arity",
+      "script": "console/cases/screen-flush-arity.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-screen-flush-noop-pipe",
+      "script": "console/cases/screen-flush-noop-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/screen-flush-noop-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-screen-flush-outside-page",
+      "script": "console/cases/screen-flush-outside-page.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/screen-flush-outside-page.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
     }
   ]
 }

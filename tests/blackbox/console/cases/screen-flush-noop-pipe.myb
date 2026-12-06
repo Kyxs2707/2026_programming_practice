@@ -1,0 +1,7 @@
+screen_flush();
+screen_begin();
+screen_clear();
+screen_draw(0, 0, "hidden", 15, 0);
+screen_flush();
+screen_end();
+print("done");

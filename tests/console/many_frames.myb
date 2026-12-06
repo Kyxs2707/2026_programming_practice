@@ -5,6 +5,7 @@ for (let frame in range(10)) {
         screen_draw(line, 1, "行" + str(line) + "帧" + str(frame), 10, 0);
         screen_draw(line, 60, "右边界", 11, 0);
     }
+    screen_flush();
 }
 write_text("ready.txt", "ready");
 let key = read_key();
