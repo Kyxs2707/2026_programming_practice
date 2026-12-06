@@ -35,6 +35,12 @@ struct TestRun {
     bool screen_active{};       ///< 会话结束时是否仍处于独立页面。
     bool screen_dirty{};        ///< 会话结束时后台缓冲是否仍未发布。
     ScreenSize screen_size{};   ///< 脚本看到的可见窗口尺寸。
+    std::int64_t clock{};       ///< 会话结束时的虚拟毫秒时钟。
+    std::vector<std::int64_t> sleeps; ///< 每次 sleep_ms 请求的毫秒数。
+    std::vector<std::vector<std::size_t>> published_rows; ///< 每次发布写出的行号。
+    std::size_t published_cells{}; ///< 累计发布的字符单元数。
+    std::vector<std::vector<std::string>> frames; ///< 每次成功发布后的可见画面。
+    std::vector<std::string> visible_rows; ///< 会话结束时可见画面的逐行文本。
 };
 /**
  * @brief 使用内存 HostIO 运行真实 Session 的内部测试辅助对象。
@@ -52,6 +58,24 @@ class VmFixture {
     void push_key(std::string text);
     /** @brief 按 UTF-8 码点把一段文本拆成逐个按键加入队列。 */
     void push_keys(std::string_view text);
+    /** @brief 追加一次脚本化按下事件；poll_key 返回该键并更新 key_down 状态。 */
+    void push_key_down(std::string text);
+    /** @brief 追加一次脚本化抬起事件；只更新 key_down 状态。 */
+    void push_key_up(std::string text);
+    /** @brief 在虚拟时钟到达 at_ms 时追加一次按下事件。 */
+    void push_key_down_at(std::string text, std::int64_t at_ms);
+    /** @brief 在虚拟时钟到达 at_ms 时追加一次抬起事件。 */
+    void push_key_up_at(std::string text, std::int64_t at_ms);
+    /** @brief 在虚拟时钟到达 at_ms 时追加失焦事件。 */
+    void push_focus_lost_at(std::int64_t at_ms);
+    /** @brief 追加一个只产生可返回按键、不改变按下状态的脚本化事件。 */
+    void push_key_event(std::string text);
+    /** @brief 追加失焦事件；处理时清空全部按下状态。 */
+    void push_focus_lost();
+    /** @brief 设置会话开始时的虚拟毫秒时钟；sleep_ms 在其上推进。 */
+    void set_clock(std::int64_t milliseconds);
+    /** @brief 让 poll_key 在脚本化事件耗尽后报告输入结束。 */
+    void set_poll_eof() { poll_eof_ = true; }
     /** @brief 设置脚本看到的可见窗口尺寸；每次新会话沿用该尺寸。 */
     void set_screen_size(std::uint32_t width, std::uint32_t height);
     /** @brief 让此后会话的 screen_flush 抛出注入的 [IO] 故障，用于检查发布失败映射。 */
@@ -69,7 +93,10 @@ class VmFixture {
     std::unique_ptr<State> state_;
     std::vector<std::pair<std::string, std::string>> import_files_;
     std::vector<KeyEvent> keys_;
+    std::vector<MemoryKeyEvent> key_events_;
     ScreenSize window_{80, 25};
+    std::int64_t clock_{};
+    bool poll_eof_{};
     bool flush_failure_{}; ///< 为 true 时后续会话的 screen_flush 抛出 [IO] 故障。
 };
 } // namespace myb

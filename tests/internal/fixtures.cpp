@@ -123,6 +123,30 @@ void VmFixture::push_keys(std::string_view text) {
         offset += decoded->bytes;
     }
 }
+void VmFixture::push_key_down(std::string text) {
+    key_events_.push_back({MemoryKeyKind::Down, std::move(text)});
+}
+void VmFixture::push_key_up(std::string text) {
+    key_events_.push_back({MemoryKeyKind::Up, std::move(text)});
+}
+void VmFixture::push_key_down_at(std::string text, std::int64_t at_ms) {
+    key_events_.push_back({MemoryKeyKind::Down, std::move(text), at_ms});
+}
+void VmFixture::push_key_up_at(std::string text, std::int64_t at_ms) {
+    key_events_.push_back({MemoryKeyKind::Up, std::move(text), at_ms});
+}
+void VmFixture::push_focus_lost_at(std::int64_t at_ms) {
+    key_events_.push_back({MemoryKeyKind::FocusLost, {}, at_ms});
+}
+void VmFixture::push_key_event(std::string text) {
+    key_events_.push_back({MemoryKeyKind::Key, std::move(text), 0});
+}
+void VmFixture::push_focus_lost() {
+    key_events_.push_back({MemoryKeyKind::FocusLost, {}, 0});
+}
+void VmFixture::set_clock(std::int64_t milliseconds) {
+    clock_ = milliseconds;
+}
 void VmFixture::set_screen_size(std::uint32_t width, std::uint32_t height) {
     window_ = {width, height};
 }
@@ -131,7 +155,10 @@ const CompiledProgram &VmFixture::compile(std::string_view source) {
     state_->io.source = source;
     state_->io.files = import_files_;
     state_->io.keys = keys_;
+    state_->io.key_events.assign(key_events_.begin(), key_events_.end());
     state_->io.window = window_;
+    state_->io.clock = clock_;
+    state_->io.poll_eof = poll_eof_;
     state_->io.flush_failure = flush_failure_;
     return state_->session.compile_entry("fixture.myb");
 }
@@ -140,7 +167,10 @@ TestRun VmFixture::execute(std::string_view source, bool check) {
     state_->io.source = source;
     state_->io.files = import_files_;
     state_->io.keys = keys_;
+    state_->io.key_events.assign(key_events_.begin(), key_events_.end());
     state_->io.window = window_;
+    state_->io.clock = clock_;
+    state_->io.poll_eof = poll_eof_;
     state_->io.flush_failure = flush_failure_;
     TestRun result;
     result.exit_code = state_->session.run({check ? RunMode::Check : RunMode::Run, "fixture.myb"});
@@ -164,6 +194,12 @@ TestRun VmFixture::execute(std::string_view source, bool check) {
     result.screen_active = state_->io.screen_active;
     result.screen_dirty = state_->io.screen_dirty;
     result.screen_size = state_->io.window;
+    result.clock = state_->io.clock;
+    result.sleeps = state_->io.sleeps;
+    result.published_rows = state_->io.published_row_history;
+    result.published_cells = state_->io.published_cells;
+    result.frames = state_->io.frame_rows;
+    result.visible_rows = state_->io.visible_rows();
     for (const auto &entry : state_->session.call_trace())
         result.call_names.push_back(entry.name);
     return result;

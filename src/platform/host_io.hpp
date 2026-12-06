@@ -1,11 +1,14 @@
 #pragma once
 #include "diagnostic/failure.hpp"
 #include "platform/utf8_sink.hpp"
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 namespace myb {
 /**
  * @brief 无分配地携带宿主 I/O 原因及 Windows 错误码，由调用方决定语言退出状态。
@@ -38,6 +41,17 @@ enum class LineStatus { Line, End };
 struct KeyEvent {
     bool end;        ///< 输入结束时为 true，此时 text 为空。
     std::string text; ///< 按键文本或名称，见语言规范第 9.4 节。
+};
+/** @brief 一次非阻塞按键查询的结果状态。 */
+enum class KeyStatus {
+    None, ///< 当前没有可返回的按键事件。
+    Key,  ///< 返回一个按键文本。
+    End   ///< 输入已经结束。
+};
+/** @brief 一次非阻塞按键查询结果；仅 Key 携带文本。 */
+struct KeyPoll {
+    KeyStatus status; ///< None、Key 或 End。
+    std::string text; ///< 可返回按键的文本；其他状态为空。
 };
 /** @brief 可见窗口尺寸，单位为字符单元列数与行数。 */
 struct ScreenSize {
@@ -91,6 +105,34 @@ class HostIO {
      * 默认实现不抛出。
      */
     virtual KeyEvent read_key() { return {true, {}}; }
+    /**
+     * @brief 非阻塞读取一个按键；没有可返回事件时立即返回 None。
+     *
+     * 默认实现返回 End，等同于输入已经结束；不读取标准输入，也不分配内存。
+     * 与 read_key 共用输入缓冲，每次调用最多交出一个可返回事件。
+     * @throws IoFailure 宿主控制台读取或可读量查询失败，或管道输入非法 UTF-8；
+     * 默认实现不抛出。
+     */
+    virtual KeyPoll poll_key() { return {KeyStatus::End, {}}; }
+    /**
+     * @brief 返回查询瞬间给定键名是否按住；未知键名返回 false。
+     *
+     * 调用前先处理宿主已排队的输入事件，但不会丢弃可返回的按键文本。
+     * 默认实现始终返回 false。
+     * @throws IoFailure 宿主控制台事件读取失败；默认实现不抛出。
+     */
+    virtual bool key_down(std::string_view) { return false; }
+    /**
+     * @brief 返回单调毫秒时钟；起点不固定，同一次会话内不回退。
+     * 默认实现使用 steady_clock，测试宿主可覆盖为虚拟时钟。
+     */
+    virtual std::int64_t now_ms();
+    /**
+     * @brief 至少等待给定毫秒；0 只让出执行机会。
+     * @param[in] milliseconds 等待时长，调用方已保证非负。
+     * 默认实现使用 std::this_thread::sleep_for 分块等待。
+     */
+    virtual void sleep_ms(std::int64_t milliseconds);
     /**
      * @brief 进入独立页面并保存可恢复的终端状态；默认无效果。
      * 默认实现为空操作，供不支持控制台的宿主使用。
@@ -165,6 +207,10 @@ class WindowsHostIO final : public HostIO {
     /** @brief 使用固定字符数组直接写 Win32 句柄，不分配、不记录二次错误或重试报告。 */
     void write_emergency() noexcept override;
     KeyEvent read_key() override;
+    KeyPoll poll_key() override;
+    bool key_down(std::string_view) override;
+    std::int64_t now_ms() override;
+    void sleep_ms(std::int64_t) override;
     void screen_begin() override;
     void screen_end() noexcept override;
     void screen_clear() override;
@@ -192,6 +238,27 @@ class WindowsHostIO final : public HostIO {
     KeyEvent read_pipe_key(std::uintptr_t handle);
     /** @brief 先消费 UTF-16 缓冲，再临时切换原始模式读取一个控制台按键。 */
     KeyEvent read_console_key(std::uintptr_t handle);
+    /** @brief 非阻塞读取一个已缓冲或控制台队列中的按键。 */
+    KeyPoll poll_console_key(std::uintptr_t handle);
+    /** @brief 非阻塞读取一个管道或文件字节并映射按键文本。 */
+    KeyPoll poll_pipe_key(std::uintptr_t handle);
+    /**
+     * @brief 读取一条控制台输入记录并更新按键状态。
+     * @param[in] handle 标准输入句柄。
+     * 可返回按键按事件顺序追加到内部待交出缓冲，重复事件按次数展开。
+     * @throws IoFailure 读取失败；输入结束时置位结束状态而不抛出。
+     */
+    void read_console_event(std::uintptr_t handle);
+    /** @brief 把当前可用的控制台事件全部更新到按键状态，可返回按键进入缓冲。 */
+    void drain_console_events(std::uintptr_t handle);
+    /** @brief 清空按下状态与挂起重复；clear_buffer 决定是否丢弃待交出按键文本。 */
+    void clear_key_state(bool clear_buffer) noexcept;
+    /** @brief 按需查询并记住 QPC 频率。 */
+    void start_clock();
+    /** @brief 标记后台缓冲的全部行待发布。 */
+    void mark_all_rows();
+    /** @brief 返回后台缓冲的脏行标记；必要时按行数扩容。 */
+    std::vector<std::uint8_t> &dirty_rows(std::size_t rows);
     /**
      * @brief 发布一个控制台按键，并按宿主重复计数缓存尚未返回的重复事件。
      * @param[in] text 本次返回的按键文本。
@@ -227,6 +294,20 @@ class WindowsHostIO final : public HostIO {
     std::uint32_t saved_input_mode_{};
     std::string repeat_text_;         ///< 按住键产生、尚未返回的重复按键文本。
     std::uint16_t repeat_pending_{};  ///< 尚未返回的重复按键次数。
+    std::array<std::string, 256> key_names_{}; ///< 按虚拟键码保存的当前键名；空串表示未按下。
+    std::deque<std::string> key_buffer_;      ///< 已从平台取出、等待交出的按键文本。
+    std::uint32_t key_high_surrogate_{};      ///< 等待低代理项的高代理项；0 表示没有。
+    std::int64_t clock_frequency_{};          ///< QPC 频率；0 表示尚未查询。
+    std::int64_t last_now_ms_{};              ///< 最近返回的单调毫秒，保证同一会话不回退。
+    bool timer_period_{};                     ///< 页面期间是否已把计时精度提高到 1 ms。
+    std::vector<std::uint8_t> page_dirty_rows_{}; ///< 后台缓冲每行是否待发布。
+    bool page_dirty_all_{};                   ///< 下次发布是否必须写入全部行。
+    std::uint32_t published_columns_{};       ///< 上次成功发布的可见区列数。
+    std::uint32_t published_rows_{};          ///< 上次成功发布的可见区行数。
+    std::int16_t published_visible_x_{};      ///< 上次发布时的可见页面列起点。
+    std::int16_t published_visible_y_{};      ///< 上次发布时的可见页面行起点。
+    std::int16_t published_back_x_{};         ///< 上次发布时的后台缓冲列起点。
+    std::int16_t published_back_y_{};         ///< 上次发布时的后台缓冲行起点。
     bool control_handler_{}; ///< 是否已登记控制台中断处理。
 };
 } // namespace myb

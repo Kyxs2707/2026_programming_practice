@@ -1,0 +1,15 @@
+# 管道数据可能在进程启动后才到达：重试到有按键或短暂上限，验证非阻塞语义。
+fn next_key() {
+    let key = poll_key();
+    let tries = 0;
+    while (key == null && tries < 200) {
+        sleep_ms(1);
+        key = poll_key();
+        tries += 1;
+    }
+    return key;
+}
+
+print(next_key());
+print(next_key());
+print(next_key());

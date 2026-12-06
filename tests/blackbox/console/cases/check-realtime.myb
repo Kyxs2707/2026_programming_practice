@@ -1,0 +1,5 @@
+screen_begin();
+let key = poll_key();
+sleep_ms(10);
+print(text_width("中"));
+screen_end();
