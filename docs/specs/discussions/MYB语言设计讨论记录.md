@@ -2213,7 +2213,7 @@ main：开始
 
 输入与恢复顺序：控制台路径先消费已缓冲的 UTF-16 码点，缓冲为空时切换原始模式并调用 `ReadConsoleInputW`，过滤 `KEY_EVENT` 与按下事件；原始模式用 RAII 恢复。控制台中断处理在 `screen_begin` 时登记、`screen_end` 时撤销。页面恢复顺序为活动缓冲、光标、属性、代码页，最后恢复输入模式。
 
-验证与测试成本：内部测试按计划第 6.1 节的五个分组 `console_defaults`、`console_keys`、`console_input_mix`、`console_screen`、`console_restore`，覆盖默认实现、按键、输入缓冲混用、绘制与恢复。黑盒新增 `tests/blackbox/console/` 八项：管道连续按键、EOF、行读后按键、非控制台空操作、颜色越界、控制字符、`--check` 与空文本。`tools/verify_console.py` 扩展隐藏控制台按键、绘制、颜色、宽字符和正常退出、运行时错误、Ctrl+C 三种退出恢复。人工在 Windows Terminal 与传统控制台以代码页 936 和 65001 验收。隐藏控制台测试不加入默认 CI。
+验证与测试成本：内部测试按计划第 6.1 节的分组 `console_defaults`、`console_keys`、`console_layout`、`console_screen`、`console_screen_errors`、`console_restore`、`console_input_mix`、`console_builtin_table`，覆盖默认实现、按键、宽度与裁剪、绘制、错误、输入缓冲混用与内置描述表。黑盒新增 `tests/blackbox/console/` 八项：管道连续按键、EOF、行读后按键、非控制台空操作、颜色越界、控制字符、`--check` 与空文本。`tools/verify_console.py` 扩展隐藏控制台按键、重复按键、绘制、颜色、宽字符和正常退出、运行时错误、Ctrl+C 三种退出恢复。用户于 2026-12-06 指定以 PowerShell 7 控制台作为实际控制台，已完成代码页 936 与 65001 下的单键、WASD、固定页面、恢复与窗口缩放验收。隐藏控制台测试不加入默认 CI。
 
 不在本轮范围：非阻塞按键、计时器、鼠标、图形、声音、网络、ANSI 兼容层、RGB/256 色、2048 与文字冒险完整应用、模块访问语法、非 Windows 后端、游戏存档与内容资源。非阻塞按键与计时器另见 [MYB 实时控制台循环计划](../../plans/2026-12-06-MYB实时控制台循环计划.md)。
 
