@@ -101,3 +101,4 @@ cmd /c "build\debug\myb.exe examples\console_demo.myb < tests\blackbox\console\f
 2. 非阻塞按键、计时器、鼠标、图形、声音、网络、ANSI 兼容层与 RGB/256 色不在 D87 范围；非阻塞按键与计时器另见[实时控制台循环计划](../plans/2026-12-06-MYB实时控制台循环计划.md)。
 3. PowerShell 7 的实际配色观感依赖终端主题，未由自动检查覆盖；0–15 属性值与绘制位置已验证。Windows Terminal 与传统控制台按用户指示不在本轮范围。
 4. emoji 等未列入宽字符范围的码点按 1 列计算，文档已写明；真实终端若按 2 列显示，属于已知显示宽度差异。
+5. 每帧清屏再整页重绘在 ConPTY 下会造成整屏闪烁；双缓冲与帧发布的方案见 [MYB 控制台双缓冲计划](../plans/2026-12-06-MYB控制台双缓冲计划.md)，尚未实施。
