@@ -305,7 +305,9 @@ point.x = 7;
 | `delete`、`insert`、`home`、`end`、`page_up`、`page_down` | 对应功能键 |
 | `up`、`down`、`left`、`right` | 方向键 |
 | `f1`–`f12` | 功能键 |
-| `unknown` | 未识别键 |
+| `unknown` | 无法命名的控制字符 |
+
+修饰键、锁定键、输入法处理键等无字符事件不会产生返回值，`read_key()` 继续等待下一个字符或命名键。
 
 管道输入按 UTF-8 读取一个码点：CR/LF 映射为 `enter`，Tab 为 `tab`，Esc 为 `esc`，U+0008/U+007F 为 `backspace`，空格为 `space`，其他控制字符为 `unknown`；方向键转义序列不解释为功能键。`read_key()` 与 `read_line()` 共用输入缓冲，EOF 返回 `null`。
 

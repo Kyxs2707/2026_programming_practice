@@ -133,6 +133,17 @@ def inject_repeat(kernel, handle, character, repeat):
         raise AssertionError("控制台未接收全部重复按键事件")
 
 
+def inject_key_event(kernel, handle, virtual_key_code, character):
+    """注入一个按下事件，可携带无字符的虚拟键码（如输入法处理键）。"""
+    record = (INPUT_RECORD * 1)()
+    record[0].kind = 1
+    record[0].data.key = KEY_EVENT(True, 1, virtual_key_code, 0, character, 0)
+    written = w.DWORD()
+    checked(kernel.WriteConsoleInputW(handle, record, 1, ctypes.byref(written)))
+    if written.value != 1:
+        raise AssertionError("控制台未接收按键事件")
+
+
 def read_screen(kernel, handle, count):
     buffer = ctypes.create_unicode_buffer(count)
     copied = w.DWORD()
@@ -412,18 +423,21 @@ def worker(arguments):
                                 "keys": actual.decode("utf-8"), "repeat": 4,
                                 "restore": "PASS"})
 
-        # WASD 序列按顺序返回，不需要回车。
+        # WASD 序列按顺序返回；每个字符前注入输入法处理键，确认无字符事件被跳过。
         reset_outputs()
         checked(kernel.FlushConsoleInputBuffer(handles["stdin"]))
         before = terminal_state(kernel, handles)
-        inject(kernel, handles["stdin"], "wasd")
+        for character in "wasd":
+            inject_key_event(kernel, handles["stdin"], 0xE5, "\x00")
+            inject(kernel, handles["stdin"], character)
         exit_code = run_myb(arguments.interpreter, scripts / "read_keys.myb", directory)
         actual = read_bytes(paths["keys"])
         if exit_code != 0 or actual != b"w|a|s|d":
             raise AssertionError(f"read_keys: exit={exit_code}, keys={actual!r}")
         require_same_modes(before, "read_keys")
         report["cases"].append({"name": "wasd_without_enter", "result": "PASS",
-                                "keys": actual.decode("utf-8"), "restore": "PASS"})
+                                "keys": actual.decode("utf-8"),
+                                "state_keys_ignored": True, "restore": "PASS"})
 
         # 行读取后立即改用单键读取，控制台缓冲中提前输入的按键不丢失。
         reset_outputs()

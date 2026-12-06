@@ -2175,7 +2175,7 @@ main：开始
 | `screen_size()` | 无 | `[宽, 高]` | 两个 Int64，均至少为 1 |
 | `screen_draw(row, col, text, fg, bg)` | 5 个 | null | 在 0 基位置用 16 色画一行文本；裁剪，不换行 |
 
-`read_key()`：阻塞读取一个按键，返回 String 或 null；ASCII 字母返回小写形式，其他字符键返回该字符的 UTF-8 文本；功能键返回固定名称 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`、`unknown`。控制台每次调用临时切换原始模式，读取一个按键后恢复。管道输入读取一个 UTF-8 码点：CR/LF 映射为 `enter`，Tab 为 `tab`，Esc 为 `esc`，U+0008/U+007F 为 `backspace`，空格为 `space`，其他控制字符为 `unknown`，EOF 返回 null，非法 UTF-8 报 `[Encoding]`。该接口与 `read_line()` 共用输入缓冲，先消费已缓冲的字符。
+`read_key()`：阻塞读取一个按键，返回 String 或 null；ASCII 字母返回小写形式，其他字符键返回该字符的 UTF-8 文本；功能键返回固定名称 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`、`unknown`。修饰键、锁定键与输入法处理键等无字符事件不产生返回值，继续等待下一个按键。控制台每次调用临时切换原始模式，读取一个按键后恢复。管道输入读取一个 UTF-8 码点：CR/LF 映射为 `enter`，Tab 为 `tab`，Esc 为 `esc`，U+0008/U+007F 为 `backspace`，空格为 `space`，其他控制字符为 `unknown`，EOF 返回 null，非法 UTF-8 报 `[Encoding]`。该接口与 `read_line()` 共用输入缓冲，先消费已缓冲的字符。
 
 `screen_begin()` / `screen_end()`：进入时保存活动缓冲、光标可见性、控制台属性和输出代码页，创建并切换到与可见窗口同尺寸的独立缓冲，隐藏光标、清屏并设置 UTF-8 输出代码页；退出时恢复上述状态并关闭独立缓冲。同一会话只支持一层页面；未进入或重复调用为空操作；非控制台为空操作。正常路径由脚本调用，进程退出、运行时错误、断言失败和 Ctrl+C 由宿主恢复路径兜底。
 

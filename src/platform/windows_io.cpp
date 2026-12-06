@@ -311,8 +311,7 @@ std::string character_key(std::uint32_t codepoint) {
     return text;
 }
 /** @brief 功能键虚拟键码到名称的映射；字符键返回空串，交由输入字符继续判断。 */
-std::string virtual_key(WORD code) {
-    switch (code) {
+std::string virtual_key(WORD code) {    switch (code) {
     case VK_RETURN:
         return "enter";
     case VK_SPACE:
@@ -740,8 +739,11 @@ KeyEvent WindowsHostIO::read_console_key(std::uintptr_t raw) {
         if (auto name = virtual_key(key.wVirtualKeyCode); !name.empty())
             return key_with_repeat(std::move(name), key.wRepeatCount);
         const auto unit = static_cast<std::uint32_t>(key.uChar.UnicodeChar);
-        if (!unit)
-            return key_with_repeat("unknown", key.wRepeatCount);
+        if (!unit) {
+            // 修饰键、锁定键、输入法处理键等无字符事件不产生按键结果，
+            // 继续等待下一个字符或命名键，避免一次物理按键先闪现 unknown。
+            continue;
+        }
         if (unit >= 0xdc00 && unit <= 0xdfff)
             return key_with_repeat("unknown", key.wRepeatCount);
         if (unit >= 0xd800 && unit <= 0xdbff) {

@@ -426,7 +426,7 @@ print(values);
 
 #### 9.4.1 按键读取
 
-控制台路径读取按下事件。ASCII 字母统一小写；其他字符键返回该字符的 UTF-8 文本。命名键返回 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`；未映射的键返回 `unknown`，无法命名的控制字符同样返回 `unknown`。按住键产生的重复事件逐个返回。
+控制台路径读取按下事件。ASCII 字母统一小写；其他字符键返回该字符的 UTF-8 文本。命名键返回 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`；未映射的键返回 `unknown`，无法命名的控制字符同样返回 `unknown`。修饰键、锁定键与输入法处理键等无字符事件不产生返回值，继续等待下一个按键。按住键产生的重复事件逐个返回。
 
 标准输入不是控制台时，按 UTF-8 读取一个码点，不解释方向键转义序列。映射如下：
 
