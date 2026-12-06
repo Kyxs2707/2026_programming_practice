@@ -1,0 +1,13 @@
+let keys = [];
+let count = 0;
+while (count < 4) {
+    let key = read_key();
+    if (key == null) {
+        append(keys, "null");
+        break;
+    }
+    append(keys, key);
+    count = count + 1;
+}
+write_text("keys.txt", join(keys, "|"));
+print("CONSOLE KEY PASS");

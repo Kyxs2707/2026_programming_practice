@@ -1,0 +1,55 @@
+let row = 1;
+let column = 1;
+let board_row = 3;
+let board_column = 2;
+let key = "";
+screen_begin();
+while (true) {
+    let size = screen_size();
+    let width = size[0];
+    let height = size[1];
+    screen_clear();
+    screen_draw(0, 0, "MYB 控制台示例：WASD 移动，Q 退出", 15, 0);
+    screen_draw(1, 0, "窗口 " + str(width) + " x " + str(height) + "    最近按键 " + key, 11, 0);
+    for (let r in range(4)) {
+        for (let c in range(4)) {
+            let text = "..";
+            let foreground = 15;
+            let background = 1;
+            if (r == row && c == column) {
+                text = "@@";
+                foreground = 0;
+                background = 6;
+            }
+            screen_draw(board_row + r, board_column + c * 2, text, foreground, background);
+        }
+    }
+    screen_draw(board_row + 4, board_column, "棋子位置 " + str(row) + "," + str(column), 14, 0);
+    # 每帧绘制完成后发布一次，终端只看到完整画面。
+    screen_flush();
+    key = read_key();
+    if (key == null) {
+        break;
+    }
+    if (key == "q") {
+        break;
+    }
+    if (key == "w" && row > 0) {
+        row = row - 1;
+    }
+    if (key == "s" && row < 3) {
+        row = row + 1;
+    }
+    if (key == "a" && column > 0) {
+        column = column - 1;
+    }
+    if (key == "d" && column < 3) {
+        column = column + 1;
+    }
+}
+screen_end();
+let last = key;
+if (last == null) {
+    last = "eof";
+}
+print("示例结束：按键 " + last + "，位置 " + str(row) + "," + str(column));

@@ -2,7 +2,7 @@
 
 BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 字节码解释器，首版面向 Windows。
 
-当前版本 `myb 0.4.0 (language 0.5)`，实现已完成 **M4 解释器验收**，并同步语言 0.3 的循环扩展、语言 0.4 的 Unicode 标识符与语言 0.5 的多文件导入：UTF-8 源码 → 手写 Lexer → 递归下降 Parser/AST → 导入加载器合并 → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、do-while、用户函数和递归、数组与命名结构、Range 惰性区间、复合赋值与 `++`/`--`、中文等 Unicode 标识符（精确码点，排除 E1/E2/E3 三类变体）、多文件 `import`（首次导入处内联执行一次、无环、扁平全局命名空间）、深复制、统一显示、全部 25 个内置与首个源码库 `stdlib/sort.myb`。Windows 文件、管道和真实 Win32 控制台自动检查通过；Windows Terminal 与传统控制台的 936/65001 四组人工输入、长输出及完整显示验收均已完成。
+当前版本 `myb 0.6.0 (language 0.5)`，实现已完成 **M4 解释器验收**，并同步语言 0.3 的循环扩展、语言 0.4 的 Unicode 标识符与语言 0.5 的多文件导入：UTF-8 源码 → 手写 Lexer → 递归下降 Parser/AST → 导入加载器合并 → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、do-while、用户函数和递归、数组与命名结构、Range 惰性区间、复合赋值与 `++`/`--`、中文等 Unicode 标识符（精确码点，排除 E1/E2/E3 三类变体）、多文件 `import`（首次导入处内联执行一次、无环、扁平全局命名空间）、深复制、统一显示、控制台单键输入、独立页面、16 色文本绘制与双缓冲帧发布（D87、D88）、全部 32 个内置与首个源码库 `stdlib/sort.myb`。Windows 文件、管道和真实 Win32 控制台自动检查通过；PowerShell 7（ConPTY）的整屏闪烁对照与窗口缩放已验证，Windows Terminal 与传统控制台的 936/65001 人工输入、长输出及完整显示验收均已完成。
 
 ```powershell
 & .\build\debug\myb.exe .\examples\hello.myb
@@ -21,6 +21,20 @@ BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 �
 ```
 
 库的接口、复杂度与限制见 [stdlib/README.md](stdlib/README.md)。
+
+控制台交互示例：`examples/console_demo.myb` 进入独立页面，绘制彩色格子并读取单键；每帧绘制后调用一次 `screen_flush` 发布整帧，WASD 移动、Q 退出，按键不需要回车。在仓库根目录运行：
+
+```powershell
+& .\build\debug\myb.exe .\examples\console_demo.myb
+```
+
+管道输入可自动运行 `wasd` 序列：
+
+```powershell
+"wasd" | & .\build\debug\myb.exe .\examples\console_demo.myb
+```
+
+非控制台下 `read_key` 按 UTF-8 读取一个码点，屏幕方法与 `screen_flush` 为空操作，`screen_size` 返回 `[80, 25]`。双缓冲让终端每帧只收到一次完整画面，避免 ConPTY 下“先清屏、再逐格绘制”的整屏闪烁。验收结果见 [MYB 控制台交互验收](docs/reports/MYB控制台交互验收.md)。
 
 M1–M3 综合自检见 [m1_m3_comprehensive.myb](examples/m1_m3_comprehensive.myb)，覆盖主要语言成功路径和当时已实现的 21 个内置。在仓库根目录运行：
 

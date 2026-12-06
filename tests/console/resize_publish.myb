@@ -1,0 +1,17 @@
+# 窗口缩放后发布：后台缓冲保持进入页面时的尺寸，发布区域按两个缓冲的较小值裁剪。
+screen_begin();
+screen_clear();
+screen_draw(0, 0, "BEFORE", 15, 0);
+screen_flush();
+write_text("ready.txt", "before");
+let k1 = read_key();
+let size = screen_size();
+screen_clear();
+screen_draw(0, 0, "AFTER", 15, 0);
+screen_draw(size[1] - 4, 0, "OLDLAST", 14, 0);
+screen_draw(size[1] - 2, 0, "NEWLAST", 14, 0);
+screen_flush();
+write_text("ready.txt", "after:" + str(size[0]) + "x" + str(size[1]));
+let k2 = read_key();
+screen_end();
+write_text("keys.txt", k1 + "|" + k2);
