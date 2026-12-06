@@ -1,0 +1,2611 @@
+{
+  "schema_version": 1,
+  "tool": "tools/benchmark.py",
+  "started_at": "2026-12-05T15:58:31.365386+00:00",
+  "finished_at": "2026-12-05T16:00:24.927538+00:00",
+  "status": "passed",
+  "settings": {
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "min_median_seconds": 0.1,
+    "max_variation": 0.2,
+    "cases": [
+      "quicksort"
+    ]
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "os_version": "10.0.26300",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpus": 16,
+    "memory_total_bytes": 33599320064,
+    "python": {
+      "path": "D:\\msys64\\ucrt64\\bin\\python.exe",
+      "version": "3.12.12 (main, Oct 10 2025, 12:42:57)  [GCC UCRT 15.2.0 64 bit (AMD64)]",
+      "version_info": [
+        3,
+        12,
+        12
+      ]
+    },
+    "myb": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+      "sha256": "d53a04ec3adaaef197f7370f6e5c558727031e5dd24d9ae7b2564c07056c2029",
+      "build_config": {
+        "status": "release",
+        "cache": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\CMakeCache.txt",
+        "value": "Release"
+      },
+      "dlls": [
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libgcc_s_seh-1.dll",
+          "sha256": "a955ab07e75e8773d20821fb94774267f2f5a8773641646c809024b2e298ef31"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libstdc++-6.dll",
+          "sha256": "81836382ea9c84175fbec2a67dcace716bf3db30706a604c7a7f55ee58cb5b4a"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libwinpthread-1.dll",
+          "sha256": "6372a2613b3ac725e24e8a08ac7b081886d53c01728e732f56cefc6551c8409f"
+        }
+      ]
+    },
+    "driver": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\tools\\benchmark.py",
+      "sha256": "0adc1d58c14c6e2f884c295518ad9b7d487aab5bd203de6d50162c7ab4b5d10d"
+    },
+    "commit": "0868cdae4e4b87a2c06e9ac171f9af31567ab0f6",
+    "clock": {
+      "name": "perf_counter",
+      "resolution": 1e-07
+    }
+  },
+  "execution_controls": {
+    "policy_version": 1,
+    "platform": "win32",
+    "status": "restored",
+    "priority_name": "ABOVE_NORMAL_PRIORITY_CLASS",
+    "priority_class": 32768,
+    "scope": "measurement parent and its children",
+    "children": [
+      {
+        "pid": 8280,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17792,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12260,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3260,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26384,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11340,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5388,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10468,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25276,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26596,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10836,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6460,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16668,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25568,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25988,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19204,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2396,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11896,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24784,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11224,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23836,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4024,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18672,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19324,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2504,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25488,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23796,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26584,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26136,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3084,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9448,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10796,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1092,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16600,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9556,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8956,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15964,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19124,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25656,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8592,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3204,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8688,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1556,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6056,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10620,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4676,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24068,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16408,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26544,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11104,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25292,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21996,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7528,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11004,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22820,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5024,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9020,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2780,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23116,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19708,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7376,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17224,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10596,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22136,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16480,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3596,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8020,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11908,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4484,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4792,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 20028,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1088,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3504,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8016,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 20360,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10764,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13996,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23600,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14980,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12000,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24316,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14560,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24892,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5480,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24648,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13228,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3872,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22924,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24692,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7836,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6488,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17972,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1568,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18960,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26168,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17748,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14640,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8616,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17588,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6768,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9820,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19716,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1108,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3560,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15876,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11824,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1844,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11672,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25580,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11276,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 20352,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9344,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8980,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8312,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      }
+    ],
+    "errors": [],
+    "original_parent_mask": 65535,
+    "allowed_mask": 65535,
+    "system_mask": 65535,
+    "selected_cpu": 14,
+    "selected_mask": 16384,
+    "parent_effective_mask": 16384,
+    "restored_parent_mask": 65535
+  },
+  "cases": [
+    {
+      "name": "quicksort",
+      "module": "calls_frames",
+      "description": "递归三路快速排序：用户函数递归调用与帧建立，数组比较、交换与写回",
+      "scripts": {
+        "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb",
+        "python": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+      },
+      "status": "passed",
+      "reasons": [],
+      "correctness": {
+        "startup": {
+          "label": "",
+          "ok": true,
+          "myb": {
+            "exit": 0,
+            "seconds": 0.015621900000041933,
+            "error": null
+          },
+          "python": {
+            "exit": 0,
+            "seconds": 0.028868800000054762,
+            "error": null
+          }
+        },
+        "inputs": [
+          {
+            "label": "n_200k",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 0.40428460000021005,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 0.5994761000001745,
+              "error": null
+            }
+          },
+          {
+            "label": "n_500k",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 1.0670029999996586,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 1.6519954000000325,
+              "error": null
+            }
+          },
+          {
+            "label": "n_1m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 2.126134799999818,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 3.491442900000038,
+              "error": null
+            }
+          }
+        ],
+        "boundary": [
+          {
+            "label": "n_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 0.013241999999991094,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 0.027938299999732408,
+              "error": null
+            }
+          },
+          {
+            "label": "n_1",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 0.03114450000020952,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 0.028698800000256597,
+              "error": null
+            }
+          },
+          {
+            "label": "n_2_reverse",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 0.013347600000088278,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 0.028005299999676936,
+              "error": null
+            }
+          },
+          {
+            "label": "equal_5",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 0.02951039999970817,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 0.02804680000008375,
+              "error": null
+            }
+          },
+          {
+            "label": "sorted_6",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 0.013143399999989924,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 0.027782099999967613,
+              "error": null
+            }
+          },
+          {
+            "label": "reverse_6",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "seconds": 0.012871199999608507,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "seconds": 0.027821700000004057,
+              "error": null
+            }
+          }
+        ],
+        "invalid": [
+          {
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          }
+        ],
+        "invalid_skipped": false
+      },
+      "startup_baseline": {
+        "myb": {
+          "runs": [
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.020052400000167836,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6332416,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.012883699999747478,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6336512,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.013413199999831704,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6336512,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.01288909999993848,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6332416,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.012852400000156194,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6348800,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.01290179999978136,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6336512,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.013161400000171852,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6336512,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.013090299999930721,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6340608,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.012953299999935552,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6332416,
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+              ],
+              "seconds": 0.012970700000096258,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6340608,
+              "error": null
+            }
+          ],
+          "median_seconds": 0.012962000000015905
+        },
+        "python": {
+          "runs": [
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.0279009999999289,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11583488,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.027804599999853963,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 11563008,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.028766899999936868,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11567104,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.027888000000075408,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 11567104,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.04127950000020064,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11571200,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.02932920000012018,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11579392,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.04541289999997389,
+              "exit": 0,
+              "cpu_user_seconds": 0.03125,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11567104,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.02794019999964803,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11583488,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.028057499999704305,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11579392,
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+              ],
+              "seconds": 0.02808420000019396,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11567104,
+              "error": null
+            }
+          ],
+          "median_seconds": 0.028070849999949132
+        }
+      },
+      "measurements": [
+        {
+          "label": "n_200k",
+          "work": 200000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.4032083000001876,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 43429888,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.3944346999996924,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 43413504,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.4155639999999039,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 43417600,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.4030425999999352,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 43413504,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.41234799999983807,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 43368448,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.3941482000000178,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 43429888,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.40974529999994047,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 43421696,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.40422669999998107,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 43433984,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.4148405000000821,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 43413504,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 0.3922410000000127,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.390625,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 43470848,
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.40371750000008433,
+              "min_seconds": 0.3922410000000127,
+              "max_seconds": 0.4155639999999039,
+              "variation": 0.057770594536739946,
+              "median_cpu_seconds": 0.390625,
+              "median_peak_working_set_bytes": 43419648.0,
+              "throughput": 495395.914222094
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.5938704999998663,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.53125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 38330368,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.5790612000000692,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5,
+                  "cpu_kernel_seconds": 0.078125,
+                  "peak_working_set_bytes": 38330368,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.6137131000000409,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 38334464,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.596086799999739,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.546875,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 37687296,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.6176452999998219,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.59375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 38371328,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.6193339999999807,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 38350848,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.5860662000000048,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.53125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 38301696,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.5797880000000077,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.578125,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 38297600,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.581890200000089,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5,
+                  "cpu_kernel_seconds": 0.078125,
+                  "peak_working_set_bytes": 38318080,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 0.5865613999999368,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.546875,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 38338560,
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.5902159499999016,
+              "min_seconds": 0.5790612000000692,
+              "max_seconds": 0.6193339999999807,
+              "variation": 0.06823400824718177,
+              "median_cpu_seconds": 0.5859375,
+              "median_peak_working_set_bytes": 38330368.0,
+              "throughput": 338859.022701832
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                ],
+                "seconds": 0.4443868000003022,
+                "exit": 0,
+                "cpu_user_seconds": 0.34375,
+                "cpu_kernel_seconds": 0.078125,
+                "peak_working_set_bytes": 43376640,
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                ],
+                "seconds": 0.5869690999998056,
+                "exit": 0,
+                "cpu_user_seconds": 0.53125,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 38342656,
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 0.6840165874882772,
+            "myb_minus_startup_seconds": 0.3907555000000684,
+            "python_minus_startup_seconds": 0.5621450999999524,
+            "startup_adjusted": 0.695115015678517
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "n_500k",
+          "work": 500000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0636440999996921,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.03125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 121970688,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0724605000000338,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.03125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 122122240,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0641469000001962,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.0,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 122036224,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0683687000000646,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.984375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 122073088,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0646303000003172,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.015625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 122036224,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0744257000001198,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.015625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 122032128,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0826707999999599,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.03125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 121905152,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0789807999999539,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.953125,
+                  "cpu_kernel_seconds": 0.109375,
+                  "peak_working_set_bytes": 122122240,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.064736400000129,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.03125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 122040320,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 1.0552714999998898,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.0,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 121921536,
+                  "error": null
+                }
+              ],
+              "median_seconds": 1.0665525500000967,
+              "min_seconds": 1.0552714999998898,
+              "max_seconds": 1.0826707999999599,
+              "variation": 0.025689592135021932,
+              "median_cpu_seconds": 1.046875,
+              "median_peak_working_set_bytes": 122036224.0,
+              "throughput": 468800.15429146425
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6859337000000778,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.546875,
+                  "cpu_kernel_seconds": 0.109375,
+                  "peak_working_set_bytes": 75288576,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6463453999999729,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.578125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 75321344,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6510223000000224,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.609375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 75354112,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6554615000000013,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.59375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 75345920,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.664719200000036,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.609375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 75304960,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6585009000000355,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.578125,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 75317248,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6563897999999426,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 75341824,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.652143000000251,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.609375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 75317248,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6547939000001861,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.609375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 75333632,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 1.6326281000001472,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.578125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 75329536,
+                  "error": null
+                }
+              ],
+              "median_seconds": 1.6551277000000937,
+              "min_seconds": 1.6326281000001472,
+              "max_seconds": 1.6859337000000778,
+              "variation": 0.03220633670738974,
+              "median_cpu_seconds": 1.640625,
+              "median_peak_working_set_bytes": 75325440.0,
+              "throughput": 302091.49420916085
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                ],
+                "seconds": 1.0878483000001324,
+                "exit": 0,
+                "cpu_user_seconds": 1.046875,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 121937920,
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                ],
+                "seconds": 1.653509799999938,
+                "exit": 0,
+                "cpu_user_seconds": 1.578125,
+                "cpu_kernel_seconds": 0.0625,
+                "peak_working_set_bytes": 75304960,
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 0.6443929069642399,
+            "myb_minus_startup_seconds": 1.0535905500000808,
+            "python_minus_startup_seconds": 1.6270568500001445,
+            "startup_adjusted": 0.6475437843490147
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "n_1m",
+          "work": 1000000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.1222168000003876,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.0625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 142553088,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.1443653000001177,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.03125,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142540800,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.1246014999996987,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.984375,
+                  "cpu_kernel_seconds": 0.109375,
+                  "peak_working_set_bytes": 142639104,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.1094066000000566,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.953125,
+                  "cpu_kernel_seconds": 0.140625,
+                  "peak_working_set_bytes": 142557184,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.111432700000023,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.03125,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 142614528,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.150054799999907,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.03125,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142548992,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.117958400000134,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.0,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142626816,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.1306288999999197,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.03125,
+                  "cpu_kernel_seconds": 0.078125,
+                  "peak_working_set_bytes": 142581760,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.1379111999999623,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.0625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 142602240,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                  ],
+                  "seconds": 2.1069100999998227,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.984375,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142528512,
+                  "error": null
+                }
+              ],
+              "median_seconds": 2.123409150000043,
+              "min_seconds": 2.1069100999998227,
+              "max_seconds": 2.150054799999907,
+              "variation": 0.02031859945601324,
+              "median_cpu_seconds": 2.09375,
+              "median_peak_working_set_bytes": 142569472.0,
+              "throughput": 470940.79819707834
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.4642651000003752,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.34375,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142721024,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.459739500000069,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.390625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 142663680,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.400330599999961,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.3125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 142655488,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.7258812000000034,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.625,
+                  "cpu_kernel_seconds": 0.078125,
+                  "peak_working_set_bytes": 142712832,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.4661697999999888,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.3125,
+                  "cpu_kernel_seconds": 0.140625,
+                  "peak_working_set_bytes": 140673024,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.4584897999998248,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.328125,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142655488,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.4842965999996522,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.421875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 140673024,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.491759600000023,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.375,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142659584,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.403850799999873,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.296875,
+                  "cpu_kernel_seconds": 0.078125,
+                  "peak_working_set_bytes": 142655488,
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                  ],
+                  "seconds": 3.456201299999975,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.34375,
+                  "cpu_kernel_seconds": 0.09375,
+                  "peak_working_set_bytes": 142647296,
+                  "error": null
+                }
+              ],
+              "median_seconds": 3.462002300000222,
+              "min_seconds": 3.400330599999961,
+              "max_seconds": 3.7258812000000034,
+              "variation": 0.09403535058310662,
+              "median_cpu_seconds": 3.4375,
+              "median_peak_working_set_bytes": 142655488.0,
+              "throughput": 288850.18360615644
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.myb"
+                ],
+                "seconds": 2.1713245000000825,
+                "exit": 0,
+                "cpu_user_seconds": 2.03125,
+                "cpu_kernel_seconds": 0.078125,
+                "peak_working_set_bytes": 142598144,
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\quicksort\\quicksort.py"
+                ],
+                "seconds": 3.6016912000000048,
+                "exit": 0,
+                "cpu_user_seconds": 3.484375,
+                "cpu_kernel_seconds": 0.09375,
+                "peak_working_set_bytes": 142630912,
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 0.613347122848505,
+            "myb_minus_startup_seconds": 2.1104471500000272,
+            "python_minus_startup_seconds": 3.433931450000273,
+            "startup_adjusted": 0.6145862783602916
+          },
+          "status": "passed",
+          "reasons": []
+        }
+      ]
+    }
+  ],
+  "arguments": {
+    "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+    "python": "D:\\msys64\\ucrt64\\bin\\python.exe",
+    "cases": [
+      "quicksort"
+    ],
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "only_correctness": false,
+    "skip_stress": false
+  }
+}

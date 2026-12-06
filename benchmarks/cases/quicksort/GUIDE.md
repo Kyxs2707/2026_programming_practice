@@ -77,3 +77,19 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 ## 7. 归因分析
 
 差分微基准、规模指数与 opcode 分布的详细分析见 [MYB 快速排序性能归因报告](../../../docs/reports/MYB快速排序性能归因报告.md)。本记录不重复原因分析。
+
+## 8. 优化尝试后的复测（2026-12-05）
+
+按 swap、call 两个方向各提交一次，每次 Release 构建、10 轮测量。
+
+| 尝试 | 提交 | quicksort n=1M | n=200k | n=500k | 结果 |
+|---|---|---:|---:|---:|---|
+| 初始 | `0280255` | 2.4293 s | 0.4581 s | 1.2316 s | 初始对照 |
+| swap | `b12d32f` | 2.2725 s | 0.4311 s | 1.1446 s | passed |
+| call | `14b1fd6` | 2.1165 s | 0.3991 s | 1.0648 s | passed |
+| 最终 | `14b1fd6` | 2.1234 s | 0.4037 s | 1.0666 s | 比初始 −12.60% |
+
+- 最终源码保留 swap 与 call 两项。
+- 最终 1M 档峰值工作集约 136 MB，与优化前基本一致。
+- 两轮的 quicksort/quicksort_ops 正确性门均通过；最终 Debug、Release `ci.ps1` 均通过。
+- 数据：[swap](../../results/20261205T153935-b12d32f-quicksort/results.summary.json)、[call](../../results/20261205T154346-14b1fd6-quicksort/results.summary.json)、[最终](../../results/20261205T155727-14b1fd6-quicksort-final/results.summary.json)。

@@ -1,6 +1,6 @@
 # MYB 快速排序性能归因报告
 
-> 2026-12-05：基于 quicksort 初始测量、quicksort_ops 差分微基准与 opcode 统计的归因。本报告只分析，不修改解释器。
+> 2026-12-05：基于 quicksort 初始测量、quicksort_ops 差分微基准与 opcode 统计的归因，并记录同日的两轮优化尝试。
 
 ## 1. 结论摘要
 
@@ -170,7 +170,7 @@ n=1,000,000 的分布（前 15 项）：
 
 ## 7. 可优化点与收益估算
 
-以下均为候选，本轮未改解释器源码。收益估算使用“指令占比 × 4.5 ns/指令”的上限口径，实际收益应低于上限。先区分两种排序：**按总时间**，swap 是唯一次数多且单项差距大的路径；**按单项差距**，call 7.6 倍、swap 5.6 倍、recur 3.8 倍最突出。
+以下均为候选排序。按总时间，swap 是唯一次数多且单项差距大的路径；按单项差距，call 7.6 倍、swap 5.6 倍、recur 3.8 倍最突出。第 9 节记录了两轮尝试，两项均保留。收益估算使用“指令占比 × 4.5 ns/指令”的上限口径，实际收益应低于上限。
 
 | 候选 | 数据依据 | 上限估算 | 风险 |
 |---|---|---:|---|
@@ -196,9 +196,33 @@ n=1,000,000 的分布（前 15 项）：
 - `recur` 模式是固定 8 层的合成调用，只用于比较单次调用成本；quicksort 的实际递归深度为 O(log n)，调用次数与合成负载不同。
 - 与 mergesort 的跨用例对比来自不同日期、不同输入与不同算法，只比较每元素耗时的模式，不能当作同一通过条件。
 - 收益估算按平均 4.5 ns/指令计算，是上限；实际受缓存、分支预测、内存分配与 GC 影响。
-- 未修改解释器源码；所有候选都需要实现后重新跑 Debug/Release CI、正确性门与 10 轮测量。
+- 本轮实现了 swap 与 call 两项清理优化；下标比较融合、循环旋转、内置调用未实施。
 
-## 9. 复现
+## 9. 优化尝试记录（2026-12-05）
+
+按 swap、call 两个方向各提交一次，每次先用 Release 构建跑正确性门，再做 10 轮测量。
+
+| 尝试 | 提交 | 改动 | quicksort n=1M | swap_2m | call_2m | recur_2m | 结果 |
+|---|---|---|---:|---:|---:|---:|---|
+| 初始 | `0280255` | — | 2.4293 s | 0.2228 s | 0.2924 s | 1.6558 s | 初始对照 |
+| swap | `b12d32f` | `CLEAR_LOCALS` 只重置状态 | 2.2725 s（−6.46%） | 0.2218 s（−0.45%） | 0.2954 s | 1.6744 s | quicksort passed；整体改善，swap 单项无显著变化 |
+| call | `14b1fd6` | 返回时跳过子帧清理 | 2.1165 s（比上档 −6.86%） | 0.2228 s | 0.2826 s（−3.35%） | 1.5056 s（−9.07%） | passed；call 与 recur 同时改善 |
+| 最终 | `14b1fd6` | 保留 swap 与 call 两项 | 2.1234 s（比初始 −12.60%） | 0.2247 s | 0.2853 s | 1.5161 s | 保留 |
+
+说明：
+
+1. **swap 尝试只完成了一部分**：`quicksort_ops` 的 swap 档从 0.2228 s 到 0.2218 s（−0.45%），在波动范围内；quicksort 总时间下降 6.46%，收益来自 `CLEAR_LOCALS` 的块级清理，而不是交换的两次读两次写。交换本身的融合尚未实现。
+2. **call 尝试收益最大**：call 档 −3.35%，recur 档 −9.07%，quicksort 比 swap 档再降 6.86%。最终源码保留这一项。
+3. **最终结果**：n=1M 2.4293 s → 2.1234 s（−12.60%）；200k 0.4581 s → 0.4037 s；500k 1.2316 s → 1.0666 s。峰值工作集与优化前基本一致（1M 约 136 MB）。
+4. **验证**：两轮的 quicksort/quicksort_ops 正确性门均通过；最终 Debug、Release `ci.ps1` 均通过，Release 的 B01/B02 性能回归通过。
+
+数据：
+
+- swap：[quicksort 摘要](../../benchmarks/results/20261205T153935-b12d32f-quicksort/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261205T153935-b12d32f-quicksort_ops/results.json)
+- call：[quicksort 摘要](../../benchmarks/results/20261205T154346-14b1fd6-quicksort/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261205T154346-14b1fd6-quicksort_ops/results.json)
+- 最终：[quicksort 摘要](../../benchmarks/results/20261205T155727-14b1fd6-quicksort-final/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261205T155727-14b1fd6-quicksort_ops-final/results.json)
+
+## 10. 复现
 
 ```powershell
 # 1. 构建与统计构建
@@ -219,7 +243,7 @@ python tools/opcode_stats.py --myb build/stats/myb.exe --script benchmarks/cases
 
 规模指数由 quicksort 三档扣除启动后的中位数按 `ln(t2/t1)/ln(n2/n1)` 计算。
 
-## 10. 参考
+## 11. 参考
 
 - [性能测试指南](../guides/性能测试指南.md)
 - [quicksort 测试记录](../../benchmarks/cases/quicksort/GUIDE.md)
