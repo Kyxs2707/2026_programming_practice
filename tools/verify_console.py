@@ -872,32 +872,51 @@ def worker(arguments):
             finally:
                 kernel.CloseHandle(active)
 
-        def player_column():
-            row = realtime_row_text(5)
-            position = row.find("@")
-            if position < 0:
-                raise AssertionError(f"实时样例未找到角色: {row!r}")
-            return position
+        def player_position():
+            active = open_active_console(kernel)
+            try:
+                for row in range(5, 24):
+                    text = read_characters(kernel, active, row, 0, 120)
+                    position = text.find("@")
+                    if position >= 0:
+                        return row, position
+            finally:
+                kernel.CloseHandle(active)
+            raise AssertionError("实时样例未找到角色")
 
         try:
             wait_until(lambda: "MYB" in realtime_row_text(0), "实时样例首帧", timeout=10.0)
             inject(kernel, handles["stdin"], "x")  # 任意键跳过逐字剧情
             time.sleep(0.6)
-            start_column = player_column()
+            start_row, start_column = player_position()
             inject_key_down(kernel, handles["stdin"], "d", 0x44)
             time.sleep(1.4)
-            held_column = player_column()
+            held_row, held_column = player_position()
             inject_key_up(kernel, handles["stdin"], "d", 0x44)
             time.sleep(0.4)
-            released_column = player_column()
+            released_row, released_column = player_position()
             time.sleep(1.0)
-            still_column = player_column()
+            still_row, still_column = player_position()
             if held_column <= start_column:
                 raise AssertionError(
                     f"按住 d 未移动: start={start_column}, held={held_column}")
             if still_column != released_column:
                 raise AssertionError(
                     f"松开 d 后仍在移动: released={released_column}, later={still_column}")
+            # 纵向范围：按住 s 应下移，松开后稳定；角色区域随窗口高度扩展。
+            inject_key_down(kernel, handles["stdin"], "s", 0x53)
+            time.sleep(0.9)
+            down_row, down_column = player_position()
+            inject_key_up(kernel, handles["stdin"], "s", 0x53)
+            time.sleep(0.4)
+            settled_row, settled_column = player_position()
+            time.sleep(0.8)
+            final_row, final_column = player_position()
+            if down_row <= held_row:
+                raise AssertionError(f"按住 s 未下移: held_row={held_row}, down_row={down_row}")
+            if final_row != settled_row or final_column != settled_column:
+                raise AssertionError(
+                    f"松开 s 后仍在移动: settled={settled_row},{settled_column} later={final_row},{final_column}")
             active = open_active_console(kernel)
             try:
                 info = screen_info(kernel, active)
@@ -946,6 +965,8 @@ def worker(arguments):
                                 "interval_max_ms": maximum,
                                 "hold_move_columns": [start_column, held_column,
                                                       released_column, still_column],
+                                "vertical_move_rows": [start_row, held_row, down_row,
+                                                       settled_row, final_row],
                                 "no_scroll": "PASS", "restored": "PASS"})
 
         report["result"] = "PASS"
