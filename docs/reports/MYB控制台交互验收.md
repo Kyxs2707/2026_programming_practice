@@ -1,6 +1,6 @@
 # MYB 控制台交互验收
 
-本文记录 D87 六个控制台内置（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`）的验收结果，供维护者判断自动检查范围、复现隐藏控制台检查和完成真实终端人工检查。记录日期：2026-12-06。依据为 [MYB 控制台交互与游戏支持计划](../plans/2026-12-06-MYB控制台交互与游戏支持计划.md)与[语言规范第 9.4 节](../specs/MYB语言规范.md)。
+本文记录 D87 六个控制台内置（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`）的验收结果，供维护者判断自动检查范围、复现隐藏控制台检查和复查真实控制台行为。记录日期：2026-12-06。依据为 [MYB 控制台交互与游戏支持计划](../plans/2026-12-06-MYB控制台交互与游戏支持计划.md)与[语言规范第 9.4 节](../specs/MYB语言规范.md)。
 
 ## 1. 结果摘要
 
