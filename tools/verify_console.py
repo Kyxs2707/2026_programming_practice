@@ -890,19 +890,31 @@ def worker(arguments):
             time.sleep(0.6)
             start_row, start_column = player_position()
             inject_key_down(kernel, handles["stdin"], "d", 0x44)
-            time.sleep(1.4)
-            held_row, held_column = player_position()
+            # 模拟真实键盘自动重复：按住 d 期间注入重复按下事件。
+            for _ in range(5):
+                time.sleep(0.1)
+                inject_key_event(kernel, handles["stdin"], 0x44, "d")
+            before_turn_row, before_turn_column = player_position()
+            # 同一帧内先来一个重复 d，再按 a：换向应覆盖旧方向，而不是被队列丢弃。
+            inject_key_event(kernel, handles["stdin"], 0x44, "d")
+            inject_key_down(kernel, handles["stdin"], "a", 0x41)
             inject_key_up(kernel, handles["stdin"], "d", 0x44)
+            time.sleep(0.5)
+            turned_row, turned_column = player_position()
+            inject_key_up(kernel, handles["stdin"], "a", 0x41)
             time.sleep(0.4)
             released_row, released_column = player_position()
-            time.sleep(1.0)
+            time.sleep(0.8)
             still_row, still_column = player_position()
-            if held_column <= start_column:
+            if before_turn_column <= start_column:
                 raise AssertionError(
-                    f"按住 d 未移动: start={start_column}, held={held_column}")
+                    f"按住 d 未移动: start={start_column}, held={before_turn_column}")
+            if turned_column >= before_turn_column:
+                raise AssertionError(
+                    f"换向延迟: before={before_turn_column}, turned={turned_column}")
             if still_column != released_column:
                 raise AssertionError(
-                    f"松开 d 后仍在移动: released={released_column}, later={still_column}")
+                    f"松开 a 后仍在移动: released={released_column}, later={still_column}")
             # 纵向范围：按住 s 应下移，松开后稳定；角色区域随窗口高度扩展。
             inject_key_down(kernel, handles["stdin"], "s", 0x53)
             time.sleep(0.9)
@@ -912,8 +924,8 @@ def worker(arguments):
             settled_row, settled_column = player_position()
             time.sleep(0.8)
             final_row, final_column = player_position()
-            if down_row <= held_row:
-                raise AssertionError(f"按住 s 未下移: held_row={held_row}, down_row={down_row}")
+            if down_row <= turned_row:
+                raise AssertionError(f"按住 s 未下移: turned_row={turned_row}, down_row={down_row}")
             if final_row != settled_row or final_column != settled_column:
                 raise AssertionError(
                     f"松开 s 后仍在移动: settled={settled_row},{settled_column} later={final_row},{final_column}")
@@ -963,10 +975,14 @@ def worker(arguments):
                                 "window": "120x30", "frames": len(intervals),
                                 "interval_median_ms": median, "interval_p95_ms": p95,
                                 "interval_max_ms": maximum,
-                                "hold_move_columns": [start_column, held_column,
-                                                      released_column, still_column],
-                                "vertical_move_rows": [start_row, held_row, down_row,
-                                                       settled_row, final_row],
+                                "direction_change_columns": [
+                                    start_column, before_turn_column, turned_column,
+                                    released_column, still_column],
+                                "direction_change_rows": [
+                                    start_row, before_turn_row, turned_row, released_row,
+                                    still_row],
+                                "vertical_move_rows": [turned_row, down_row, settled_row,
+                                                       final_row],
                                 "no_scroll": "PASS", "restored": "PASS"})
 
         report["result"] = "PASS"
