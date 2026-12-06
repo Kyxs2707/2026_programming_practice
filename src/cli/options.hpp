@@ -18,11 +18,11 @@ struct Options {
  * @throws HostFailure 参数缺失、多余、为空或选项组合无效，分类为 Usage/Syntax。
  */
 Options parse_options(std::span<const std::string_view>);
-inline constexpr std::string_view version_text = "myb 0.6.0 (language 0.5)\n";
+inline constexpr std::string_view version_text = "myb 0.7.0 (language 0.5)\n";
 inline constexpr std::string_view help_text =
     "Usage: myb [--check] [--] <file>\n"
     "       myb --help\n"
     "       myb --version\n"
     "Language: expressions, variables, control flow, functions, structs, arrays, modules, "
-    "32 built-ins, and file/text I/O.\n";
+    "37 built-ins, and file/text I/O.\n";
 } // namespace myb

@@ -4517,6 +4517,94 @@
       "expect_exit": 0,
       "expect_stdout_file": "console/expected/screen-flush-outside-page.stdout",
       "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-poll-key-pipe",
+      "script": "console/cases/poll-key-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/poll-key-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/wa.stdin"
+    },
+    {
+      "id": "console-poll-key-nonblocking",
+      "script": "console/cases/poll-key-nonblocking.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/poll-key-nonblocking.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-poll-key-eof",
+      "script": "console/cases/poll-key-eof.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/poll-key-eof.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-poll-key-invalid-utf8",
+      "script": "console/cases/poll-key-invalid-utf8.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Encoding\\]: [^\\n]*\\n",
+      "stdin_file": "console/fixtures/invalid.stdin"
+    },
+    {
+      "id": "console-key-down-pipe",
+      "script": "console/cases/key-down-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/key-down-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-now-sleep-pipe",
+      "script": "console/cases/now-sleep-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/now-sleep-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-sleep-negative",
+      "script": "console/cases/sleep-negative.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-text-width",
+      "script": "console/cases/text-width.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/text-width.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-text-width-control",
+      "script": "console/cases/text-width-control.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-realtime-arity",
+      "script": "console/cases/realtime-arity.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-realtime-type",
+      "script": "console/cases/realtime-type.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-check-realtime",
+      "script": "console/cases/check-realtime.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/invalid.stdin"
     }
   ]
 }

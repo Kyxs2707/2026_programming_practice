@@ -22,7 +22,7 @@ class CliTests(unittest.TestCase):
     def test_help_version_and_invalid_usage(self):
         version = self.invoke("--version")
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.6.0 (language 0.5)\n", b""))
+                         (0, b"myb 0.7.0 (language 0.5)\n", b""))
         help_result = self.invoke("--help")
         self.assertEqual(help_result.returncode, 0)
         self.assertEqual(help_result.stderr, b"")
@@ -31,11 +31,11 @@ class CliTests(unittest.TestCase):
             "       myb --help\n"
             "       myb --version\n"
             "Language: expressions, variables, control flow, functions, "
-            "structs, arrays, modules, 32 built-ins, and file/text I/O.\n"
+            "structs, arrays, modules, 37 built-ins, and file/text I/O.\n"
         ).encode("utf-8")
         self.assertEqual(help_result.stdout, expected_help)
         for fragment in (b"expressions", b"variables", b"control flow", b"functions",
-                         b"structs", b"arrays", b"modules", b"32 built-ins",
+                         b"structs", b"arrays", b"modules", b"37 built-ins",
                          b"file/text I/O"):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, help_result.stdout)
@@ -59,7 +59,7 @@ class CliTests(unittest.TestCase):
         version = subprocess.run([str(interpreter), "--version"], cwd=application,
                                  env=environment, input=b"", capture_output=True, timeout=5)
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.6.0 (language 0.5)\n", b""))
+                         (0, b"myb 0.7.0 (language 0.5)\n", b""))
         script = application / "程序.myb"
         script.write_text('write_text("报告.txt", "北邮😀");print(read_text("报告.txt"));',
                           encoding="utf-8")

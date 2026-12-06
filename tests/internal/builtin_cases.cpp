@@ -32,17 +32,17 @@ MYB_TEST(builtins) {
 }
 
 MYB_TEST(builtins_registry) {
-    constexpr std::array<std::string_view, 32> names{
+    constexpr std::array<std::string_view, 37> names{
         "print", "write", "len", "append", "insert", "pop", "remove_at", "deep_copy",
         "read_line", "int", "float", "str", "try_int", "try_float", "assert", "read_text",
         "write_text", "split", "join", "trim", "split_lines", "range", "sqrt", "rand_int", "seed",
         "read_key", "screen_begin", "screen_end", "screen_clear", "screen_size", "screen_draw",
-        "screen_flush"};
-    constexpr std::array<unsigned, 32> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1,1,1,2,1,
-                                               0,0,0,0,0,5,0};
+        "screen_flush", "poll_key", "key_down", "now_ms", "sleep_ms", "text_width"};
+    constexpr std::array<unsigned, 37> arities{1,1,1,2,3,1,2,1,0,1,1,1,1,1,2,1,2,2,2,1,1,1,1,2,1,
+                                               0,0,0,0,0,5,0,0,1,0,1,1};
     // 0 表示按精确数量匹配；只有 range 接受 1 至 3 个实参。
-    constexpr std::array<unsigned, 32> maximums{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,
-                                                0,0,0,0,0,0,0};
+    constexpr std::array<unsigned, 37> maximums{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,
+                                                0,0,0,0,0,0,0,0,0,0,0,0};
     const auto table = builtin_descriptors();
     REQUIRE(table.size() == names.size());
     for (std::size_t i = 0; i < names.size(); ++i) {

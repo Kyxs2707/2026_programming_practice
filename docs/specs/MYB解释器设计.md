@@ -47,7 +47,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 | 字节码生成 | CheckedAst → CompiledProgram | 指令、副表、位置、容量分析；借用受保护 Heap 建常量 |
 | VM | CompiledProgram → 程序副作用或首错 | 动态运算、统一值区、显式帧、遍历及清理 |
 | 运行时与 Heap | Value/受控请求 → 对象、根与回收 | Value、Schema、受保护分配、非移动标记—清除 |
-| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 32 个内置，含控制台交互；数值和文本辅助；HostIO 隔离平台 API |
+| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 37 个内置，含控制台交互与实时循环；数值和文本辅助；HostIO 隔离平台 API |
 
 ```mermaid
 flowchart LR
@@ -257,7 +257,7 @@ std::unique_ptr<AstProgram> Driver::parse();
 
 ### 三遍检查与登记
 
-检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。多文件导入时，检查对象是导入加载器合并后的程序，第 1 遍收集的全局名称集合覆盖全部文件，跨文件重名按同一规则拒绝；导入环、导入读取与深度错误由加载器在进入检查前报告。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 32 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
+检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。多文件导入时，检查对象是导入加载器合并后的程序，第 1 遍收集的全局名称集合覆盖全部文件，跨文件重名按同一规则拒绝；导入环、导入读取与深度错误由加载器在进入检查前报告。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 37 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
 
 第 2 遍在所有结构名已知后检查结构字段：同一结构不得重复字段名；类型只能是五个已支持基类型或已登记结构，允许一个 `?`。保存字段声明顺序及解析后的 `FieldType{base_kind, optional_struct_id, nullable}`，支持前向、自身和相互引用；不构造实例，不追踪递归展开，不将 `Null` 当基类型。函数固定形参数量来自有序参数列表，不在登记时执行函数体。
 
@@ -998,9 +998,9 @@ MYB 自己先验证完整数字文法，源码模式不允许符号/首尾空白
 
 数值验证须包含精确半途值、最大有限值、最小次正规值、下溢到正负零、2^53 邻域、Int64 两端，以及定点/科学阈值两侧。期望位模式和文本独立给定；随机有限位模式补充回读检查，不能仅凭 round-trip 成功证明已经满足“最短、最近、偶数”的全部选择条件。
 
-## 32 个内置的实现责任
+## 37 个内置的实现责任
 
-所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。32 个内置保持全局 prelude：多文件导入不改变内置名称集合、调用方式或受保护名称规则，也不引入模块访问语法。七个控制台内置（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`）见语言规范第 9.4 节，由 `src/builtins/console_builtins.cpp` 实现并按同一 NativeFn 交接。
+所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。37 个内置保持全局 prelude：多文件导入不改变内置名称集合、调用方式或受保护名称规则，也不引入模块访问语法。控制台接口共 12 个：D87/D88 的七个（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`）见语言规范第 9.4 节，D89 的五个（`poll_key`、`key_down`、`now_ms`、`sleep_ms`、`text_width`）见第 9.5 节，均由 `src/builtins/console_builtins.cpp` 实现并按同一 NativeFn 交接。
 
 | 实现组 | 固定数量 | 关键实现责任 |
 |---|---|---|
@@ -1013,6 +1013,7 @@ MYB 自己先验证完整数字文法，源码模式不允许符号/首尾空白
 | read_text / write_text | 1 / 2 | UTF-8、一次 BOM、原换行、Unicode 路径、关闭及部分副作用 |
 | split / join / trim / split_lines | 2 / 2 / 1 / 1 | 新对象结果与根；既定空片段/空白/行分隔符规则 |
 | sqrt / rand_int / seed | 1 / 2 / 1 | Int64 提升后调用 libm；共用会话级序列状态；统一类型、算术与区间错误 |
+| poll_key / key_down / now_ms / sleep_ms / text_width | 0 / 1 / 0 / 1 / 1 | 非阻塞取键与按下状态；QPC 单调毫秒；至少等待与分块；显示列宽复用 console_layout |
 
 join 在创建结果前逐项确认所有元素是 String，并以 checked 算术求容量；创建结果期间参数数组保活。split/split_lines 的输出数组先根接管，每个新片段通过临时根交接后再追加；普通宿主 vector 不能隐含充当片段根。trim/split 不对输入做 Unicode 规范化；split_lines 的单 CR **始终是内容**，不受 Q01 源码换行建议影响。
 
@@ -1026,7 +1027,7 @@ sqrt 接受 Int64 或 Float64：Int64 先转 Float64，可能舍入；负零保�
 
 ### 平台接口
 
-HostIO 为单会话对象，保存启动工作目录和标准流状态；VM、内置、诊断与导入加载器只调用它，不直接使用 Windows API。建议方法为 `read_entry(path)`、`read_import(path, base_directory)`、`read_line(Utf8Sink&) -> LineStatus`、`read_text(path, Utf8Sink&)`、`write_text(path, utf8)`、`write_stdout(utf8, append_lf)`、`write_stderr(utf8)`。LineStatus 仅区分 Line/End；read_entry 与 read_import 返回拥有存储的原字节与解析后的绝对路径。read_import 按 base_directory 解析导入文件的相对路径，失败只抛 IoFailure、不记录 EntryIO。平台模块不认识 Value、RootedValue 或 Heap，不负责 MYB 类型检查和对象构造。
+HostIO 为单会话对象，保存启动工作目录和标准流状态；VM、内置、诊断与导入加载器只调用它，不直接使用 Windows API。建议方法为 `read_entry(path)`、`read_import(path, base_directory)`、`read_line(Utf8Sink&) -> LineStatus`、`read_text(path, Utf8Sink&)`、`write_text(path, utf8)`、`write_stdout(utf8, append_lf)`、`write_stderr(utf8)`、`poll_key() -> KeyPoll`、`key_down(key)`、`now_ms()`、`sleep_ms(ms)`。LineStatus 仅区分 Line/End；read_entry 与 read_import 返回拥有存储的原字节与解析后的绝对路径。read_import 按 base_directory 解析导入文件的相对路径，失败只抛 IoFailure、不记录 EntryIO。平台模块不认识 Value、RootedValue 或 Heap，不负责 MYB 类型检查和对象构造。
 
 Utf8Sink 的接口仅为按长度 `append(std::span<const char>)`，允许传播故障；内置桥接用 TextBuilder 实现它，故输入增长仍经受控入口，可能 GC。平台层只保持 OS/编码状态完整，不借用 VM 槽位。read_line 得到 Line 或 read_text 成功后，由内置桥接调用 `Heap::make_string(..., out)`；End 由桥接写 null。HostIO 抛含错误种类/OS 代码的宿主 IoFailure，不自身决定 MYB 退出状态；入口读源将打开/读取失败映射为 2，导入读源失败由加载器映射为前端 I/O 错误 1，内置将操作失败映射为 1，容量/实际分配失败仍交统一边界映射为 3。
 
@@ -1050,7 +1051,7 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 ### 控制台几何、绘制与文本宽度
 
-`HostIO` 新增 `KeyEvent`、`ScreenSize` 与七个虚方法：`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`。默认实现为 `read_key` 立即返回 End、屏幕方法空操作、`screen_size` 返回 `{80, 25}`；`WindowsHostIO` 覆盖全部方法；`MemoryHostIO` 覆盖为脚本化按键、后台绘制、可见画面、发布计数与页面状态。
+`HostIO` 新增 `KeyEvent`、`KeyPoll`、`KeyStatus`、`ScreenSize`、`poll_key`、`key_down`、`now_ms`、`sleep_ms`，并保留 `read_key` 与七个屏幕方法（`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`）。默认实现为 `read_key`/`poll_key` 立即返回 End、`key_down` 返回 false、`now_ms` 使用 steady_clock、`sleep_ms` 分块调用 sleep_for、屏幕方法空操作、`screen_size` 返回 `{80, 25}`；`WindowsHostIO` 覆盖全部方法；`MemoryHostIO` 覆盖为脚本化按键/按下状态、虚拟时钟、后台绘制、可见画面、发布计数与页面状态。
 
 可见区坐标以窗口左上为 0 基，安全区为列 `0..width-2`、行 `0..height-2`。每次绘制重新查询窗口与缓冲尺寸，取窗口与缓冲的较小值再减一列一行作为裁剪边界；列坐标按显示宽度推进。宽字符占 2 列、组合符占 0 列、其他字符占 1 列，范围表与语言规范第 9.4 节一致；裁剪在平台层完成，不拆分宽字符。绘制只写一行，不换行、不滚动。
 
@@ -1058,27 +1059,46 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 ### 双缓冲与帧发布
 
-`WindowsHostIO` 为页面保存可见页面缓冲与后台页面缓冲两个句柄，并记录脏标记、发布缓冲与已分配单元容量。`screen_begin` 在可见页面之后创建与可见窗口同尺寸的后台缓冲，两者各清屏一次，并把脏标记置为 true；任一创建或尺寸设置失败走与 D87 相同的恢复路径。页面状态与输入缓冲、恢复顺序共用同一对象，析构与控制台中断处理仍走同一恢复函数。
+`WindowsHostIO` 为页面保存可见页面缓冲与后台页面缓冲两个句柄，并记录脏标记、发布缓冲与已分配单元容量。`screen_begin` 在可见页面之后创建与可见窗口同尺寸的后台缓冲，两者各清屏一次，并把全部行标脏；任一创建或尺寸设置失败走与 D87 相同的恢复路径。页面状态与输入缓冲、恢复顺序共用同一对象，析构与控制台中断处理仍走同一恢复函数。
 
 `screen_flush` 的执行顺序：
 
 1. 无页面、非控制台或脏标记为 false 时返回，不产生任何终端输出。
 2. 分别查询可见页面与后台缓冲的 `GetConsoleScreenBufferInfo`，取两个可见窗口列数与行数的较小值；复制区域从各自可见窗口左上角开始，因此窗口缩放后不会写出任一缓冲的范围。
-3. 按单元数复用发布缓冲（`std::vector<CHAR_INFO>`），容量不足时重新分配；分配失败作为宿主分配故障上抛。
-4. 用 `ReadConsoleOutputW` 一次读回后台缓冲区域，再用 `WriteConsoleOutputW` 一次写入可见页面区域。
-5. 写入成功后清除脏标记；读回或写入失败报 `[IO]` 并保留脏标记，脚本可在同一次运行中重试。
+3. 比较本次可见窗口尺寸与行列起点和上次成功发布的值；首帧或尺寸/位置变化时把全部行标脏，避免旧行号错位。
+4. 按单元数复用发布缓冲（`std::vector<CHAR_INFO>`），容量不足时重新分配；分配失败作为宿主分配故障上抛。
+5. 按行扫描脏标记，把连续脏行合成区段；每段用 `ReadConsoleOutputW` 读回后台缓冲、再用 `WriteConsoleOutputW` 一次写入可见页面。实现不做逐单元写入，也不重绘未标脏的行。
+6. 全部区段写入成功后清除脏标记；读回或写入失败报 `[IO]` 并保留脏标记，脚本可在同一次运行中重试。
 
-发布不改变可见页面的光标位置、控制台属性或输出代码页，也不调用 `SetConsoleActiveScreenBuffer`。整帧复制只覆盖可见窗口，不做脏矩形优化；未修改时由脏标记跳过。`MemoryHostIO` 用后台绘制记录、可见绘制记录与发布计数表达同一语义，供内部测试区分“已暂存”和“已发布”。
+`screen_clear` 把后台缓冲的全部行标脏；`screen_draw` 只标脏成功绘制字符所在的行，空裁剪与安全区外的绘制不标脏。窗口尺寸变化、`screen_begin`、首帧与发布失败后保守标脏全部行。脏行发布只改变输出量，可见结果与整帧发布逐单元一致；整帧清屏的脚本仍发布整帧。
+
+发布不改变可见页面的光标位置、控制台属性或输出代码页，也不调用 `SetConsoleActiveScreenBuffer`。`MemoryHostIO` 用后台绘制记录、可见绘制记录、可见单元网格、脏行历史与发布计数表达同一语义，供内部测试区分“已暂存”“已发布”和“本次只发布了哪些行”。
 
 ### 单键输入、页面会话与恢复
 
-输入缓冲状态 `input_bytes_`、`input_wide_`、`input_started_`、`input_console_`、`input_end_` 与 `read_line` 共用。`read_key` 先消费 `input_wide_` 中已缓冲的码点；控制台路径再临时切换原始模式并调用 `ReadConsoleInputW`，只接受 `KEY_EVENT` 与按下事件；管道路径从 `input_bytes_` 消费一个完整 UTF-8 码点。原始模式保留系统对 Ctrl+C 的处理，切换与恢复由 RAII 完成。键名映射表集中一处：控制台按虚拟键与字符映射，管道按 UTF-8 码点映射，CR/LF 都映射为 `enter`。无字符按键事件（修饰键、锁定键、输入法处理键及其他未命名键）被跳过并继续等待下一个按键，`unknown` 只用于无法命名的控制字符；这样一次物理按键不会先返回一个 `unknown`。管道 EOF 与断管返回 End，其他失败报 `[IO]`，非法 UTF-8 报 `[Encoding]`。
+输入缓冲状态 `input_bytes_`、`input_wide_`、`input_started_`、`input_console_`、`input_end_` 与 `read_line` 共用。`read_key` 先消费 `input_wide_` 中已缓冲的码点；控制台路径再临时切换原始模式并调用 `ReadConsoleInputW`，只接受 `KEY_EVENT` 与按下事件；管道路径从 `input_bytes_` 消费一个完整 UTF-8 码点。原始模式保留系统对 Ctrl+C 的处理，切换与恢复由 RAII 完成；临时切换不覆盖页面进入时保存的恢复模式。键名映射表集中一处：控制台按虚拟键与字符映射，管道按 UTF-8 码点映射，CR/LF 都映射为 `enter`。无字符按键事件（修饰键、锁定键、输入法处理键及其他未命名键）被跳过并继续等待下一个按键，`unknown` 只用于无法命名的控制字符；这样一次物理按键不会先返回一个 `unknown`。管道 EOF 与断管返回 End，其他失败报 `[IO]`，非法 UTF-8 报 `[Encoding]`。
 
-页面状态由 `WindowsHostIO` 持有：活动缓冲句柄、可见页面缓冲句柄、后台页面缓冲句柄、脏标记、发布缓冲、原光标信息、原控制台属性、原输出代码页、原始输入模式。`screen_begin` 保存状态，创建与可见窗口同尺寸的可见页面缓冲并切换过去、隐藏光标、清屏，再创建后台缓冲并清屏，随后把输出代码页设为 UTF-8。页面内清屏与绘制只改后台缓冲，`screen_flush` 才发布整帧；`screen_end` 不发布未提交画面。`screen_end` 与析构按“活动缓冲→光标→属性→输出代码页→输入模式”的顺序恢复，并关闭可见页面缓冲与后台缓冲，清空页面句柄、发布缓冲容量与脏标记。同一会话只支持一层页面：第二次 `screen_begin` 与未进入页面的 `screen_end` 为空操作。运行时错误与断言失败由 `Session` 在输出诊断前调用 `screen_end`，诊断因此落在恢复后的原缓冲，shell 提示不会覆盖诊断；`WindowsHostIO` 析构仍作为最后兜底。`screen_begin` 时登记控制台中断处理，`screen_end` 时撤销；处理程序先恢复页面与输入模式，再交回系统默认处理。
+页面状态由 `WindowsHostIO` 持有：活动缓冲句柄、可见页面缓冲句柄、后台页面缓冲句柄、脏标记与脏行、发布缓冲、原光标信息、原控制台属性、原输出代码页、原始输入模式。`screen_begin` 保存状态，创建与可见窗口同尺寸的可见页面缓冲并切换过去、隐藏光标、清屏，再创建后台缓冲并清屏，随后把输出代码页设为 UTF-8。页面内清屏与绘制只改后台缓冲，`screen_flush` 才发布脏行；`screen_end` 不发布未提交画面。`screen_end` 与析构按“活动缓冲→光标→属性→输出代码页→输入模式”的顺序恢复，并关闭可见页面缓冲与后台缓冲，清空页面句柄、发布缓冲容量与脏标记。同一会话只支持一层页面：第二次 `screen_begin` 与未进入页面的 `screen_end` 为空操作。运行时错误与断言失败由 `Session` 在输出诊断前调用 `screen_end`，诊断因此落在恢复后的原缓冲，shell 提示不会覆盖诊断；`WindowsHostIO` 析构仍作为最后兜底。`screen_begin` 时登记控制台中断处理，`screen_end` 时撤销；处理程序先恢复页面与输入模式，再交回系统默认处理。
+
+### 时钟、非阻塞按键与实时循环
+
+`now_ms` 在 `WindowsHostIO` 中使用 `QueryPerformanceCounter` 与 `QueryPerformanceFrequency`：先分别取整秒与余数再换算毫秒，避免计数器乘 1000 的 64 位溢出；保存上次返回值，保证同一会话内不回退。`HostIO` 默认实现使用 `std::chrono::steady_clock`，`MemoryHostIO` 返回可设置的虚拟毫秒并由 `sleep_ms` 推进，内部测试不等待真实时间。QPC 查询或读取失败映射为 `[IO]`。
+
+`sleep_ms` 在正式宿主使用 `Sleep`，按 60000 ms 分块避免长请求转换截断；`0` 调用 `Sleep(0)` 让出时间片。`HostIO` 默认实现使用 `sleep_for` 分块。页面进入时调用 `timeBeginPeriod(1)` 提高等待精度，`restore_console` 统一调用 `timeEndPeriod(1)`；`screen_end`、析构、运行时错误与 Ctrl+C 共用该恢复路径。
+
+页面进入时保存输入模式并切换为 `ENABLE_PROCESSED_INPUT | ENABLE_WINDOW_INPUT`：保留 Ctrl+C 处理，同时接收窗口焦点事件并关闭行输入与回显。页面期间 `read_line` 因此按原始模式读取可用字符，不再等待整行；实时循环不应把 `read_line` 与 `read_key`/`poll_key` 混用，页面退出恢复行模式。`poll_key` 控制台路径不再切换模式：先交出挂起的重复按键、`key_down` 已取出的待交出按键和 `input_wide_` 中已缓冲的码点，再用 `GetNumberOfConsoleInputEvents` 查询队列；没有事件返回 `None`，有事件时逐条调用 `ReadConsoleInputW`。
+
+每条控制台记录由统一翻译函数处理：`FOCUS_EVENT` 失去焦点时清空按键状态；`KEY_EVENT` 抬起时按虚拟键码清除对应键名；按下时先按虚拟键映射功能键名，再按字符映射字符键名，`key_names_[虚拟键码]` 记录当前按下的键名；自动重复按 `wRepeatCount` 展开为多次待交出文本；非 BMP 字符用高/低代理项配对，无法配对时交出 `unknown`。`key_down` 先排空当前可用事件（可返回按键进入待交出缓冲，不丢弃）再扫描键名表。页面退出、失焦、Ctrl+C 与错误恢复清空按下状态与挂起重复；`read_key` 先消费同一待交出缓冲，保持与 `poll_key`、`key_down` 的事件顺序。
+
+管道与文件路径的 `poll_key` 先用 `GetFileType` 判断：管道用 `PeekNamedPipe` 查询可读字节，零字节立即返回 `None`，`ERROR_BROKEN_PIPE`/`ERROR_HANDLE_EOF` 置结束状态；其他句柄按普通读取判断。缓冲中不足一个完整 UTF-8 码点时若尚未 EOF 返回 `None`，EOF 时按 `[Encoding]` 报告截断，首字节非法同样报 `[Encoding]`。`key_down` 在管道与文件输入上恒为 false。
+
+`text_width` 由 `console_builtins.cpp` 调用 `console::decode` 与 `console::display_width` 累加列数，先拒绝 U+0000–U+001F/U+007F，复用 `screen_draw` 的宽度分类，不新增字体或终端查询。`poll_key`/`key_down` 把文本交给 `Heap` 或直接构造 Bool；`sleep_ms` 先检查负数再调用宿主；`now_ms` 直接返回 Int64。
+
+帧节奏属于脚本层约定：30 fps 固定截止时间 `next = next + 33`，迟到帧不追帧；世界逻辑 tick 100 ms 与渲染解耦；动画位置按 `now_ms` 插值，输入队列长度 1。解释器不提供帧调度器、动画对象或垂直同步，`examples/console_realtime.myb` 用整帧重绘验证该约定。
 
 ### 控制台错误映射
 
-参数类型或数量错误报 `[Type]`，颜色超出 0–15、文本含控制字符报 `[Range]`，控制台 API 失败、后台缓冲读回或发布失败报 `[IO]`，管道非法 UTF-8 报 `[Encoding]`；字符串、返回数组与发布缓冲分配失败为资源错误。行、列越界不报错，按安全区裁剪。非控制台路径在完成参数检查后返回默认行为，保证管道测试确定，屏幕方法不产生输出。
+参数类型或数量错误报 `[Type]`，颜色超出 0–15、文本含控制字符、`sleep_ms` 负数报 `[Range]`，控制台 API 失败、后台缓冲读回或发布失败、时钟查询或等待失败报 `[IO]`，管道非法 UTF-8 报 `[Encoding]`；字符串、返回数组与发布缓冲分配失败为资源错误。行、列越界不报错，按安全区裁剪。非控制台路径在完成参数检查后返回默认行为，保证管道测试确定，屏幕方法不产生输出。
 
 ## CLI、诊断与统一边界
 
@@ -1086,7 +1106,7 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --help`、`myb --version`；`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。--check 不重复，必须在文件前；help/version 单独使用，不能与文件或其他模式混合。未知选项、多文件、无文件和其他多余参数为用法故障 2。语言 0.5 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。
 
-版本显示 `myb 0.6.0 (language 0.5)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入与控制台交互（单键、页面、双缓冲发布、颜色）。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
+版本显示 `myb 0.7.0 (language 0.5)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入、控制台交互（单键阻塞/非阻塞、按下状态、页面、双缓冲与脏行发布、颜色）与实时循环接口（时钟、等待、显示宽度）。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
 
 | 退出状态 | 分类 |
 |---|---|

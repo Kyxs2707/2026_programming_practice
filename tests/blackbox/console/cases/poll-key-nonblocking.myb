@@ -1,0 +1,6 @@
+# 空输入时 poll_key 必须立即返回 null，不等待换行或 EOF。
+let start = now_ms();
+let key = poll_key();
+let elapsed = now_ms() - start;
+print(key);
+print(elapsed < 1000);

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(myb VERSION 0.6.0 LANGUAGES C CXX)
+project(myb VERSION 0.7.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -88,6 +88,10 @@ add_library(myb_core STATIC
 )
 target_include_directories(myb_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(myb_core PRIVATE myb_fast_float myb_decimal_ryu)
+if(WIN32)
+    # 页面期间使用 timeBeginPeriod/timeEndPeriod 提高等待精度。
+    target_link_libraries(myb_core PRIVATE winmm)
+endif()
 target_compile_definitions(myb_core PUBLIC
     MYB_AST_HEIGHT_LIMIT=${MYB_AST_HEIGHT_LIMIT}
     MYB_PARSER_MAX_DEPTH=${MYB_PARSER_MAX_DEPTH})

@@ -86,5 +86,27 @@ void builtin_screen_draw(NativeContext &, std::span<const Value>, RootedValue &)
  * @throws Failure 读回后台缓冲或写入可见页面失败（Runtime/IO）。
  */
 void builtin_screen_flush(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 非阻塞读取一个按键并返回文本；没有事件或输入结束都返回 null。
+ * @throws Failure 宿主控制台读取失败（Runtime/IO），或管道输入非法 UTF-8（Runtime/Encoding）。
+ */
+void builtin_poll_key(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 返回查询瞬间给定键名是否按住；未知键名返回 false，非控制台恒为 false。
+ * @throws Failure 实参不是 String（Runtime/Type），或控制台事件读取失败（Runtime/IO）。
+ */
+void builtin_key_down(NativeContext &, std::span<const Value>, RootedValue &);
+/** @brief 返回单调毫秒时钟 Int64；同一会话内不回退。 */
+void builtin_now_ms(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 至少等待给定毫秒并返回 null；0 只让出执行机会。
+ * @throws Failure 实参不是 Int64（Runtime/Type）、为负数（Runtime/Range）或等待失败（Runtime/IO）。
+ */
+void builtin_sleep_ms(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 按终端显示列宽返回文本宽度 Int64：CJK 等 2 列、组合符 0 列、其余 1 列。
+ * @throws Failure 实参不是 String（Runtime/Type），或文本含 U+0000–U+001F/U+007F（Runtime/Range）。
+ */
+void builtin_text_width(NativeContext &, std::span<const Value>, RootedValue &);
 /** @} */
 } // namespace myb

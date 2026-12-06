@@ -144,6 +144,7 @@
 | D86 | 扩展内置 sqrt、rand_int、seed 并新增首个源码库 | 用户于 2026-12-03 确认：不引入命名空间；数学函数进入内置；新增第一个源码库并包含 `sort`；`rand_int` 采用会话级服务对象（方案 B）。`sqrt` 接受 Int64/Float64 返回 Float64，负值报 `[Arithmetic]`；`rand_int` 返回闭区间均匀 Int64，`low > high` 报 `[Range]`；`seed` 重置序列，相同种子产生相同序列。内置总数由 22 变为 25。`RuntimeServices` 由 Session 拥有，VM 借用并交给 `NativeContext`。首个库为 `stdlib/sort.myb`，提供原地稳定升序的 `sort`。不引入函数值、比较器或命名空间。详见第 3.64 节 |
 | D87 | 控制台交互与游戏支持：六个控制台接口进入全局 prelude | 用户于 2026-12-06 确认：`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw` 进入全局 prelude。单键读取不需要回车；独立页面固定绘制、退出恢复；16 色文本绘制；非控制台有确定行为（按 UTF-8 读一个码点、屏幕操作为空操作、尺寸返回 `[80, 25]`）。语言版本保持 0.5，解释器版本递增为 `myb 0.5.0 (language 0.5)`，内置总数 25→31。用例见计划中的 [tests/blackbox/console 分组](../../plans/2026-12-06-MYB控制台交互与游戏支持计划.md#62-黑盒测试)与 [verify_console.py](../../../tools/verify_console.py)；规则详见[第 3.65 节](#365-2026-12-06-控制台交互与游戏支持d87) |
 | D88 | 控制台双缓冲与帧发布：新增 `screen_flush` | 用户于 2026-12-06 选择双缓冲方向。页面内 `screen_clear`、`screen_draw` 改为只修改后台缓冲，新增 `screen_flush()` 把完整画面一次发布到可见页面；页面外保持直接绘制，`screen_flush` 为空操作；非控制台为空操作。语言版本保持 0.5，解释器版本递增为 `myb 0.6.0 (language 0.5)`，内置总数 31→32。ConPTY 实测确认旧实现每帧先发布一次空白画面，新实现每帧只有一次整帧内容发布。用例见 [tests/blackbox/console](../../../tests/blackbox/console/manifest.json) 与 [verify_console.py](../../../tools/verify_console.py)；规则详见[第 3.66 节](#366-2026-12-06-控制台双缓冲与帧发布d88) |
+| D89 | 实时控制台循环：五个内置、非阻塞按键、单调时钟与脏行发布 | 用户于 2026-12-06 确认目标帧率 30 fps；脏行发布作为正式实现进入 D89；新接口仍为 5 个；不做 UI 库，不讨论 2048 具体规则。`poll_key`、`key_down`、`now_ms`、`sleep_ms`、`text_width` 进入全局 prelude。`poll_key` 非阻塞、控制台路径不切换输入模式、与 `read_key`/`read_line` 共用输入缓冲；`key_down` 跟踪按下/抬起、自动重复与失焦清空；`now_ms` 使用 QPC 单调毫秒；`sleep_ms` 至少等待、页面期间把计时精度提高到 1 ms 并在退出、错误与 Ctrl+C 恢复；`text_width` 复用 `screen_draw` 的显示宽度规则。`screen_flush` 只读回、只写入脏行，可见结果与整帧发布逐单元一致。语言版本保持 0.5，解释器版本递增为 `myb 0.7.0 (language 0.5)`，内置总数 32→37。隐藏控制台与真实 PowerShell 7 的 120×30、330 帧帧间隔验收通过（中位数 33 ms、95 分位 34–35 ms）。用例见 [tests/blackbox/console](../../../tests/blackbox/console/manifest.json) 与 [verify_console.py](../../../tools/verify_console.py)；规则详见[第 3.67 节](#367-2026-12-06-实时控制台循环d89) |
 
 ### 3.1 类型与转换
 
@@ -2288,6 +2289,75 @@ ConPTY 实测：在 Windows 11 `10.0.26300` 的伪控制台（120×30）中运�
 
 以上参照官方资料，属推断；MYB 的双缓冲落在 `WindowsHostIO`，发布使用 `ReadConsoleOutputW` 与 `WriteConsoleOutputW`，不引入 ANSI 兼容层或通用重绘引擎，也不改变 `print`、`write` 的立即写出语义。
 
+### 3.67 2026-12-06 实时控制台循环（D89）
+
+用户要求：让 MYB 能写 **30 fps 的字符动画**，覆盖方块滑动、角色走动、逐字剧情、冷却条、倒计时和按住方向键连续移动。用户已确认目标帧率 30 fps、脏行发布作为正式实现进入 D89、不做 UI 库与 2048 具体规则。本轮按 [MYB 实时控制台循环计划](../../plans/2026-12-06-MYB实时控制台循环计划.md)实施。
+
+**问题**：D87、D88 已能整帧绘制与发布，但 `read_key` 阻塞且每次调用切换输入模式，无法在帧循环中轮询输入；没有单调时钟与可用的等待精度，无法维持 30 fps；每次 `screen_flush` 都发布整帧，增量绘制时输出量偏大。实时循环需要“非阻塞取键 + 按下状态 + 单调毫秒 + 至少等待 + 显示宽度 + 脏行发布”这一组最小能力。
+
+接口：五个接口进入全局 prelude，名称受保护、实参数量固定；控制台接口由 7 个变为 12 个，内置总数 32→37。
+
+| 接口 | 参数 | 返回 | 约定 |
+|---|---|---|---|
+| `poll_key()` | 无 | String 或 null | 非阻塞读取一个按键事件；没有事件立即返回 null |
+| `key_down(key)` | String | Bool | 当前是否按住该键 |
+| `now_ms()` | 无 | Int64 | 单调毫秒时钟；原点不固定 |
+| `sleep_ms(ms)` | Int64 | null | 至少等待指定毫秒；0 只让出执行机会 |
+| `text_width(text)` | String | Int64 | 按终端显示列宽计算文本宽度 |
+
+`poll_key`：键名与 `read_key` 完全一致（小写字母、可打印 ASCII、`enter`、`space`、`tab`、`esc`、`backspace`、`delete`、方向键、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`、`unknown`）。没有待处理事件时立即返回 null，不等待、不切换输入模式。控制台路径用 `GetNumberOfConsoleInputEvents` 与 `ReadConsoleInputW` 读取已排队事件；按键抬起、窗口焦点等事件只更新 `key_down` 状态，不作为返回值。Windows 自动重复可以返回多次 key-down；按住连续移动应使用 `key_down`，不依赖重复次数。与 `read_line`、`read_key` 共用输入缓冲：先消费已缓冲内容，再从平台取新事件；每次调用最多交出一个可返回事件，调用方用循环排空队列。管道或文件输入按当前可读字节判断，没有数据立即返回 null；EOF 返回 null；非法 UTF-8 报 `[Encoding]`。
+
+`key_down`：接受与 `poll_key` 相同的键名，字母统一小写；非 String 报 `[Type]`，未知键名返回 false。返回查询瞬间该键是否按住；调用前先处理平台已排队事件，但不会丢弃等待交出的按键文本。控制台失焦、页面退出、Ctrl+C 和出错恢复时清空全部按下状态。管道或文件输入始终返回 false。不调用 `poll_key` 或 `key_down` 的循环不会更新状态，属于脚本错误用法。
+
+`now_ms`：返回单调递增的 Int64 毫秒；起点不固定，不表示日期或墙钟时间。平台使用 `QueryPerformanceCounter` 换算，同一会话内不回退；非控制台和测试宿主同样提供，测试宿主可注入虚拟时钟。用于动画、冷却、倒计时和帧间隔，不用于随机数种子。
+
+`sleep_ms`：至少等待指定毫秒；`0` 只让出执行机会，不保证精确。负数报 `[Range]`；实参非 Int64 报 `[Type]`；实现把超长等待分块，避免溢出。进入独立页面时把 Windows 计时精度提高到 1 ms（`timeBeginPeriod(1)`），页面退出、析构、运行时错误与 Ctrl+C 恢复原精度。单线程执行，等待期间不处理输入；按键在下一次 `poll_key` 时按队列顺序处理。只承诺“至少等到”，不承诺毫秒级精确；30 fps 循环按固定截止时间推进，迟到帧直接进入下一帧。
+
+`text_width`：按 `screen_draw` 相同的显示宽度规则返回列数：CJK、假名、谚文、全角形式按 2 列，组合符按 0 列，其余按 1 列。文本中的 U+0000–U+001F 或 U+007F 报 `[Range]`；空串返回 0。用于逐字显示、手动换行和对齐；非控制台按同一规则计算。
+
+**帧节奏与动画约定**（样例层，不是语言契约）：
+
+- 动画目标 30 fps，帧间隔 33.3 ms；世界逻辑 tick 100 ms，与渲染解耦。
+- 循环用固定截止时间：`next = next + 33`，不写“睡 `33 - 本帧耗时`”，避免累积漂移。
+- 某帧迟到时不追帧、不延长动画：直接按当前墙钟计算最新动画位置并渲染。
+- 静态场景不重绘：只有输入改变状态或动画/世界 tick 生效时才绘制并发布。
+- 动画时长按墙钟毫秒定义，默认 180 ms（30 fps 约 5–6 帧），远距离移动可到 250 ms；时长不超过 250 ms，避免输入锁定过久。动画期间输入进入长度为 1 的队列，动画结束后处理排队按键。
+- 位置按字符列插值；移动开始记录起点、终点与开始时间，每帧按 `now_ms` 计算位置；迟到帧直接渲染最新位置。
+- 默认每帧整帧重绘（`screen_clear` + 绘制全部 + `screen_flush`）；增量重绘必须先擦除旧位置。安全区仍是最后一列和最后一行不画。
+
+**脏行发布**：`WindowsHostIO` 为页面增加脏行标记。`screen_clear` 标脏全部行；`screen_draw` 标脏它所画的行；窗口尺寸变化、`screen_begin`、首帧和发布失败后保守标脏全部行。`screen_flush` 只读回并写入脏行的连续区段；成功后清空脏标记，失败保留以便重试。接口、参数与可见结果完全不变；整帧清屏的脚本仍然发布整帧，只有增量绘制（不整帧清屏）才减少终端输出。现有 D88 的发布语义、失败映射与恢复行为不变。
+
+**错误与非控制台行为**：
+
+| 情况 | 行为 |
+|---|---|
+| 实参类型错误 | `[Type]`，退出 1 |
+| `sleep_ms` 负数、`text_width` 含控制字符 | `[Range]`，退出 1 |
+| 控制台读取、计时或等待失败 | `[IO]`，退出 1 |
+| 管道输入非法 UTF-8 | `[Encoding]`，退出 1 |
+| 非控制台 `poll_key` | 读 stdin 当前可读的一个码点；没有数据返回 null；EOF 返回 null |
+| 非控制台 `key_down` | 返回 false |
+| 非控制台 `now_ms`/`sleep_ms` | 正常提供单调时钟与等待；测试宿主可注入虚拟时钟并把等待推进虚拟时间 |
+| 非控制台 `text_width` | 按同一显示宽度规则计算 |
+
+版本与兼容：语言版本保持 0.5；解释器版本由 `myb 0.6.0` 递增为 `myb 0.7.0 (language 0.5)`；内置总数 32→37。五个名称成为新的受保护名称；新增前已搜索 `examples/`、`tests/`、`benchmarks/`、`stdlib/` 与文档示例中的同名函数、变量和字段，无冲突。`read_key` 保持阻塞语义，继续用于菜单和回合制；实时循环使用 `poll_key`/`key_down`。页面内“整帧发布”的 D88 语义不变；脏行发布只减少输出，不改变可见结果。页面内输入模式在 `screen_begin` 时切换为原始按键模式（保留 `ENABLE_PROCESSED_INPUT` 与 `ENABLE_WINDOW_INPUT`），退出时恢复；`read_key` 仍按次临时切换并恢复，不改变其阻塞语义。
+
+架构归属：`HostIO` 增加 `KeyPoll`/`KeyStatus`、`poll_key`、`key_down`、`now_ms`、`sleep_ms` 与默认实现；`WindowsHostIO` 增加按键状态表、待交出按键缓冲、QPC 时钟、页面输入模式、1 ms 计时精度与脏行标记；`MemoryHostIO` 增加虚拟时钟、脚本化按下/抬起/失焦事件、可见画面单元与脏行发布计数。`NativeContext`、VM、编译器与字节码不新增字段或指令；五个内置仍在 `src/builtins/console_builtins.cpp` 实现、在 `registry.cpp` 注册。
+
+验证与测试成本：内部测试新增 `console_clock`、`console_key_state`、`console_key_poll`、`console_text_width`、`console_dirty_publish`、`console_frame_pacing`、`console_animation`、`console_typewriter`、`console_cooldown`、`console_hold_move`、`console_pipe_clock` 共 11 项；黑盒控制台分组由 11 项增至 23 项（新增管道 `poll_key`、非阻塞、EOF、非法 UTF-8、`key_down`、`now_ms`/`sleep_ms`、负数、`text_width`、控制字符、参数数量与类型、`--check`）。隐藏控制台检查由 15 项增至 18 项：新增按键状态、仅发布脏行、120×30 连续 330 帧实时样例。真实 PowerShell 7.7.0 在 936 与 65001 下各完成一轮 330 帧、按住移动与正常/错误/Ctrl+C 退出；120×30 隐藏控制台帧间隔中位数 33 ms、95 分位 34 ms、最大 37 ms，真实 PowerShell 7 为 33 ms、34–35 ms、最大 37–45 ms。隐藏控制台与真实终端检查不加入默认 CI。
+
+不在本轮范围：UI 库、控件树或菜单框架；2048 的具体规则、计分、关卡与棋盘布局；像素级或子字符平滑移动；图形、鼠标、声音、网络、多线程或异步执行；60 fps 或更高刷新率；真彩色 RGB/256 色；新增 `screen_fill` 等 UI 绘制内置；修改 D87/D88 七个控制台内置的语义。
+
+对比参照：
+
+| 实现 | 非阻塞输入、时钟与等待 | 与本决定的差别 | 官方资料 |
+|---|---|---|---|
+| Python | `msvcrt.kbhit()`/`getwch()` 提供 Windows 控制台非阻塞单键；`time.monotonic()` 提供单调秒；`time.sleep()` 至少等待，精度依赖系统计时器 | 非阻塞按键是 Windows 专用 CRT 扩展，不是跨平台语言能力；没有按下状态表、帧发布或环境内建；`sleep` 精度同样需要应用自行处理 | [msvcrt 文档](https://docs.python.org/3/library/msvcrt.html)、[time 文档](https://docs.python.org/3/library/time.html) |
+| JVM | `System.nanoTime()` 单调计时；`Thread.sleep()` 至少等待；`System.in.available()` 只能判断字节流可读量，控制台按键需 JLine 等库或平台相关代码 | 标准库没有控制台按键状态；非阻塞与原始模式依赖第三方库或 JNI；没有语言级页面与脏行发布 | [System.nanoTime](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.html#nanoTime()) |
+| JavaScript（Node.js） | `process.hrtime.bigint()` 单调计时；`setTimeout` 至少等待；TTY 原始模式下的 `keypress` 事件由 `readline.emitKeypressEvents` 提供 | 时钟与等待是事件循环 API；按键状态、页面缓冲和脏行发布由应用或第三方库实现，不是语言内建 | [process.hrtime](https://nodejs.org/api/process.html#processhrtimebigint)、[readline 文档](https://nodejs.org/api/readline.html) |
+
+以上参照官方资料，属推断；MYB 把非阻塞按键、按下状态、单调时钟、等待、显示宽度和脏行发布收进平台层与五个固定内置，不引入 ANSI 兼容层、字体度量或通用重绘引擎。
+
 ## 4. 首版范围：需求、建议与待定项
 
 ### 4.1 原始需求规定的能力
@@ -2309,6 +2379,7 @@ ConPTY 实测：在 Windows 11 `10.0.26300` 的伪控制台（120×30）中运�
 - do-while 循环已按 D73 确认；惰性不可变 Range 值（8 类值之一）与 `range` 的 1/2/3 参数形式、最小配套操作已按 D74 确认；六种复合赋值的 C1 顺序已按 D75 确认；`++`/`--` 作为表达式（前缀返回新值、后缀返回旧值）已按 D76 确认；解释器与语言版本递增见 D77。终端接口仍未随本轮扩展自动获批。
 - 控制台交互已按 D87 确认（2026-12-06）：`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw` 进入全局 prelude；单键读取不需要回车，独立页面固定绘制并在退出时恢复，16 色文本绘制，非控制台行为确定；语言版本保持 0.5，解释器版本递增为 `myb 0.5.0 (language 0.5)`，内置总数 25→31。详见第 3.65 节。
 - 控制台双缓冲已按 D88 确认（2026-12-06）：新增 `screen_flush()`，页面内清屏与绘制只改后台缓冲，发布时整帧一次写入可见页面；页面外与非控制台为空操作；语言版本保持 0.5，解释器版本递增为 `myb 0.6.0 (language 0.5)`，内置总数 31→32；页面内“绘制后立即可见”改为“发布后才可见”。详见第 3.66 节。
+- 实时控制台循环已按 D89 确认（2026-12-06）：目标 30 fps；新增 `poll_key`、`key_down`、`now_ms`、`sleep_ms`、`text_width`，控制台接口 12 个、内置总数 32→37；`poll_key` 非阻塞且不切换输入模式，`now_ms` 使用 QPC，`sleep_ms` 页面期间提高到 1 ms 精度，`screen_flush` 只发布脏行；语言版本保持 0.5，解释器版本递增为 `myb 0.7.0 (language 0.5)`；不做 UI 库与 2048 具体规则。详见第 3.67 节。
 - 标识符字符集与名称身份已按 D78 确认：Unicode 15.1.0 的 XID_Start（加入 ASCII 下划线 `_`）与 XID_Continue，排除 E1 不可见变体与连接符、E2 与统一汉字重复的兼容汉字、E3 全角 ASCII 变体；E2 保留 12 个无规范分解的唯一码位。名称按精确码点、不规范化、不映射，兼容汉字与全角形式直接拒绝；关键词与受保护名称仍只按 ASCII 匹配。诊断与版本见第 3.62 节。
 - 多文件导入已按 D79–D85 记录（核心取舍已确认）：`import` 为顶层语句，被导入文件与入口语法相同；首次导入处内联执行其顶层代码一次，函数与结构全程序预登记；导入图必须无环；全程序共享扁平全局命名空间，不做模块可见性检查；22 个内置保持全局 prelude，未来新增能力按 prelude + 模块方向另行设计。规范 v0.5、解释器设计、技能文档、需求覆盖表与实现已随同一 PR 完成。
 

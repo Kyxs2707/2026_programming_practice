@@ -3,10 +3,13 @@
 #include "source/utf8.hpp"
 #define WIN32_LEAN_AND_MEAN
 #include <algorithm>
+#include <chrono>
 #include <climits>
 #include <string>
+#include <thread>
 #include <vector>
 #include <windows.h>
+#include <mmsystem.h>
 #ifdef MYB_TEST_HOOKS
 #include "test_hooks.hpp"
 #endif
@@ -366,7 +369,30 @@ struct InputModeGuard {
         *active = false;
     }
 };
+/** @brief 把虚拟键码限制在按键状态表的下标范围内。 */
+unsigned key_index(WORD code) noexcept {
+    return code < 256 ? code : 255;
+}
 } // namespace
+
+std::int64_t HostIO::now_ms() {
+    // 默认宿主使用 steady_clock；Windows 实现改用 QPC，测试宿主可注入虚拟时钟。
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+void HostIO::sleep_ms(std::int64_t milliseconds) {
+    if (milliseconds <= 0) {
+        std::this_thread::yield();
+        return;
+    }
+    // 分块等待，避免极长请求在一次性换算或宿主休眠时溢出。
+    constexpr std::int64_t chunk = 60000;
+    while (milliseconds > 0) {
+        const auto part = std::min(milliseconds, chunk);
+        std::this_thread::sleep_for(std::chrono::milliseconds(part));
+        milliseconds -= part;
+    }
+}
 
 WindowsHostIO::WindowsHostIO(EmergencyFailure &failure) : failure_(failure) {
     const auto capacity = GetCurrentDirectoryW(0, nullptr);
@@ -631,6 +657,12 @@ void WindowsHostIO::restore_console() noexcept {
         if (interrupt_owner == this)
             interrupt_owner = nullptr;
     }
+    // 页面退出、运行时错误、Ctrl+C 与析构共用这一路径：按键状态与等待精度一并还原。
+    clear_key_state(true);
+    if (timer_period_) {
+        timeEndPeriod(1);
+        timer_period_ = false;
+    }
     const auto page = reinterpret_cast<HANDLE>(page_output_);
     const auto back = reinterpret_cast<HANDLE>(page_back_);
     // 先撤销页面状态；即使后续恢复步骤失败，也不会重复关闭或重复发布。
@@ -638,6 +670,8 @@ void WindowsHostIO::restore_console() noexcept {
     page_back_ = 0;
     page_dirty_ = false;
     page_cells_ = 0;
+    page_dirty_all_ = false;
+    page_dirty_rows_.clear();
     page_publish_.reset();
     if (page) {
         const auto original = reinterpret_cast<HANDLE>(original_output_);
@@ -716,6 +750,12 @@ KeyEvent WindowsHostIO::read_console_key(std::uintptr_t raw) {
         --repeat_pending_;
         return {false, repeat_text_};
     }
+    // key_down 与非阻塞查询从平台取出但尚未交出的按键先于新的阻塞读取返回，保持事件顺序。
+    if (!key_buffer_.empty()) {
+        auto text = std::move(key_buffer_.front());
+        key_buffer_.pop_front();
+        return {false, std::move(text)};
+    }
     if (!input_wide_.empty()) {
         const auto first = static_cast<std::uint32_t>(input_wide_[0]);
         if (first >= 0xdc00 && first <= 0xdfff)
@@ -737,9 +777,9 @@ KeyEvent WindowsHostIO::read_console_key(std::uintptr_t raw) {
     DWORD mode{};
     if (!GetConsoleMode(handle, &mode))
         io_error("console input mode query failed", GetLastError());
-    saved_input_mode_ = mode;
-    input_mode_saved_ = true;
-    InputModeGuard guard{handle, mode, &input_mode_saved_};
+    // 这里只临时切换本次读取的模式；页面进入时保存的恢复模式由 screen_begin 单独持有。
+    bool transient_mode = true;
+    InputModeGuard guard{handle, mode, &transient_mode};
     // 保留 ENABLE_PROCESSED_INPUT，使 Ctrl+C 仍交给系统中断处理。
     if (!SetConsoleMode(handle, ENABLE_PROCESSED_INPUT))
         io_error("console input mode change failed", GetLastError());
@@ -754,8 +794,11 @@ KeyEvent WindowsHostIO::read_console_key(std::uintptr_t raw) {
             }
             io_error("console key read failed", code);
         }
-        if (!read || record.EventType != KEY_EVENT || !record.Event.KeyEvent.bKeyDown)
+        if (!read || record.EventType != KEY_EVENT || !record.Event.KeyEvent.bKeyDown) {
+            if (read && record.EventType == FOCUS_EVENT && !record.Event.FocusEvent.bSetFocus)
+                clear_key_state(false);
             continue;
+        }
         const auto &key = record.Event.KeyEvent;
         if (auto name = virtual_key(key.wVirtualKeyCode); !name.empty())
             return key_with_repeat(std::move(name), key.wRepeatCount);
@@ -780,8 +823,12 @@ KeyEvent WindowsHostIO::read_console_key(std::uintptr_t raw) {
                     }
                     io_error("console key read failed", code);
                 }
-                if (!next_read || next.EventType != KEY_EVENT || !next.Event.KeyEvent.bKeyDown)
+                if (!next_read || next.EventType != KEY_EVENT || !next.Event.KeyEvent.bKeyDown) {
+                    if (next_read && next.EventType == FOCUS_EVENT &&
+                        !next.Event.FocusEvent.bSetFocus)
+                        clear_key_state(false);
                     continue;
+                }
                 const auto low = static_cast<std::uint32_t>(next.Event.KeyEvent.uChar.UnicodeChar);
                 if (low >= 0xdc00 && low <= 0xdfff)
                     return key_with_repeat(character_key(0x10000 + ((unit - 0xd800) << 10) +
@@ -794,6 +841,260 @@ KeyEvent WindowsHostIO::read_console_key(std::uintptr_t raw) {
             }
         }
         return key_with_repeat(character_key(unit), key.wRepeatCount);
+    }
+}
+KeyPoll WindowsHostIO::poll_key() {
+    start_input();
+    if (!input_console_)
+        return poll_pipe_key(input_handle_);
+    return poll_console_key(input_handle_);
+}
+KeyPoll WindowsHostIO::poll_console_key(std::uintptr_t raw) {
+    const auto handle = reinterpret_cast<HANDLE>(raw);
+    for (;;) {
+        if (repeat_pending_) {
+            --repeat_pending_;
+            return {KeyStatus::Key, repeat_text_};
+        }
+        // 已从平台取出的按键先于新事件返回，保持按下、抬起与自动重复的事件顺序。
+        if (!key_buffer_.empty()) {
+            auto text = std::move(key_buffer_.front());
+            key_buffer_.pop_front();
+            return {KeyStatus::Key, std::move(text)};
+        }
+        if (!input_wide_.empty()) {
+            const auto first = static_cast<std::uint32_t>(input_wide_[0]);
+            if (first >= 0xdc00 && first <= 0xdfff) {
+                input_wide_.erase(0, 1);
+                return {KeyStatus::Key, "unknown"};
+            }
+            if (first >= 0xd800 && first <= 0xdbff) {
+                if (input_wide_.size() < 2) {
+                    input_wide_.clear();
+                    return {KeyStatus::Key, "unknown"};
+                }
+                const auto second = static_cast<std::uint32_t>(input_wide_[1]);
+                input_wide_.erase(0, 2);
+                if (second < 0xdc00 || second > 0xdfff)
+                    return {KeyStatus::Key, "unknown"};
+                return {KeyStatus::Key,
+                        character_key(0x10000 + ((first - 0xd800) << 10) + (second - 0xdc00))};
+            }
+            input_wide_.erase(0, 1);
+            return {KeyStatus::Key, character_key(first)};
+        }
+        if (input_end_)
+            return {KeyStatus::End, {}};
+        DWORD available{};
+        if (!GetNumberOfConsoleInputEvents(handle, &available)) {
+            const auto code = GetLastError();
+            if (code == ERROR_HANDLE_EOF || code == ERROR_BROKEN_PIPE) {
+                input_end_ = true;
+                return {KeyStatus::End, {}};
+            }
+            io_error("console input query failed", code);
+        }
+        if (!available)
+            return {KeyStatus::None, {}};
+        // 最多处理当前批次；每次循环结束都回到缓冲检查，保证返回顺序。
+        for (DWORD left = available; left > 0 && key_buffer_.empty() && !input_end_; --left)
+            read_console_event(raw);
+    }
+}
+KeyPoll WindowsHostIO::poll_pipe_key(std::uintptr_t raw) {
+    const auto handle = reinterpret_cast<HANDLE>(raw);
+    for (;;) {
+        if (!input_bytes_.empty()) {
+            const auto first = static_cast<unsigned char>(input_bytes_[0]);
+            const std::size_t width = first < 0x80 ? 1 : first >= 0xc2 && first <= 0xdf ? 2
+                                                        : first >= 0xe0 && first <= 0xef ? 3
+                                                        : first >= 0xf0 && first <= 0xf4 ? 4 : 0;
+            if (!width)
+                throw IoFailure(ReasonCode::Encoding, "invalid UTF-8 input");
+            if (input_bytes_.size() >= width) {
+                const auto decoded = console::decode(input_bytes_, 0);
+                if (!decoded)
+                    throw IoFailure(ReasonCode::Encoding, "invalid UTF-8 input");
+                input_bytes_.erase(0, decoded->bytes);
+                return {KeyStatus::Key, character_key(decoded->value)};
+            }
+            if (input_end_)
+                throw IoFailure(ReasonCode::Encoding, "truncated UTF-8 input");
+        } else if (input_end_) {
+            return {KeyStatus::End, {}};
+        }
+        // 管道先看可读字节量；没有数据立即返回 None，绝不调用阻塞读取。
+        if (GetFileType(handle) == FILE_TYPE_PIPE) {
+            DWORD available{};
+            if (!PeekNamedPipe(handle, nullptr, 0, nullptr, &available, nullptr)) {
+                const auto code = GetLastError();
+                if (code == ERROR_HANDLE_EOF || code == ERROR_BROKEN_PIPE) {
+                    input_end_ = true;
+                    continue;
+                }
+                io_error("input availability query failed", code);
+            }
+            if (!available)
+                return {KeyStatus::None, {}};
+        }
+        std::string block;
+        if (fill_bytes(handle, block))
+            input_bytes_ += block;
+        else
+            input_end_ = true;
+    }
+}
+void WindowsHostIO::read_console_event(std::uintptr_t raw) {
+    const auto handle = reinterpret_cast<HANDLE>(raw);
+    INPUT_RECORD record{};
+    DWORD read{};
+    if (!ReadConsoleInputW(handle, &record, 1, &read)) {
+        const auto code = GetLastError();
+        if (code == ERROR_HANDLE_EOF || code == ERROR_BROKEN_PIPE) {
+            input_end_ = true;
+            return;
+        }
+        io_error("console key read failed", code);
+    }
+    if (!read)
+        return;
+    if (record.EventType == FOCUS_EVENT) {
+        if (!record.Event.FocusEvent.bSetFocus)
+            clear_key_state(false);
+        return;
+    }
+    if (record.EventType != KEY_EVENT)
+        return;
+    const auto &key = record.Event.KeyEvent;
+    const auto index = key_index(key.wVirtualKeyCode);
+    if (!key.bKeyDown) {
+        key_names_[index].clear();
+        return;
+    }
+    const auto repeat = std::max<std::uint32_t>(key.wRepeatCount, 1);
+    // 一次事件最多展开 65535 次重复；这是台端重复计数的上限，保持与 read_key 一致。
+    const auto emit = [&](std::string text) {
+        for (std::uint32_t i = 0; i < repeat; ++i)
+            key_buffer_.push_back(text);
+    };
+    if (auto name = virtual_key(key.wVirtualKeyCode); !name.empty()) {
+        key_names_[index] = name;
+        emit(std::move(name));
+        return;
+    }
+    const auto unit = static_cast<std::uint32_t>(key.uChar.UnicodeChar);
+    if (!unit) {
+        key_names_[index].clear();
+        return;
+    }
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+        if (key_high_surrogate_) {
+            // 前一个高代理项无法配对：先交出 unknown，当前高代理项留待下一条记录配对。
+            key_names_[index] = "unknown";
+            key_high_surrogate_ = unit;
+            key_buffer_.push_back("unknown");
+            return;
+        }
+        key_high_surrogate_ = unit;
+        key_names_[index] = "unknown";
+        return;
+    }
+    if (unit >= 0xdc00 && unit <= 0xdfff) {
+        if (!key_high_surrogate_) {
+            key_names_[index] = "unknown";
+            key_buffer_.push_back("unknown");
+            return;
+        }
+        const auto high = key_high_surrogate_;
+        key_high_surrogate_ = 0;
+        auto name = character_key(0x10000 + ((high - 0xd800) << 10) + (unit - 0xdc00));
+        key_names_[index] = name;
+        emit(std::move(name));
+        return;
+    }
+    if (key_high_surrogate_) {
+        // 高代理项后不是低代理项：先交出 unknown，再把当前字符按顺序排在其后。
+        key_high_surrogate_ = 0;
+        auto current = character_key(unit);
+        key_names_[index] = current;
+        key_buffer_.push_back("unknown");
+        emit(std::move(current));
+        return;
+    }
+    auto name = character_key(unit);
+    key_names_[index] = name;
+    emit(std::move(name));
+}
+void WindowsHostIO::drain_console_events(std::uintptr_t raw) {
+    const auto handle = reinterpret_cast<HANDLE>(raw);
+    for (;;) {
+        DWORD available{};
+        if (!GetNumberOfConsoleInputEvents(handle, &available)) {
+            const auto code = GetLastError();
+            if (code == ERROR_HANDLE_EOF || code == ERROR_BROKEN_PIPE) {
+                input_end_ = true;
+                return;
+            }
+            io_error("console input query failed", code);
+        }
+        if (!available || input_end_)
+            return;
+        for (DWORD left = available; left > 0 && !input_end_; --left)
+            read_console_event(raw);
+    }
+}
+bool WindowsHostIO::key_down(std::string_view key) {
+    start_input();
+    if (!input_console_ || key.empty())
+        return false;
+    drain_console_events(input_handle_);
+    return std::any_of(key_names_.begin(), key_names_.end(),
+                       [&](const std::string &name) { return name == key; });
+}
+void WindowsHostIO::clear_key_state(bool clear_buffer) noexcept {
+    for (auto &name : key_names_)
+        name.clear();
+    repeat_pending_ = 0;
+    repeat_text_.clear();
+    key_high_surrogate_ = 0;
+    if (clear_buffer)
+        key_buffer_.clear();
+}
+void WindowsHostIO::start_clock() {
+    if (clock_frequency_)
+        return;
+    LARGE_INTEGER frequency{};
+    if (!QueryPerformanceFrequency(&frequency) || frequency.QuadPart <= 0)
+        io_error("monotonic clock query failed", GetLastError());
+    clock_frequency_ = frequency.QuadPart;
+}
+std::int64_t WindowsHostIO::now_ms() {
+    start_clock();
+    LARGE_INTEGER counter{};
+    if (!QueryPerformanceCounter(&counter))
+        io_error("monotonic clock read failed", GetLastError());
+    const auto ticks = counter.QuadPart > 0 ? counter.QuadPart : 0;
+    // 先分整秒再换算余数，避免计数器乘以 1000 造成 64 位溢出。
+    auto milliseconds = (ticks / clock_frequency_) * 1000 +
+                        (ticks % clock_frequency_) * 1000 / clock_frequency_;
+    // 同一会话内保证不回退；QPC 本身单调，这里只防御底层异常跳变。
+    if (milliseconds < last_now_ms_)
+        milliseconds = last_now_ms_;
+    else
+        last_now_ms_ = milliseconds;
+    return milliseconds;
+}
+void WindowsHostIO::sleep_ms(std::int64_t milliseconds) {
+    if (milliseconds <= 0) {
+        Sleep(0);
+        return;
+    }
+    // 超长等待分块，避免换算成 DWORD 时截断；Sleep 只承诺“至少等待”。
+    constexpr std::int64_t chunk = 60000;
+    while (milliseconds > 0) {
+        const auto part = std::min(milliseconds, chunk);
+        Sleep(static_cast<DWORD>(part));
+        milliseconds -= part;
     }
 }
 ScreenSize WindowsHostIO::screen_size() {
@@ -834,9 +1135,26 @@ void WindowsHostIO::screen_clear() {
     if (!is_console(handle))
         return;
     clear_console(reinterpret_cast<std::uintptr_t>(handle));
-    // 页面内清屏只改后台缓冲，发布前不改变可见页面。
-    if (page_back_)
+    // 页面内清屏只改后台缓冲；所有行都必须在下一次发布时更新。
+    if (page_back_) {
         page_dirty_ = true;
+        mark_all_rows();
+    }
+}
+void WindowsHostIO::mark_all_rows() {
+    const auto handle = reinterpret_cast<HANDLE>(page_back_ ? page_back_ : page_output_);
+    if (!is_console(handle)) {
+        page_dirty_all_ = true;
+        return;
+    }
+    const auto view = console_view(handle);
+    page_dirty_rows_.assign(static_cast<std::size_t>(std::max<SHORT>(view.rows, 0)), 1);
+    page_dirty_all_ = true;
+}
+std::vector<std::uint8_t> &WindowsHostIO::dirty_rows(std::size_t rows) {
+    if (page_dirty_rows_.size() != rows)
+        page_dirty_rows_.assign(rows, 0);
+    return page_dirty_rows_;
 }
 void WindowsHostIO::screen_draw(std::int64_t row, std::int64_t col, std::string_view text,
                                 std::uint8_t fg, std::uint8_t bg) {
@@ -884,8 +1202,15 @@ void WindowsHostIO::screen_draw(std::int64_t row, std::int64_t col, std::string_
         at = end;
     }
     SetConsoleTextAttribute(handle, original_attributes_);
-    if (page_back_)
+    if (page_back_) {
         page_dirty_ = true;
+        auto &rows = dirty_rows(static_cast<std::size_t>(std::max<SHORT>(view.rows, 0)));
+        const auto index = static_cast<std::size_t>(row);
+        if (index < rows.size())
+            rows[index] = 1;
+        else
+            page_dirty_all_ = true;
+    }
 }
 void WindowsHostIO::screen_flush() {
     if (!page_output_ || !page_back_ || !page_dirty_)
@@ -901,38 +1226,75 @@ void WindowsHostIO::screen_flush() {
     const auto rows = std::min<SHORT>(visible_view.rows, back_view.rows);
     if (columns <= 0 || rows <= 0)
         return;
-    const auto cells = static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows);
+    const auto cell_count = static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows);
     // 发布缓冲按可见区容量复用；分配失败向上抛 std::bad_alloc，由统一边界映射为资源错误。
     if (!page_publish_)
         page_publish_ = std::make_unique<PagePublishBuffer>();
-    if (cells > page_cells_) {
-        page_publish_->cells.resize(cells);
-        page_cells_ = cells;
+    if (cell_count > page_cells_) {
+        page_publish_->cells.resize(cell_count);
+        page_cells_ = cell_count;
     }
+    // 窗口尺寸或可见窗口位置变化后，旧行号不再对应同一屏幕位置，保守地重新发布全部行。
+    const bool geometry_changed =
+        published_columns_ != static_cast<std::uint32_t>(columns) ||
+        published_rows_ != static_cast<std::uint32_t>(rows) ||
+        published_visible_x_ != visible_view.origin.X ||
+        published_visible_y_ != visible_view.origin.Y ||
+        published_back_x_ != back_view.origin.X || published_back_y_ != back_view.origin.Y;
+    if (page_dirty_all_ || geometry_changed)
+        page_dirty_rows_.assign(static_cast<std::size_t>(rows), 1);
+    else
+        dirty_rows(static_cast<std::size_t>(rows));
     const COORD size{columns, rows};
-    const COORD target{0, 0};
-    SMALL_RECT read_area{back_view.origin.X, back_view.origin.Y,
-                         static_cast<SHORT>(back_view.origin.X + columns - 1),
-                         static_cast<SHORT>(back_view.origin.Y + rows - 1)};
+    const COORD buffer_origin{0, 0};
+    std::size_t first = 0;
+    while (first < static_cast<std::size_t>(rows)) {
+        if (!page_dirty_rows_[first]) {
+            ++first;
+            continue;
+        }
+        std::size_t end = first + 1;
+        while (end < static_cast<std::size_t>(rows) && page_dirty_rows_[end])
+            ++end;
+        // 只读回、只写入连续脏行的区段；跨段发布保持同一次调用的顺序。
+        const auto segment = static_cast<SHORT>(end - first);
+        SMALL_RECT read_area{back_view.origin.X,
+                             static_cast<SHORT>(back_view.origin.Y + static_cast<SHORT>(first)),
+                             static_cast<SHORT>(back_view.origin.X + columns - 1),
+                             static_cast<SHORT>(back_view.origin.Y + static_cast<SHORT>(first) +
+                                                segment - 1)};
 #ifdef MYB_TEST_HOOKS
-    TestHooks::hit(FaultPoint::OsRead);
-    if (auto code = TestHooks::take_os_failure(FaultPoint::OsRead))
-        io_error("console page publish read failed", *code);
+        TestHooks::hit(FaultPoint::OsRead);
+        if (auto code = TestHooks::take_os_failure(FaultPoint::OsRead))
+            io_error("console page publish read failed", *code);
 #endif
-    if (!ReadConsoleOutputW(back, page_publish_->cells.data(), size, target, &read_area))
-        io_error("console page publish read failed", GetLastError());
-    SMALL_RECT write_area{visible_view.origin.X, visible_view.origin.Y,
-                          static_cast<SHORT>(visible_view.origin.X + columns - 1),
-                          static_cast<SHORT>(visible_view.origin.Y + rows - 1)};
+        if (!ReadConsoleOutputW(back, page_publish_->cells.data(), size, buffer_origin, &read_area))
+            io_error("console page publish read failed", GetLastError());
+        SMALL_RECT write_area{
+            visible_view.origin.X,
+            static_cast<SHORT>(visible_view.origin.Y + static_cast<SHORT>(first)),
+            static_cast<SHORT>(visible_view.origin.X + columns - 1),
+            static_cast<SHORT>(visible_view.origin.Y + static_cast<SHORT>(first) + segment - 1)};
 #ifdef MYB_TEST_HOOKS
-    TestHooks::hit(FaultPoint::OsWrite);
-    if (auto code = TestHooks::take_os_failure(FaultPoint::OsWrite))
-        io_error("console page publish write failed", *code);
+        TestHooks::hit(FaultPoint::OsWrite);
+        if (auto code = TestHooks::take_os_failure(FaultPoint::OsWrite))
+            io_error("console page publish write failed", *code);
 #endif
-    if (!WriteConsoleOutputW(visible, page_publish_->cells.data(), size, target, &write_area))
-        io_error("console page publish write failed", GetLastError());
-    // 只有一次完整写入成功后才清除脏标记；失败保留它以便脚本重试。
+        if (!WriteConsoleOutputW(visible, page_publish_->cells.data(), size, buffer_origin,
+                                 &write_area))
+            io_error("console page publish write failed", GetLastError());
+        first = end;
+    }
+    // 只有全部脏行区段成功写出后才清除标记；失败保留，脚本可在同一次运行中重试。
     page_dirty_ = false;
+    page_dirty_all_ = false;
+    std::fill(page_dirty_rows_.begin(), page_dirty_rows_.end(), std::uint8_t{0});
+    published_columns_ = static_cast<std::uint32_t>(columns);
+    published_rows_ = static_cast<std::uint32_t>(rows);
+    published_visible_x_ = visible_view.origin.X;
+    published_visible_y_ = visible_view.origin.Y;
+    published_back_x_ = back_view.origin.X;
+    published_back_y_ = back_view.origin.Y;
 }
 void WindowsHostIO::screen_begin() {
     if (page_output_)
@@ -940,6 +1302,7 @@ void WindowsHostIO::screen_begin() {
     const auto original = GetStdHandle(STD_OUTPUT_HANDLE);
     if (!is_console(original))
         return;
+    start_input();
     CONSOLE_SCREEN_BUFFER_INFO info{};
     if (!GetConsoleScreenBufferInfo(original, &info))
         io_error("console size query failed", GetLastError());
@@ -977,6 +1340,22 @@ void WindowsHostIO::screen_begin() {
             io_error("console cursor move failed", GetLastError());
         if (!SetConsoleOutputCP(CP_UTF8))
             io_error("console code page change failed", GetLastError());
+        // 页面内保持原始按键模式和窗口事件，使 poll_key 不必每次切换模式即可非阻塞读取；
+        // 保留 ENABLE_PROCESSED_INPUT，使 Ctrl+C 仍交给系统中断处理。退出时统一恢复。
+        if (input_console_) {
+            DWORD mode{};
+            const auto input = reinterpret_cast<HANDLE>(input_handle_);
+            if (!GetConsoleMode(input, &mode))
+                io_error("console input mode query failed", GetLastError());
+            saved_input_mode_ = mode;
+            input_mode_saved_ = true;
+            if (!SetConsoleMode(input, ENABLE_PROCESSED_INPUT | ENABLE_WINDOW_INPUT))
+                io_error("console input mode change failed", GetLastError());
+        }
+        clear_key_state(true);
+        // 页面期间把 Windows 计时精度提高到 1 ms；恢复路径与 Ctrl+C 都调用 timeEndPeriod。
+        if (timeBeginPeriod(1) == TIMERR_NOERROR)
+            timer_period_ = true;
         if (!control_handler_) {
             interrupt_owner = this;
             if (!SetConsoleCtrlHandler(control_handler, TRUE)) {
@@ -997,6 +1376,7 @@ void WindowsHostIO::screen_begin() {
             io_error("console back page resize failed", GetLastError());
         screen_clear();
         page_dirty_ = true;
+        page_dirty_all_ = true;
     } catch (...) {
         restore_console();
         throw;

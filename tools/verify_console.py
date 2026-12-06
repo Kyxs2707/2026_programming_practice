@@ -145,6 +145,28 @@ def inject_key_event(kernel, handle, virtual_key_code, character):
         raise AssertionError("控制台未接收按键事件")
 
 
+def inject_key_down(kernel, handle, character, virtual_key_code=0):
+    """只注入按下事件，保持按住状态直到显式注入抬起。"""
+    record = (INPUT_RECORD * 1)()
+    record[0].kind = 1
+    record[0].data.key = KEY_EVENT(True, 1, virtual_key_code, 0, character, 0)
+    written = w.DWORD()
+    checked(kernel.WriteConsoleInputW(handle, record, 1, ctypes.byref(written)))
+    if written.value != 1:
+        raise AssertionError("控制台未接收按下事件")
+
+
+def inject_key_up(kernel, handle, character, virtual_key_code=0):
+    """注入抬起事件；虚拟键码须与对应按下事件一致。"""
+    record = (INPUT_RECORD * 1)()
+    record[0].kind = 1
+    record[0].data.key = KEY_EVENT(False, 1, virtual_key_code, 0, character, 0)
+    written = w.DWORD()
+    checked(kernel.WriteConsoleInputW(handle, record, 1, ctypes.byref(written)))
+    if written.value != 1:
+        raise AssertionError("控制台未接收抬起事件")
+
+
 def read_screen(kernel, handle, count):
     buffer = ctypes.create_unicode_buffer(count)
     copied = w.DWORD()
@@ -313,7 +335,12 @@ def worker(arguments):
         checked(kernel.SetConsoleMode(handles["stdout"], 0x0001 | 0x0002))
         report["console_modes_used"] = {"stdin": 3, "stdout": 3}
         report["console_code_pages"] = [kernel.GetConsoleCP(), kernel.GetConsoleOutputCP()]
+        # 固定 120×30 可见窗口：30 fps 验收与 D88/D87 检查使用同一尺寸。
         checked(kernel.SetConsoleScreenBufferSize(handles["stdout"], COORD(200, 200)))
+        checked(kernel.SetConsoleWindowInfo(handles["stdout"], True,
+                                           ctypes.byref(SMALL_RECT(0, 0, 119, 29))))
+        checked(kernel.SetConsoleScreenBufferSize(handles["stdout"], COORD(120, 30)))
+        report["visible_window"] = "120x30"
         input_cases = [
             ("unicode_empty_control_z", 3, "first\r中文😀\r\rA\x1aB\r\x1a\r", "first|中文😀||A\x1aB"),
             ("surrogate_boundary", 3, "a" * 4095 + "😀\r\x1a\r", "a" * 4095 + "😀"),
@@ -653,6 +680,68 @@ def worker(arguments):
                                 "window": f"{width}x{height} -> {grew_width}x{grew_height}",
                                 "published_clip": f"{width}x{height}", "restored": "PASS"})
 
+        # 非阻塞按键状态：按住 d 时 key_down 为真，抬起后转为假。
+        paths["keystate"] = directory / "keystate.txt"
+        reset_outputs()
+        before = prepare_terminal(kernel, handles)
+        process = start_myb(arguments.interpreter, scripts / "realtime_key_state.myb", directory)
+        inject_key_down(kernel, handles["stdin"], "d", 0x44)
+        try:
+            wait_for_text(paths["keystate"], "down", timeout=5.0)
+            inject_key_up(kernel, handles["stdin"], "d", 0x44)
+            wait_for_text(paths["keystate"], "up", timeout=5.0)
+        except BaseException:
+            process.kill()
+            process.wait()
+            raise
+        inject(kernel, handles["stdin"], "q")
+        exit_code = finish_myb(process)
+        if exit_code != 0:
+            raise AssertionError(f"realtime_key_state: exit={exit_code} != 0")
+        require_page_restored(before, "realtime_key_state")
+        report["cases"].append({"name": "realtime_key_down_state", "result": "PASS",
+                                "held": "d", "released": "d", "restored": "PASS"})
+
+        # 脏行发布：第二次只改一行，其余行的可见内容保持不变。
+        paths["stage"] = directory / "stage.txt"
+        reset_outputs()
+        before = prepare_terminal(kernel, handles)
+        process = start_myb(arguments.interpreter, scripts / "incremental_rows.myb", directory)
+        try:
+            wait_for_text(paths["stage"], "stage1", timeout=5.0)
+            active = open_active_console(kernel)
+            try:
+                row0 = read_characters(kernel, active, 0, 0, 4)
+                row2 = read_characters(kernel, active, 2, 0, 3)
+                row4 = read_characters(kernel, active, 4, 0, 4)
+            finally:
+                kernel.CloseHandle(active)
+            if row0 != "ROW0" or row2 != "OLD" or row4 != "KEEP":
+                raise AssertionError(f"增量发布前: {row0!r} {row2!r} {row4!r}")
+            inject(kernel, handles["stdin"], "x")
+            wait_for_text(paths["stage"], "stage2", timeout=5.0)
+            active = open_active_console(kernel)
+            try:
+                row0 = read_characters(kernel, active, 0, 0, 4)
+                row2 = read_characters(kernel, active, 2, 0, 3)
+                row4 = read_characters(kernel, active, 4, 0, 4)
+            finally:
+                kernel.CloseHandle(active)
+            if row0 != "ROW0" or row2 != "NEW" or row4 != "KEEP":
+                raise AssertionError(f"增量发布后: {row0!r} {row2!r} {row4!r}")
+            inject(kernel, handles["stdin"], "q")
+            exit_code = finish_myb(process)
+        except BaseException:
+            process.kill()
+            process.wait()
+            raise
+        if exit_code != 0:
+            raise AssertionError(f"incremental_rows: exit={exit_code} != 0")
+        require_page_restored(before, "incremental_rows")
+        report["cases"].append({"name": "incremental_row_publish", "result": "PASS",
+                                "unchanged_rows": [0, 4], "updated_row": 2,
+                                "restored": "PASS"})
+
         # 运行时错误退出后恢复页面、光标、模式与代码页。
         reset_outputs()
         before = prepare_terminal(kernel, handles)
@@ -767,6 +856,135 @@ def worker(arguments):
                                 "board": "4x4", "player": "moved to 1,1",
                                 "restored": "PASS"})
 
+        # 30 fps 实时样例：120×30 连续 330 帧，按住 d 连续移动，松开后停止。
+        realtime_demo = Path(__file__).resolve().parents[1] / "examples" / "console_realtime.myb"
+        frames_file = directory / "console_realtime_frames.txt"
+        summary_file = directory / "console_realtime_summary.txt"
+        frames_file.unlink(missing_ok=True)
+        summary_file.unlink(missing_ok=True)
+        before = prepare_terminal(kernel, handles)
+        process = start_myb(arguments.interpreter, realtime_demo, directory)
+
+        def realtime_row_text(row, count=120):
+            active = open_active_console(kernel)
+            try:
+                return read_characters(kernel, active, row, 0, count)
+            finally:
+                kernel.CloseHandle(active)
+
+        def player_position():
+            active = open_active_console(kernel)
+            try:
+                for row in range(5, 24):
+                    text = read_characters(kernel, active, row, 0, 120)
+                    position = text.find("@")
+                    if position >= 0:
+                        return row, position
+            finally:
+                kernel.CloseHandle(active)
+            raise AssertionError("实时样例未找到角色")
+
+        try:
+            wait_until(lambda: "MYB" in realtime_row_text(0), "实时样例首帧", timeout=10.0)
+            inject(kernel, handles["stdin"], "x")  # 任意键跳过逐字剧情
+            time.sleep(0.6)
+            start_row, start_column = player_position()
+            inject_key_down(kernel, handles["stdin"], "d", 0x44)
+            # 模拟真实键盘自动重复：按住 d 期间注入重复按下事件。
+            for _ in range(5):
+                time.sleep(0.1)
+                inject_key_event(kernel, handles["stdin"], 0x44, "d")
+            before_turn_row, before_turn_column = player_position()
+            # 同一帧内先来一个重复 d，再按 a：换向应覆盖旧方向，而不是被队列丢弃。
+            inject_key_event(kernel, handles["stdin"], 0x44, "d")
+            inject_key_down(kernel, handles["stdin"], "a", 0x41)
+            inject_key_up(kernel, handles["stdin"], "d", 0x44)
+            time.sleep(0.5)
+            turned_row, turned_column = player_position()
+            inject_key_up(kernel, handles["stdin"], "a", 0x41)
+            time.sleep(0.4)
+            released_row, released_column = player_position()
+            time.sleep(0.8)
+            still_row, still_column = player_position()
+            if before_turn_column <= start_column:
+                raise AssertionError(
+                    f"按住 d 未移动: start={start_column}, held={before_turn_column}")
+            if turned_column >= before_turn_column:
+                raise AssertionError(
+                    f"换向延迟: before={before_turn_column}, turned={turned_column}")
+            if still_column != released_column:
+                raise AssertionError(
+                    f"松开 a 后仍在移动: released={released_column}, later={still_column}")
+            # 纵向范围：按住 s 应下移，松开后稳定；角色区域随窗口高度扩展。
+            inject_key_down(kernel, handles["stdin"], "s", 0x53)
+            time.sleep(0.9)
+            down_row, down_column = player_position()
+            inject_key_up(kernel, handles["stdin"], "s", 0x53)
+            time.sleep(0.4)
+            settled_row, settled_column = player_position()
+            time.sleep(0.8)
+            final_row, final_column = player_position()
+            if down_row <= turned_row:
+                raise AssertionError(f"按住 s 未下移: turned_row={turned_row}, down_row={down_row}")
+            if final_row != settled_row or final_column != settled_column:
+                raise AssertionError(
+                    f"松开 s 后仍在移动: settled={settled_row},{settled_column} later={final_row},{final_column}")
+            active = open_active_console(kernel)
+            try:
+                info = screen_info(kernel, active)
+                if info.window.Top != 0:
+                    raise AssertionError(f"实时样例发生滚屏: window.Top={info.window.Top}")
+                height = info.window.Bottom - info.window.Top + 1
+                width = info.window.Right - info.window.Left + 1
+                if read_characters(kernel, active, height - 1, 0, width).strip():
+                    raise AssertionError("实时样例绘制了最后一行")
+                if read_characters(kernel, active, 0, width - 1, 1) != " ":
+                    raise AssertionError("实时样例绘制了最后一列")
+            finally:
+                kernel.CloseHandle(active)
+            exit_code = finish_myb(process, timeout=40)
+        except BaseException:
+            process.kill()
+            process.wait()
+            raise
+        if exit_code != 0:
+            raise AssertionError(f"console_realtime: exit={exit_code} != 0")
+        require_page_restored(before, "console_realtime")
+        if not frames_file.exists() or not summary_file.exists():
+            raise AssertionError("实时样例未写出帧时间或摘要")
+        intervals = [int(line) for line in frames_file.read_text(encoding="utf-8").split()
+                     if line.strip()]
+        summary = {}
+        for line in summary_file.read_text(encoding="utf-8").splitlines():
+            name, _, value = line.partition("=")
+            summary[name] = value
+        if len(intervals) < 300:
+            raise AssertionError(f"实时样例帧数不足: {len(intervals)}")
+        ordered = sorted(intervals)
+        median = ordered[len(ordered) // 2]
+        percentile_index = min(len(ordered) - 1, int(len(ordered) * 0.95))
+        p95 = ordered[percentile_index]
+        maximum = ordered[-1]
+        if median > 34:
+            raise AssertionError(f"实时样例帧间隔中位数 {median} ms > 34 ms")
+        if p95 > 50:
+            raise AssertionError(f"实时样例帧间隔 95 分位 {p95} ms > 50 ms")
+        if summary.get("frames") != "330" or summary.get("size") != "120x30":
+            raise AssertionError(f"实时样例摘要不符: {summary!r}")
+        report["cases"].append({"name": "realtime_30fps_animation", "result": "PASS",
+                                "window": "120x30", "frames": len(intervals),
+                                "interval_median_ms": median, "interval_p95_ms": p95,
+                                "interval_max_ms": maximum,
+                                "direction_change_columns": [
+                                    start_column, before_turn_column, turned_column,
+                                    released_column, still_column],
+                                "direction_change_rows": [
+                                    start_row, before_turn_row, turned_row, released_row,
+                                    still_row],
+                                "vertical_move_rows": [turned_row, down_row, settled_row,
+                                                       final_row],
+                                "no_scroll": "PASS", "restored": "PASS"})
+
         report["result"] = "PASS"
     except BaseException as error:
         report["result"] = "FAIL"
@@ -807,7 +1025,7 @@ def main():
         with subprocess.Popen(command, creationflags=subprocess.CREATE_NEW_CONSOLE,
                               startupinfo=startup) as process:
             try:
-                exit_code = process.wait(timeout=60)
+                exit_code = process.wait(timeout=180)
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()

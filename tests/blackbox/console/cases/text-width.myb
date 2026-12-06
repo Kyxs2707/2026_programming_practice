@@ -1,0 +1,5 @@
+print(text_width(""));
+print(text_width("abc"));
+print(text_width("中文"));
+print(text_width("e\u{301}"));
+print(text_width("😀"));
