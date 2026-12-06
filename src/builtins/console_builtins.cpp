@@ -106,4 +106,12 @@ void builtin_screen_draw(NativeContext &context, std::span<const Value> args, Ro
     }
     result.set(Value{NullValue{}});
 }
+void builtin_screen_flush(NativeContext &context, std::span<const Value>, RootedValue &result) {
+    try {
+        context.io.screen_flush();
+    } catch (const IoFailure &failure) {
+        runtime_io(context, failure);
+    }
+    result.set(Value{NullValue{}});
+}
 } // namespace myb

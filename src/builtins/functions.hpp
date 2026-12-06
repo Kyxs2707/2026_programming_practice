@@ -80,5 +80,11 @@ void builtin_screen_size(NativeContext &, std::span<const Value>, RootedValue &)
  * 控制台绘制失败（Runtime/IO）；非控制台完成参数检查后为空操作。
  */
 void builtin_screen_draw(NativeContext &, std::span<const Value>, RootedValue &);
+/**
+ * @brief 把后台缓冲的当前画面一次性发布到可见页面，返回 null。
+ * 页面外、非控制台与未修改过时为空操作。
+ * @throws Failure 读回后台缓冲或写入可见页面失败（Runtime/IO）。
+ */
+void builtin_screen_flush(NativeContext &, std::span<const Value>, RootedValue &);
 /** @} */
 } // namespace myb

@@ -1,6 +1,9 @@
 #pragma once
 #include "diagnostic/failure.hpp"
 #include "platform/utf8_sink.hpp"
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 namespace myb {
@@ -116,6 +119,13 @@ class HostIO {
      */
     virtual void screen_draw(std::int64_t, std::int64_t, std::string_view, std::uint8_t,
                              std::uint8_t) {}
+    /**
+     * @brief 把后台缓冲的当前画面一次性发布到可见页面。
+     * 页面外与非控制台为空操作；页面内未修改过时为空操作。
+     * 默认实现为空操作，供不支持控制台的宿主使用。
+     * @throws IoFailure 发布所需的读回或写入失败；默认实现不抛出。
+     */
+    virtual void screen_flush() {}
 };
 /**
  * @brief 严格将 UTF-8 转为 Windows UTF-16，保留内嵌 NUL，空串返回空串。
@@ -127,14 +137,16 @@ std::wstring utf8_to_wide(std::string_view, ErrorSite);
  * @throws HostFailure 输入超过 INT_MAX 为 Resource/Capacity，编码或转换失败为 Internal/Encoding。
  */
 std::string wide_to_utf8(std::wstring_view, ErrorSite);
+/** @brief 页面发布缓冲的不透明存储；在平台实现内按控制台字符单元布局，不暴露 Win32 类型。 */
+struct PagePublishBuffer;
 /**
  * @brief 使用 Windows 宽路径读写文件，并按标准句柄类型严格桥接 Unicode 文本。
  *
  * 借用的首错记录须覆盖本对象寿命。入口路径拒绝 NUL 并解析为绝对路径；
  * 源码编码由 SourceManager 验证。控制台输出严格转 UTF-16，文件和管道按原字节写尽。
  * 标准流由宿主持有，本对象不关闭；输入缓冲保存尚未交出的当前块内容。
- * 控制台路径保存活动缓冲、页面缓冲、光标、属性、输出代码页与输入模式；
- * 独立页面期间由 screen_end、析构与控制台中断处理恢复这些状态。
+ * 控制台路径保存活动缓冲、可见页面缓冲、后台页面缓冲、光标、属性、输出代码页与
+ * 输入模式；独立页面期间由 screen_end、析构与控制台中断处理恢复这些状态。
  * 文件相对路径按构造时工作目录解析；输入缓冲不持有受管对象，sink 增长可触发 GC。
  */
 class WindowsHostIO final : public HostIO {
@@ -159,6 +171,8 @@ class WindowsHostIO final : public HostIO {
     ScreenSize screen_size() override;
     void screen_draw(std::int64_t, std::int64_t, std::string_view, std::uint8_t,
                      std::uint8_t) override;
+    /** @brief 读回后台页面缓冲并一次写入可见页面；未修改或页面外为空操作。 */
+    void screen_flush() override;
     /**
      * @brief 控制台中断处理程序调用：恢复页面与输入模式，不分配、不抛异常。
      * 仅在已登记控制台处理的独立页面期间由宿主中断线程调用。
@@ -168,6 +182,10 @@ class WindowsHostIO final : public HostIO {
   private:
     /** @brief 返回当前应写入标准输出的缓冲句柄；独立页面活动时返回页面缓冲。 */
     std::uintptr_t active_output() noexcept;
+    /** @brief 返回页面内的绘制目标：已建立后台缓冲时为后台缓冲，否则为可见缓冲。 */
+    std::uintptr_t draw_target() noexcept;
+    /** @brief 用保存的默认颜色清空指定控制台缓冲的可见区，并把光标移回左上。 */
+    void clear_console(std::uintptr_t handle);
     /** @brief 按需查询并缓存标准输入类型，与 read_line 共用同一状态。 */
     void start_input();
     /** @brief 从管道缓冲消费一个完整 UTF-8 码点并映射按键文本。 */
@@ -191,7 +209,11 @@ class WindowsHostIO final : public HostIO {
     bool input_end_{};
     std::uintptr_t input_handle_{};
     std::uintptr_t original_output_{};     ///< 进入页面前的活动输出缓冲句柄。
-    std::uintptr_t page_output_{};         ///< 独立页面缓冲句柄；0 表示未进入页面。
+    std::uintptr_t page_output_{};         ///< 可见页面缓冲句柄；0 表示未进入页面。
+    std::uintptr_t page_back_{};           ///< 后台页面缓冲句柄；0 表示未建立后台缓冲。
+    bool page_dirty_{};                    ///< 后台页面缓冲自上次发布后是否修改过。
+    std::size_t page_cells_{};             ///< 发布缓冲当前的单元容量，用于复用分配。
+    std::unique_ptr<PagePublishBuffer> page_publish_; ///< 发布用的读回缓冲。
     std::uint16_t original_attributes_{};  ///< 进入页面或首次清屏前保存的控制台属性。
     std::uint32_t original_output_cp_{};   ///< 进入页面前的控制台输出代码页。
     std::uint32_t original_cursor_size_{}; ///< 进入页面前的光标高度百分比。

@@ -12,6 +12,13 @@
 #endif
 
 namespace myb {
+/**
+ * @brief 页面发布缓冲的实际存储；保存一次读回的控制台字符单元。
+ * 只在页面发布期间存在，容量按可见区大小增长并复用。
+ */
+struct PagePublishBuffer {
+    std::vector<CHAR_INFO> cells;
+};
 namespace {
 /** @brief 抛出只保存宿主原因与已捕获 Windows 代码的无分配异常。 */
 [[noreturn]] void io_error(const char *message, DWORD code) {
@@ -602,6 +609,12 @@ std::uintptr_t WindowsHostIO::active_output() noexcept {
         return page_output_;
     return reinterpret_cast<std::uintptr_t>(GetStdHandle(STD_OUTPUT_HANDLE));
 }
+std::uintptr_t WindowsHostIO::draw_target() noexcept {
+    // 页面内绘制只改后台缓冲，可见页面在 screen_flush 时才更新一次。
+    if (page_back_)
+        return page_back_;
+    return active_output();
+}
 void WindowsHostIO::start_input() {
     if (input_started_)
         return;
@@ -619,8 +632,14 @@ void WindowsHostIO::restore_console() noexcept {
             interrupt_owner = nullptr;
     }
     const auto page = reinterpret_cast<HANDLE>(page_output_);
+    const auto back = reinterpret_cast<HANDLE>(page_back_);
+    // 先撤销页面状态；即使后续恢复步骤失败，也不会重复关闭或重复发布。
+    page_output_ = 0;
+    page_back_ = 0;
+    page_dirty_ = false;
+    page_cells_ = 0;
+    page_publish_.reset();
     if (page) {
-        page_output_ = 0;
         const auto original = reinterpret_cast<HANDLE>(original_output_);
         if (original) {
             // 先切回原缓冲，再按光标、属性、代码页的顺序恢复可见状态。
@@ -640,6 +659,8 @@ void WindowsHostIO::restore_console() noexcept {
         original_output_ = 0;
         CloseHandle(page);
     }
+    if (back)
+        CloseHandle(back);
     if (input_mode_saved_) {
         SetConsoleMode(reinterpret_cast<HANDLE>(input_handle_), saved_input_mode_);
         input_mode_saved_ = false;
@@ -786,10 +807,8 @@ ScreenSize WindowsHostIO::screen_size() {
     const auto height = static_cast<std::uint32_t>(info.srWindow.Bottom - info.srWindow.Top + 1);
     return {std::max<std::uint32_t>(1, width), std::max<std::uint32_t>(1, height)};
 }
-void WindowsHostIO::screen_clear() {
-    const auto handle = reinterpret_cast<HANDLE>(active_output());
-    if (!is_console(handle))
-        return;
+void WindowsHostIO::clear_console(std::uintptr_t raw) {
+    const auto handle = reinterpret_cast<HANDLE>(raw);
     const auto view = console_view(handle);
     CONSOLE_SCREEN_BUFFER_INFO info{};
     if (!GetConsoleScreenBufferInfo(handle, &info))
@@ -810,9 +829,18 @@ void WindowsHostIO::screen_clear() {
         io_error("console cursor move failed", GetLastError());
     SetConsoleTextAttribute(handle, original_attributes_);
 }
+void WindowsHostIO::screen_clear() {
+    const auto handle = reinterpret_cast<HANDLE>(draw_target());
+    if (!is_console(handle))
+        return;
+    clear_console(reinterpret_cast<std::uintptr_t>(handle));
+    // 页面内清屏只改后台缓冲，发布前不改变可见页面。
+    if (page_back_)
+        page_dirty_ = true;
+}
 void WindowsHostIO::screen_draw(std::int64_t row, std::int64_t col, std::string_view text,
                                 std::uint8_t fg, std::uint8_t bg) {
-    const auto handle = reinterpret_cast<HANDLE>(active_output());
+    const auto handle = reinterpret_cast<HANDLE>(draw_target());
     if (!is_console(handle))
         return;
     // 绘制边界取可见窗口与缓冲的较小值，缓冲不足时按实际可写区裁剪。
@@ -856,6 +884,55 @@ void WindowsHostIO::screen_draw(std::int64_t row, std::int64_t col, std::string_
         at = end;
     }
     SetConsoleTextAttribute(handle, original_attributes_);
+    if (page_back_)
+        page_dirty_ = true;
+}
+void WindowsHostIO::screen_flush() {
+    if (!page_output_ || !page_back_ || !page_dirty_)
+        return;
+    const auto visible = reinterpret_cast<HANDLE>(page_output_);
+    const auto back = reinterpret_cast<HANDLE>(page_back_);
+    if (!is_console(visible) || !is_console(back))
+        return;
+    // 两个缓冲尺寸可能因窗口缩放而分离；复制可见窗口左上起的交集，避免滚屏。
+    const auto visible_view = console_view(visible);
+    const auto back_view = console_view(back);
+    const auto columns = std::min<SHORT>(visible_view.columns, back_view.columns);
+    const auto rows = std::min<SHORT>(visible_view.rows, back_view.rows);
+    if (columns <= 0 || rows <= 0)
+        return;
+    const auto cells = static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows);
+    // 发布缓冲按可见区容量复用；分配失败向上抛 std::bad_alloc，由统一边界映射为资源错误。
+    if (!page_publish_)
+        page_publish_ = std::make_unique<PagePublishBuffer>();
+    if (cells > page_cells_) {
+        page_publish_->cells.resize(cells);
+        page_cells_ = cells;
+    }
+    const COORD size{columns, rows};
+    const COORD target{0, 0};
+    SMALL_RECT read_area{back_view.origin.X, back_view.origin.Y,
+                         static_cast<SHORT>(back_view.origin.X + columns - 1),
+                         static_cast<SHORT>(back_view.origin.Y + rows - 1)};
+#ifdef MYB_TEST_HOOKS
+    TestHooks::hit(FaultPoint::OsRead);
+    if (auto code = TestHooks::take_os_failure(FaultPoint::OsRead))
+        io_error("console page publish read failed", *code);
+#endif
+    if (!ReadConsoleOutputW(back, page_publish_->cells.data(), size, target, &read_area))
+        io_error("console page publish read failed", GetLastError());
+    SMALL_RECT write_area{visible_view.origin.X, visible_view.origin.Y,
+                          static_cast<SHORT>(visible_view.origin.X + columns - 1),
+                          static_cast<SHORT>(visible_view.origin.Y + rows - 1)};
+#ifdef MYB_TEST_HOOKS
+    TestHooks::hit(FaultPoint::OsWrite);
+    if (auto code = TestHooks::take_os_failure(FaultPoint::OsWrite))
+        io_error("console page publish write failed", *code);
+#endif
+    if (!WriteConsoleOutputW(visible, page_publish_->cells.data(), size, target, &write_area))
+        io_error("console page publish write failed", GetLastError());
+    // 只有一次完整写入成功后才清除脏标记；失败保留它以便脚本重试。
+    page_dirty_ = false;
 }
 void WindowsHostIO::screen_begin() {
     if (page_output_)
@@ -909,6 +986,17 @@ void WindowsHostIO::screen_begin() {
             control_handler_ = true;
         }
         screen_clear();
+        // 后台缓冲与可见页面同尺寸；页面内的清屏与绘制只写这里。
+        const auto back = CreateConsoleScreenBuffer(GENERIC_READ | GENERIC_WRITE,
+                                                    FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                                                    CONSOLE_TEXTMODE_BUFFER, nullptr);
+        if (back == INVALID_HANDLE_VALUE)
+            io_error("console back page create failed", GetLastError());
+        page_back_ = reinterpret_cast<std::uintptr_t>(back);
+        if (!SetConsoleScreenBufferSize(back, {columns, rows}))
+            io_error("console back page resize failed", GetLastError());
+        screen_clear();
+        page_dirty_ = true;
     } catch (...) {
         restore_console();
         throw;
