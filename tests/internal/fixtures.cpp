@@ -1,5 +1,6 @@
 #include "fixtures.hpp"
 #include "cli/session.hpp"
+#include "platform/console_layout.hpp"
 #include <stdexcept>
 namespace myb {
 std::string resolve_import_path(std::string_view path, std::string_view base_directory) {
@@ -59,54 +60,25 @@ std::string resolve_import_path(std::string_view path, std::string_view base_dir
         result = ".";
     return result;
 }
+EntryBytes MemoryHostIO::read_import(std::string_view path, std::string_view base_directory) {
+    ++import_reads;
+    if (path.empty())
+        throw IoFailure(ReasonCode::IO, "empty import path", 3);
+    if (path.find('\0') != std::string_view::npos)
+        throw IoFailure(ReasonCode::IO, "import path contains NUL");
+    std::string target = resolve_import_path(path, base_directory);
+    imported_paths.push_back(target);
+    // 后登记的同名文件覆盖先前的；找不到按宿主缺失文件失败，带 Windows 错误码。
+    for (auto entry = files.rbegin(); entry != files.rend(); ++entry) {
+        if (entry->first == target)
+            return {std::move(target), entry->second};
+    }
+    // 入口文件自身也可被导入，用于覆盖“入口被直接或间接导入”的环用例。
+    if (target == entry_path)
+        return {std::move(target), source};
+    throw IoFailure(ReasonCode::IO, "cannot open imported source file", 2);
+}
 namespace {
-class MemoryHostIO final : public HostIO {
-  public:
-    std::string source, out, err, entry_path;
-    std::vector<std::pair<std::string, std::string>> files;
-    std::vector<std::string> imported_paths;
-    std::size_t reads{}, calls{}, import_reads{};
-    EntryBytes read_entry(std::string_view path) override {
-        entry_path = std::string(path);
-        return {std::string(path), source};
-    }
-    EntryBytes read_import(std::string_view path, std::string_view base_directory) override {
-        ++import_reads;
-        if (path.empty())
-            throw IoFailure(ReasonCode::IO, "empty import path", 3);
-        if (path.find('\0') != std::string_view::npos)
-            throw IoFailure(ReasonCode::IO, "import path contains NUL");
-        std::string target = resolve_import_path(path, base_directory);
-        imported_paths.push_back(target);
-        // 后登记的同名文件覆盖先前的；找不到按宿主缺失文件失败，带 Windows 错误码。
-        for (auto entry = files.rbegin(); entry != files.rend(); ++entry) {
-            if (entry->first == target)
-                return {std::move(target), entry->second};
-        }
-        // 入口文件自身也可被导入，用于覆盖“入口被直接或间接导入”的环用例。
-        if (target == entry_path)
-            return {std::move(target), source};
-        throw IoFailure(ReasonCode::IO, "cannot open imported source file", 2);
-    }
-    LineStatus read_line(Utf8Sink &) override {
-        ++reads;
-        return LineStatus::End;
-    }
-    void read_text(std::string_view, Utf8Sink &) override {
-        throw std::logic_error("unexpected read_text");
-    }
-    void write_text(std::string_view, std::string_view) override {
-        throw std::logic_error("unexpected write_text");
-    }
-    void write_stdout(std::string_view text, bool newline) override {
-        out += text;
-        if (newline)
-            out += '\n';
-    }
-    void write_stderr(std::string_view text) override {
-        err += text;
-    }
-};
 void counted_print(NativeContext &ctx, std::span<const Value> args, RootedValue &result) {
     ++static_cast<MemoryHostIO &>(ctx.io).calls;
     builtin_descriptors()[0].invoke(ctx, args, result);
@@ -137,16 +109,37 @@ VmFixture::~VmFixture() = default;
 void VmFixture::add_import_file(std::string path, std::string source) {
     import_files_.emplace_back(resolve_import_path(path, "."), std::move(source));
 }
+void VmFixture::push_key(std::string text) {
+    keys_.push_back({false, std::move(text)});
+}
+void VmFixture::push_keys(std::string_view text) {
+    // 按 UTF-8 码点切分，保持“一次按键一个字符”的脚本语义。
+    std::size_t offset = 0;
+    while (offset < text.size()) {
+        const auto decoded = console::decode(text, offset);
+        if (!decoded)
+            throw std::invalid_argument("test key text is not valid UTF-8");
+        keys_.push_back({false, std::string(text.substr(offset, decoded->bytes))});
+        offset += decoded->bytes;
+    }
+}
+void VmFixture::set_screen_size(std::uint32_t width, std::uint32_t height) {
+    window_ = {width, height};
+}
 const CompiledProgram &VmFixture::compile(std::string_view source) {
     state_ = std::make_unique<State>();
     state_->io.source = source;
     state_->io.files = import_files_;
+    state_->io.keys = keys_;
+    state_->io.window = window_;
     return state_->session.compile_entry("fixture.myb");
 }
 TestRun VmFixture::execute(std::string_view source, bool check) {
     state_ = std::make_unique<State>();
     state_->io.source = source;
     state_->io.files = import_files_;
+    state_->io.keys = keys_;
+    state_->io.window = window_;
     TestRun result;
     result.exit_code = state_->session.run({check ? RunMode::Check : RunMode::Run, "fixture.myb"});
     result.stdout_bytes = state_->io.out;
@@ -157,6 +150,13 @@ TestRun VmFixture::execute(std::string_view source, bool check) {
     result.native_calls = state_->io.calls;
     result.import_reads = state_->io.import_reads;
     result.imported_paths = state_->io.imported_paths;
+    result.screen_draws = state_->io.draws;
+    result.key_reads = state_->io.key_reads;
+    result.screen_begins = state_->io.screen_begins;
+    result.screen_ends = state_->io.screen_ends;
+    result.screen_clears = state_->io.screen_clears;
+    result.screen_active = state_->io.screen_active;
+    result.screen_size = state_->io.window;
     for (const auto &entry : state_->session.call_trace())
         result.call_names.push_back(entry.name);
     return result;

@@ -1,0 +1,1 @@
+screen_draw(0, 0, "a\nb", 0, 0);

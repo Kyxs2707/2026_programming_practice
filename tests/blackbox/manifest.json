@@ -4436,6 +4436,66 @@
       "expect_exit": 1,
       "expect_stdout_file": "acceptance/expected/empty.bin",
       "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-read-key-pipe",
+      "script": "console/cases/read-key-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/read-key-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/wasd.stdin"
+    },
+    {
+      "id": "console-read-key-eof",
+      "script": "console/cases/read-key-eof.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/read-key-eof.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-read-line-then-key",
+      "script": "console/cases/read-line-then-key.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/read-line-then-key.stdout",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/menu-then-wasd.stdin"
+    },
+    {
+      "id": "console-screen-noop-pipe",
+      "script": "console/cases/screen-noop-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/screen-noop-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-screen-color-range",
+      "script": "console/cases/screen-color-range.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-screen-control-char",
+      "script": "console/cases/screen-control-char.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-check-console",
+      "script": "console/cases/check-console.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/invalid.stdin"
+    },
+    {
+      "id": "console-screen-empty-text",
+      "script": "console/cases/screen-empty-text.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_file": "console/expected/empty.bin"
     }
   ]
 }

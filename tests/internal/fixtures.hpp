@@ -1,5 +1,6 @@
 #pragma once
 #include "bytecode/program.hpp"
+#include "memory_host.hpp"
 #include <memory>
 #include <optional>
 #include <string>
@@ -26,6 +27,10 @@ struct TestRun {
     std::size_t stdin_reads{}, native_calls{};
     std::size_t import_reads{};              ///< read_import 调用次数。
     std::vector<std::string> imported_paths; ///< read_import 依次解析出的路径文本。
+    std::vector<MemoryScreenDraw> screen_draws; ///< 屏幕绘制记录，顺序同脚本调用。
+    std::size_t key_reads{}, screen_begins{}, screen_ends{}, screen_clears{};
+    bool screen_active{};       ///< 会话结束时是否仍处于独立页面。
+    ScreenSize screen_size{};   ///< 脚本看到的可见窗口尺寸。
 };
 /**
  * @brief 使用内存 HostIO 运行真实 Session 的内部测试辅助对象。
@@ -39,6 +44,12 @@ class VmFixture {
     ~VmFixture();
     /** @brief 登记一个导入目标文件；路径先归一化，供 read_import 按解析结果查找。 */
     void add_import_file(std::string path, std::string source);
+    /** @brief 追加一个脚本化按键；队列耗尽后 read_key 返回 End。 */
+    void push_key(std::string text);
+    /** @brief 按 UTF-8 码点把一段文本拆成逐个按键加入队列。 */
+    void push_keys(std::string_view text);
+    /** @brief 设置脚本看到的可见窗口尺寸；每次新会话沿用该尺寸。 */
+    void set_screen_size(std::uint32_t width, std::uint32_t height);
     /** @brief 创建新会话并编译源码，返回借用的已核验程序；失败直接传播异常。 */
     const CompiledProgram &compile(std::string_view);
     /** @brief 创建新会话执行源码，返回独立保存的结果和调用计数。 */
@@ -51,5 +62,7 @@ class VmFixture {
     TestRun execute(std::string_view, bool);
     std::unique_ptr<State> state_;
     std::vector<std::pair<std::string, std::string>> import_files_;
+    std::vector<KeyEvent> keys_;
+    ScreenSize window_{80, 25};
 };
 } // namespace myb

@@ -1,0 +1,7 @@
+let menu = read_line();
+print(menu);
+print(read_key());
+print(read_key());
+print(read_key());
+print(read_key());
+print(read_key());

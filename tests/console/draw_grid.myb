@@ -1,0 +1,14 @@
+screen_begin();
+screen_clear();
+let size = screen_size();
+screen_draw(0, 0, "控制台绘制", 15, 0);
+screen_draw(1, 1, "中文A", 12, 1);
+screen_draw(2, 1, "AB", 10, 2);
+screen_draw(3, 1, "中文AB", 14, 3);
+screen_draw(4, 1, "色", 0, 15);
+screen_draw(5, 1, "色", 15, 7);
+screen_draw(0, 0, "首列", 9, 4);
+write_text("ready.txt", str(size[0]) + "x" + str(size[1]));
+let key = read_key();
+screen_end();
+write_text("keys.txt", key);

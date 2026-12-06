@@ -1,0 +1,7 @@
+screen_begin();
+screen_clear();
+screen_draw(0, 0, "中断路径", 13, 5);
+write_text("ready.txt", "ready");
+let key = read_key();
+screen_end();
+write_text("keys.txt", key);

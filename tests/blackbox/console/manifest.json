@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "read-key-pipe",
+      "script": "cases/read-key-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/read-key-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/wasd.stdin"
+    },
+    {
+      "id": "read-key-eof",
+      "script": "cases/read-key-eof.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/read-key-eof.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "read-line-then-key",
+      "script": "cases/read-line-then-key.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/read-line-then-key.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/menu-then-wasd.stdin"
+    },
+    {
+      "id": "screen-noop-pipe",
+      "script": "cases/screen-noop-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/screen-noop-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "screen-color-range",
+      "script": "cases/screen-color-range.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "screen-control-char",
+      "script": "cases/screen-control-char.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "check-console",
+      "script": "cases/check-console.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/invalid.stdin"
+    },
+    {
+      "id": "screen-empty-text",
+      "script": "cases/screen-empty-text.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin"
+    }
+  ]
+}

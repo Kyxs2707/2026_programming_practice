@@ -1,0 +1,8 @@
+let a = read_key();
+let b = read_key();
+let c = read_key();
+let d = read_key();
+print(a);
+print(b);
+print(c);
+print(d);
