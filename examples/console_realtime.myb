@@ -10,6 +10,7 @@ let TYPE_MS = 40;
 let MOVE_MS = 180;
 let HOLD_MS = 120;
 let COOLDOWN_MS = 1200;
+let BLOCK_MS_PER_COL = 18;
 let STORY = "北邮的夜色里，代码与星光一起流动；终端每秒重绘三十次，按键在帧与帧之间被拾起。按任意键跳过这段剧情，再用 WASD 让角色走动。";
 
 let width = 80;
@@ -54,7 +55,7 @@ let hold_next = 0;
 let block_from = 6;
 let block_to = 20;
 let block_start = 0;
-let block_duration = 800;
+let block_duration = (block_to - block_from) * BLOCK_MS_PER_COL;
 let block_col = 6;
 
 let cooldown_end = 0;
@@ -141,11 +142,25 @@ while (running && frame < FRAME_LIMIT) {
         } else if (key == "space") {
             cooldown_end = now + COOLDOWN_MS;
         } else if (key == "a" || key == "d" || key == "w" || key == "s") {
+            # 自动重复的当前方向不进入队列；新方向覆盖旧队列，队列长度仍为 1。
+            let same_direction = false;
+            if (key == "a" && move_to_col < move_from_col) {
+                same_direction = true;
+            } else if (key == "d" && move_to_col > move_from_col) {
+                same_direction = true;
+            } else if (key == "w" && move_to_row < move_from_row) {
+                same_direction = true;
+            } else if (key == "s" && move_to_row > move_from_row) {
+                same_direction = true;
+            }
             if (move_active) {
-                if (queued_key == null) {
+                if (same_direction) {
+                    queued_key = null;
+                } else {
                     queued_key = key;
                 }
-            } else if (command == null) {
+            } else {
+                # 未在动画中时后按下的方向覆盖本帧较早的命令，保证换向立即生效。
                 command = key;
             }
         }
@@ -240,9 +255,12 @@ while (running && frame < FRAME_LIMIT) {
         if (distance < 0) {
             distance = -distance;
         }
-        block_duration = 360 + distance * 12;
-        if (block_duration > 1200) {
-            block_duration = 1200;
+        block_duration = distance * BLOCK_MS_PER_COL;
+        if (block_duration < 250) {
+            block_duration = 250;
+        }
+        if (block_duration > 1500) {
+            block_duration = 1500;
         }
     }
     let block_elapsed = now - block_start;
