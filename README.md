@@ -2,7 +2,7 @@
 
 BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 字节码解释器，首版面向 Windows。
 
-当前版本 `myb 0.6.0 (language 0.5)`，实现已完成 **M4 解释器验收**，并同步语言 0.3 的循环扩展、语言 0.4 的 Unicode 标识符与语言 0.5 的多文件导入：UTF-8 源码 → 手写 Lexer → 递归下降 Parser/AST → 导入加载器合并 → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、do-while、用户函数和递归、数组与命名结构、Range 惰性区间、复合赋值与 `++`/`--`、中文等 Unicode 标识符（精确码点，排除 E1/E2/E3 三类变体）、多文件 `import`（首次导入处内联执行一次、无环、扁平全局命名空间）、深复制、统一显示、控制台单键输入、独立页面、16 色文本绘制与双缓冲帧发布（D87、D88）、全部 32 个内置与首个源码库 `stdlib/sort.myb`。Windows 文件、管道和真实 Win32 控制台自动检查通过；PowerShell 7（ConPTY）的整屏闪烁对照与窗口缩放已验证，Windows Terminal 与传统控制台的 936/65001 人工输入、长输出及完整显示验收均已完成。
+当前版本 `myb 0.7.0 (language 0.5)`，实现已完成 **M4 解释器验收**，并同步语言 0.3 的循环扩展、语言 0.4 的 Unicode 标识符与语言 0.5 的多文件导入：UTF-8 源码 → 手写 Lexer → 递归下降 Parser/AST → 导入加载器合并 → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、do-while、用户函数和递归、数组与命名结构、Range 惰性区间、复合赋值与 `++`/`--`、中文等 Unicode 标识符（精确码点，排除 E1/E2/E3 三类变体）、多文件 `import`（首次导入处内联执行一次、无环、扁平全局命名空间）、深复制、统一显示、控制台单键输入、独立页面、16 色文本绘制与双缓冲/脏行帧发布（D87、D88、D89）、30 fps 实时循环（`poll_key`、`key_down`、`now_ms`、`sleep_ms`、`text_width`）、全部 37 个内置与首个源码库 `stdlib/sort.myb`。Windows 文件、管道和真实 Win32 控制台自动检查通过；120×30 隐藏控制台与真实 PowerShell 7 的 330 帧帧间隔验收通过（中位数 33 ms、95 分位 34–35 ms）；Windows Terminal 与传统控制台的人工输入、长输出及完整显示验收保留为历史记录。
 
 ```powershell
 & .\build\debug\myb.exe .\examples\hello.myb
@@ -10,7 +10,7 @@ BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 �
 & .\build\debug\myb.exe --check .\examples\hello.myb
 ```
 
-首次使用见 [构建与测试](docs/guides/构建与测试.md)，修改解释器见 [解释器开发指南](docs/guides/解释器开发指南.md)。语言规则见 [语言规范](docs/specs/MYB语言规范.md)，实现安排见 [解释器设计](docs/specs/MYB解释器设计.md) 和 [实施计划](docs/plans/MYB解释器实施计划.md)，当前结果见 [M4 测试报告](docs/reports/M4测试报告.md)、[需求覆盖表](docs/reports/需求覆盖表.md) 和 [Windows 终端验收](docs/reports/Windows终端验收.md)。历史结果保留在 [M3 测试报告](docs/reports/M3测试报告.md)、[M2 测试报告](docs/reports/M2测试报告.md) 与 [M1 测试报告](docs/reports/测试报告_v0.1.md)。
+首次使用见 [构建与测试](docs/guides/构建与测试.md)，修改解释器见 [解释器开发指南](docs/guides/解释器开发指南.md)。语言规则见 [语言规范](docs/specs/MYB语言规范.md)，实现安排见 [解释器设计](docs/specs/MYB解释器设计.md) 和 [实施计划](docs/plans/MYB解释器实施计划.md)，当前结果见 [M4 测试报告](docs/reports/M4测试报告.md)、[需求覆盖表](docs/reports/需求覆盖表.md)、[MYB 实时控制台验收](docs/reports/MYB实时控制台验收.md) 和 [Windows 终端验收](docs/reports/Windows终端验收.md)。历史结果保留在 [M3 测试报告](docs/reports/M3测试报告.md)、[M2 测试报告](docs/reports/M2测试报告.md) 与 [M1 测试报告](docs/reports/测试报告_v0.1.md)。
 
 函数与循环示例：`myb examples/functions.myb` 输出 `6`、`25` 两行。`--check` 已能检查完整语言语法（含多文件导入闭包）并生成、核验全部代码，运行时能力按里程碑验收。
 
@@ -35,6 +35,14 @@ BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 �
 ```
 
 非控制台下 `read_key` 按 UTF-8 读取一个码点，屏幕方法与 `screen_flush` 为空操作，`screen_size` 返回 `[80, 25]`。双缓冲让终端每帧只收到一次完整画面，避免 ConPTY 下“先清屏、再逐格绘制”的整屏闪烁。验收结果见 [MYB 控制台交互验收](docs/reports/MYB控制台交互验收.md)。
+
+30 fps 实时动画示例：`examples/console_realtime.myb` 用 `poll_key`/`key_down` 非阻塞取键、`now_ms`/`sleep_ms` 固定 33 ms 截止时间、`text_width` 按显示宽度拆行、`screen_flush` 发布脏行，覆盖方块滑动、角色移动、逐字剧情、冷却条与按住移动。在仓库根目录运行：
+
+```powershell
+& .\build\release\myb.exe .\examples\console_realtime.myb
+```
+
+样例结束后在当前工作目录写出 `console_realtime_frames.txt` 与 `console_realtime_summary.txt`。隐藏控制台与真实 PowerShell 7 的帧间隔、按键状态、按住移动与恢复结果见 [MYB 实时控制台验收](docs/reports/MYB实时控制台验收.md)。
 
 M1–M3 综合自检见 [m1_m3_comprehensive.myb](examples/m1_m3_comprehensive.myb)，覆盖主要语言成功路径和当时已实现的 21 个内置。在仓库根目录运行：
 
