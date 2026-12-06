@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "name": "implicit_tree_sum",
+  "module": "calls_frames",
+  "description": "隐式完全二叉树递归求和：每个节点两次递归调用，调用/返回之外只有比较、乘加与整数加法",
+  "myb_script": "implicit_tree_sum.myb",
+  "python_script": "implicit_tree_sum.py",
+  "timeout_seconds": 120,
+  "startup": {
+    "stdin": "0\n",
+    "expect_stdout": "0\n"
+  },
+  "inputs": [
+    {
+      "label": "n_2m",
+      "stdin": "2000000\n",
+      "expect_stdout": "1999999000000\n",
+      "work": 2000000
+    },
+    {
+      "label": "n_4m",
+      "stdin": "4000000\n",
+      "expect_stdout": "7999998000000\n",
+      "work": 4000000
+    },
+    {
+      "label": "n_8m",
+      "stdin": "8000000\n",
+      "expect_stdout": "31999996000000\n",
+      "work": 8000000
+    }
+  ],
+  "boundary_inputs": [
+    {
+      "label": "n_0",
+      "stdin": "0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "n_1",
+      "stdin": "1\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "n_2",
+      "stdin": "2\n",
+      "expect_stdout": "1\n"
+    },
+    {
+      "label": "n_3",
+      "stdin": "3\n",
+      "expect_stdout": "3\n"
+    },
+    {
+      "label": "n_7",
+      "stdin": "7\n",
+      "expect_stdout": "21\n"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "stdin": ""
+    },
+    {
+      "stdin": "abc\n"
+    },
+    {
+      "stdin": "1.5\n"
+    },
+    {
+      "stdin": "-1\n"
+    }
+  ]
+}
