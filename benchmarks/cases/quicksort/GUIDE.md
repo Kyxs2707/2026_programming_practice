@@ -87,9 +87,9 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 | 初始 | `0280255` | 2.4293 s | 0.4581 s | 1.2316 s | 初始对照 |
 | swap | `b12d32f` | 2.2725 s | 0.4311 s | 1.1446 s | passed |
 | call | `14b1fd6` | 2.1165 s | 0.3991 s | 1.0648 s | passed |
-| 最终 | `14b1fd6` | 2.1234 s | 0.4037 s | 1.0666 s | 比初始 −12.60% |
+| 最终 | `14b1fd6` | 2.1279 s | 0.4030 s | 1.0742 s | 比初始 −12.41% |
 
-- 最终源码保留 swap 与 call 两项。
+- 最终源码保留 swap 与 call 两项；最终复测在 `022c8aa` 上运行，代码树与 `14b1fd6` 相同。
 - 最终 1M 档峰值工作集约 136 MB，与优化前基本一致。
 - 两轮的 quicksort/quicksort_ops 正确性门均通过；最终 Debug、Release `ci.ps1` 均通过。
-- 数据：[swap](../../results/20261205T153935-b12d32f-quicksort/results.summary.json)、[call](../../results/20261205T154346-14b1fd6-quicksort/results.summary.json)、[最终](../../results/20261205T155727-14b1fd6-quicksort-final/results.summary.json)。
+- 数据：[swap](../../results/20261205T153935-b12d32f-quicksort/results.summary.json)、[call](../../results/20261205T154346-14b1fd6-quicksort/results.summary.json)、[最终](../../results/20261206T001559-022c8aa-quicksort-final/results.summary.json)。

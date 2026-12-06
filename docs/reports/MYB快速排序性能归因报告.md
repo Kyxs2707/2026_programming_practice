@@ -207,20 +207,20 @@ n=1,000,000 的分布（前 15 项）：
 | 初始 | `0280255` | — | 2.4293 s | 0.2228 s | 0.2924 s | 1.6558 s | 初始对照 |
 | swap | `b12d32f` | `CLEAR_LOCALS` 只重置状态 | 2.2725 s（−6.46%） | 0.2218 s（−0.45%） | 0.2954 s | 1.6744 s | quicksort passed；整体改善，swap 单项无显著变化 |
 | call | `14b1fd6` | 返回时跳过子帧清理 | 2.1165 s（比上档 −6.86%） | 0.2228 s | 0.2826 s（−3.35%） | 1.5056 s（−9.07%） | passed；call 与 recur 同时改善 |
-| 最终 | `14b1fd6` | 保留 swap 与 call 两项 | 2.1234 s（比初始 −12.60%） | 0.2247 s | 0.2853 s | 1.5161 s | 保留 |
+| 最终 | `14b1fd6` | 保留 swap 与 call 两项 | 2.1279 s（比初始 −12.41%） | 0.2235 s | 0.2826 s | 1.5096 s | 保留 |
 
 说明：
 
 1. **swap 尝试只完成了一部分**：`quicksort_ops` 的 swap 档从 0.2228 s 到 0.2218 s（−0.45%），在波动范围内；quicksort 总时间下降 6.46%，收益来自 `CLEAR_LOCALS` 的块级清理，而不是交换的两次读两次写。交换本身的融合尚未实现。
 2. **call 尝试收益最大**：call 档 −3.35%，recur 档 −9.07%，quicksort 比 swap 档再降 6.86%。最终源码保留这一项。
-3. **最终结果**：n=1M 2.4293 s → 2.1234 s（−12.60%）；200k 0.4581 s → 0.4037 s；500k 1.2316 s → 1.0666 s。峰值工作集与优化前基本一致（1M 约 136 MB）。
+3. **最终结果**：n=1M 2.4293 s → 2.1279 s（−12.41%）；200k 0.4581 s → 0.4030 s；500k 1.2316 s → 1.0742 s。最终复测在 `022c8aa` 上运行，代码树与 `14b1fd6` 相同。峰值工作集与优化前基本一致（1M 约 136 MB）。
 4. **验证**：两轮的 quicksort/quicksort_ops 正确性门均通过；最终 Debug、Release `ci.ps1` 均通过，Release 的 B01/B02 性能回归通过。
 
 数据：
 
 - swap：[quicksort 摘要](../../benchmarks/results/20261205T153935-b12d32f-quicksort/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261205T153935-b12d32f-quicksort_ops/results.json)
 - call：[quicksort 摘要](../../benchmarks/results/20261205T154346-14b1fd6-quicksort/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261205T154346-14b1fd6-quicksort_ops/results.json)
-- 最终：[quicksort 摘要](../../benchmarks/results/20261205T155727-14b1fd6-quicksort-final/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261205T155727-14b1fd6-quicksort_ops-final/results.json)
+- 最终：[quicksort 摘要](../../benchmarks/results/20261206T001559-022c8aa-quicksort-final/results.summary.json)、[quicksort_ops](../../benchmarks/results/20261206T001559-022c8aa-quicksort_ops-final/results.json)
 
 ## 10. 复现
 
