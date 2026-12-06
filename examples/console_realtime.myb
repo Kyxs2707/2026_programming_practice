@@ -8,6 +8,7 @@ let FRAME_MS = 33;
 let FRAME_LIMIT = 330;
 let TYPE_MS = 40;
 let MOVE_MS = 180;
+let ROW_MOVE_MS = 1;
 let HOLD_MS = 120;
 let COOLDOWN_MS = 1200;
 let BLOCK_MS_PER_COL = 18;
@@ -47,6 +48,7 @@ let move_from_row = 5;
 let move_to_col = 6;
 let move_to_row = 5;
 let move_start = 0;
+let move_duration = MOVE_MS;
 let move_active = false;
 let queued_key = null;
 let moves = 0;
@@ -83,6 +85,13 @@ cooldown_row = story_top + 4;
 countdown_row = cooldown_row + 1;
 hint_row1 = countdown_row + 2;
 hint_row2 = hint_row1 + 1;
+# 角色从可行走区域中心出发，上下左右都留出大致相同的空间。
+player_col = 2 + (safe_width - 4) // 2;
+player_row = player_top + (player_bottom - player_top) // 2;
+move_from_col = player_col;
+move_from_row = player_row;
+move_to_col = player_col;
+move_to_row = player_row;
 page_start = now_ms();
 cooldown_end = page_start + COOLDOWN_MS;
 block_start = page_start;
@@ -120,7 +129,7 @@ while (running && frame < FRAME_LIMIT) {
     let now = now_ms();
 
     # 1. 动画结束落点；已在动画期间排队的按键下一帧再处理。
-    if (move_active && now - move_start >= MOVE_MS) {
+    if (move_active && now - move_start >= move_duration) {
         move_active = false;
     }
     let command = null;
@@ -180,7 +189,7 @@ while (running && frame < FRAME_LIMIT) {
         }
     }
 
-    # 4. 唯一开始移动的位置：目标列按 4 列一格，行限制在 5–6。
+    # 4. 唯一开始移动的位置：横向按 4 列一格做 180 ms 插值；纵向按 1 行一格。
     if (!move_active && command != null) {
         let dx = 0;
         let dy = 0;
@@ -214,7 +223,14 @@ while (running && frame < FRAME_LIMIT) {
             move_to_row = target_row;
             player_col = target_col;
             player_row = target_row;
-            move_start = now;
+            if (dx != 0) {
+                move_duration = MOVE_MS;
+                move_start = now;
+            } else {
+                # 字符单元没有子行，纵向一步直接落到目标行，避免等到 180 ms 才看到变化。
+                move_duration = ROW_MOVE_MS;
+                move_start = now - ROW_MOVE_MS;
+            }
             move_active = true;
             moves += 1;
             hold_next = now + HOLD_MS;
@@ -303,11 +319,11 @@ while (running && frame < FRAME_LIMIT) {
         if (move_elapsed < 0) {
             move_elapsed = 0;
         }
-        if (move_elapsed > MOVE_MS) {
-            move_elapsed = MOVE_MS;
+        if (move_elapsed > move_duration) {
+            move_elapsed = move_duration;
         }
-        player_draw_col = move_from_col + (move_to_col - move_from_col) * move_elapsed // MOVE_MS;
-        player_draw_row = move_from_row + (move_to_row - move_from_row) * move_elapsed // MOVE_MS;
+        player_draw_col = move_from_col + (move_to_col - move_from_col) * move_elapsed // move_duration;
+        player_draw_row = move_from_row + (move_to_row - move_from_row) * move_elapsed // move_duration;
     }
 
     # 10. 逐字剧情：按已显示字符数裁剪每行，超出安全区的部分由 screen_draw 裁剪。
