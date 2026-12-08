@@ -32,3 +32,50 @@ MYB_TEST(vm_calls) {
     r = f.run("fn f(x){x=9;return x;}let x=2;print(f(x));print(x);");
     REQUIRE(r.exit_code == 0 && r.stdout_bytes == "9\n2\n");
 }
+
+MYB_TEST(vm_binding_state_reuse) {
+    VmFixture f;
+    const auto r = f.run(R"(fn draw_frame() {
+    let left = 3;
+    let right = left + 2;
+    let marker = "#";
+    return marker + str(left + right);
+}
+
+fn choose(value) {
+    if (value > 0) {
+        return value * 2;
+    }
+    return 0;
+}
+
+fn early(flag) {
+    for (let i in range(0, 4)) {
+        let local = i * 10;
+        if (flag && i == 2) {
+            return local;
+        }
+    }
+    return -1;
+}
+
+fn no_local() {
+    return 7;
+}
+
+print(draw_frame());
+for (let i in range(-1, 3)) {
+    print(choose(i));
+}
+print(early(true));
+print(early(false));
+let index = 0;
+while (index < 3) {
+    print(no_local());
+    print(choose(index));
+    index += 1;
+}
+)");
+    REQUIRE(r.exit_code == 0 &&
+            r.stdout_bytes == "#8\n0\n0\n2\n4\n20\n-1\n7\n0\n7\n2\n7\n4\n");
+}

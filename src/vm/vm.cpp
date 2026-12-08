@@ -229,7 +229,9 @@ void VM::return_to_caller(const Value &result) {
         invalid();
     const auto child = frames_.back();
     unwind_iterations(child.iteration_base);
-    // 子帧区域在下一次 prepare_call 发布子帧前统一清理；当前帧弹出后不再参与根扫描。
+    // 复用子帧区域时先撤销旧绑定；否则新帧操作数槽会继承已退出局部的状态。
+    store_.clear_states(child.base, child.operand_base);
+    // 子帧局部值留到下一次 prepare_call 覆盖；当前帧弹出后不再参与根扫描。
     frames_.pop_back();
     frames_.back().sp = child.caller_arg_base;
     push(result);
