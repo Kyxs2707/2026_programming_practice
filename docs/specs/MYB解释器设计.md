@@ -33,7 +33,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 
 本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导；现行实现与验收记录见[需求覆盖表](../reports/需求覆盖表.md)。
 
-首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
+首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；D90 的帧记录宿主与虚拟时钟已纳入，见[帧记录宿主](#帧记录宿主)。计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
 
 ## 模块、依赖与完整执行链
 
@@ -47,7 +47,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 | 字节码生成 | CheckedAst → CompiledProgram | 指令、副表、位置、容量分析；借用受保护 Heap 建常量 |
 | VM | CompiledProgram → 程序副作用或首错 | 动态运算、统一值区、显式帧、遍历及清理 |
 | 运行时与 Heap | Value/受控请求 → 对象、根与回收 | Value、Schema、受保护分配、非移动标记—清除 |
-| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 37 个内置，含控制台交互与实时循环；数值和文本辅助；HostIO 隔离平台 API |
+| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 37 个内置，含控制台交互与实时循环；数值和文本辅助；HostIO 隔离平台 API；帧记录宿主包装 HostIO，提供虚拟屏幕与时钟 |
 
 ```mermaid
 flowchart LR
@@ -1100,13 +1100,27 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 参数类型或数量错误报 `[Type]`，颜色超出 0–15、文本含控制字符、`sleep_ms` 负数报 `[Range]`，控制台 API 失败、后台缓冲读回或发布失败、时钟查询或等待失败报 `[IO]`，管道非法 UTF-8 报 `[Encoding]`；字符串、返回数组与发布缓冲分配失败为资源错误。行、列越界不报错，按安全区裁剪。非控制台路径在完成参数检查后返回默认行为，保证管道测试确定，屏幕方法不产生输出。
 
+### 帧记录宿主
+
+D90 的帧记录入口由 CLI 选择，不改变 VM、字节码、编译器、内置或 `NativeContext`。平台层新增 `src/platform/frame_contract.hpp`、`frame_screen.*` 与 `frame_host_io.*`；代码入口在 `src/main.cpp` 与 `src/cli/options.cpp`。
+
+`FrameScreen` 保存可见/后台单元网格，构造时固定尺寸并校验宽高 1–1000、总单元不超过 100000。`begin` 重置两个画面并标脏；`draw` 复用 `console::clip_line`，超出安全区与宽字符裁剪规则与正式宿主一致；`flush` 把后台提交到可见；`render_frame` 按语言规范第 9.6 节生成帧头与固定行。单元只保存文本与宽字符占位，颜色由内置校验后丢弃，v1 帧记录不保存颜色。
+
+`FrameHostIO` 继承 `HostIO` 包装正式宿主：屏幕方法与 `now_ms`/`sleep_ms` 被替换，其余方法全部转交。虚拟时钟从 0 开始，`sleep_ms` 饱和推进、不真实等待；`screen_size` 返回配置尺寸；`screen_begin`、`screen_end`、`screen_clear`、`screen_draw`、`screen_flush` 只操作虚拟屏幕，不触碰真实控制台。`screen_flush` 在后台有修改时提交并追加一帧，无修改或页面外为空操作。
+
+`main.cpp` 在 `--frames` 时先构造 `WindowsHostIO`，再构造包装它的 `FrameHostIO`，`Session` 只看到 `HostIO&`。命令结束后调用 `write_frames`，通过 `write_text` 写原始 UTF-8 字节；程序成功时写入失败输出固定宿主诊断并返回 3，程序已失败时保留首错与退出码。帧文本以 `myb-frames 1\n` 开始，追加前检查 64 MiB 上限；超出抛 `std::length_error`，由统一边界映射为 Resource/Capacity 3。
+
+CLI 增加 `--frames <file>` 与 `--frames-size <WxH>`：选项顺序不限；`--check` 与 `--frames` 冲突、`--frames-size` 缺少 `--frames`、重复选项、尺寸格式或范围无效均为用法错误 2。默认 80×25；宽高 1–1000，总单元不超过 100000。`--frames` 总是进入无头模式，不依赖 stdout 是否为控制台。
+
+默认非控制台行为、D87–D89 的页面与输入语义、37 个内置与受保护名称不变；帧记录只在选项存在时启用。内部测试覆盖虚拟屏幕渲染、发布、时钟、宿主转交与上限；黑盒分组 `tests/blackbox/frames/` 使用新增的 `frames_file`/`frames_size` 字段与 `expect_files` 逐字节比较，驱动把差异定位到字节、行、帧与行号。
+
 ## CLI、诊断与统一边界
 
 ### 命令行具体规则
 
-本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --help`、`myb --version`；`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。--check 不重复，必须在文件前；help/version 单独使用，不能与文件或其他模式混合。未知选项、多文件、无文件和其他多余参数为用法故障 2。语言 0.5 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。
+本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --frames <file> --frames-size <WxH> <file>`、`myb --help`、`myb --version`；选项顺序不限，`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。`--check` 不重复；`--check` 与 `--frames` 冲突；`--frames-size` 依赖 `--frames`；help/version 单独使用，不能与文件或其他模式混合。未知选项、重复选项、尺寸无效、多文件、无文件和其他多余参数为用法故障 2。语言 0.6 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。
 
-版本显示 `myb 0.7.0 (language 0.5)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入、控制台交互（单键阻塞/非阻塞、按下状态、页面、双缓冲与脏行发布、颜色）与实时循环接口（时钟、等待、显示宽度）。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
+版本显示 `myb 0.8.0 (language 0.6)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入、控制台交互（单键阻塞/非阻塞、按下状态、页面、双缓冲与脏行发布、颜色）、实时循环接口（时钟、等待、显示宽度）与帧记录模式。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
 
 | 退出状态 | 分类 |
 |---|---|
@@ -1208,7 +1222,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 
 每个用例在独立子进程和临时工作目录执行 MYB 脚本，默认超时 5 秒，case 可显式增加。Python 使用参数列表和二进制 stdin/stdout/stderr 捕获，不经 shell、不做换行/编码粗暴归一化，单例失败继续其余测试。MYB 用例为测试主体，宿主内部测试仅补足不可见协议。
 
-建议 manifest 为 UTF-8 JSON，根含 `schema_version: 1` 和 cases 列表；单例字段为 id、script、mode（run/check）、stdin_file、expect_exit、expect_stdout_file，以及 expect_stderr_file/expect_stderr_regex 二选一。fixture 路径相对 manifest，stdout/stderr 精确文件为原始字节；regex 对严格解码后的 UTF-8 stderr 完整匹配，`$SCRIPT` 用例实际绝对源路径按正则转义替换。测试绝不能使用错误替换解码掩盖非法输出。未指定 stdin 视为空字节，mode 缺省 run，超时字段 timeout_seconds 缺省 5。
+建议 manifest 为 UTF-8 JSON，根含 `schema_version: 1` 和 cases 列表；单例字段为 id、script、mode（run/check）、stdin_file、expect_exit、expect_stdout_file，以及 expect_stderr_file/expect_stderr_regex 二选一；帧记录用例另加 frames_file 与可选 frames_size。fixture 路径相对 manifest，stdout/stderr 精确文件为原始字节；regex 对严格解码后的 UTF-8 stderr 完整匹配，`$SCRIPT` 用例实际绝对源路径按正则转义替换。测试绝不能使用错误替换解码掩盖非法输出。未指定 stdin 视为空字节，mode 缺省 run，超时字段 timeout_seconds 缺省 5。frames_size 只接受正十进制 `WxH`；frames_file 不能与 check 模式组合。
 
 ```json
 {
@@ -1223,7 +1237,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 }
 ```
 
-文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。多文件导入用例把模块源码放进 fixtures 目录，用 files 复制到隔离目录，入口脚本再用相对路径 import。读取结果逐字节比较。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
+文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。多文件导入用例把模块源码放进 fixtures 目录，用 files 复制到隔离目录，入口脚本再用相对路径 import。帧记录用例把 frames_file 换成隔离目录内的绝对路径传给解释器，并把目标文件登记到 expect_files。读取结果逐字节比较；不一致时报告首个不同字节、行号与上下文，帧文件再映射到帧序号与行号。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
 
 驱动入口推荐 `python tools/run_blackbox.py --interpreter <myb.exe> [--manifest <file>]`，默认 manifest 指向 tests/blackbox/manifest.json。全部通过驱动返回 0，失败/超时返回 1，驱动参数或 manifest 格式错误返回 2；这些是 Python 测试驱动的状态，与 MYB 的 0/1/2/3 分类分开。保存总数、失败差异、实际退出/超时，不把外部终止伪装成某个 MYB 故障。
 
@@ -1240,6 +1254,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 | GC | 编译期及未调用常量、native 参数/返回/移出值、对象发布、强制允许点 GC、循环及 deep_copy 工作区；失败时不 sweep |
 | 数值显示 | D72 精确文本、负零、最短/中点/阈值；下溢允许、溢出拒绝、MIN 整除/余数及 2^53 两侧比较 |
 | I/O/CLI | 文件与管道字节、中文路径、BOM/换行/EOF/NUL/坏编码、写入/关闭失败、--check 无执行/无 stdin 消费、0/1/2/3 |
+| 帧记录 | `--frames`/`--frames-size` 无头、默认/自定义尺寸、虚拟时钟、成功发布记帧、no-op/页面外/丢弃不记、完整屏幕格式、宽字符与组合符、64 MiB 上限、写入失败退出 3；黑盒期望文件与差异定位 |
 | 宿主故障 | 可控分配失败、根/帧/遍历登记失败、诊断分配与 stderr 失败；首错优先、不二次异常、不泄漏禁改状态 |
 | 构建 | 干净/增量/并行构建、前端头文件依赖、工具与路径、Debug/Release、一条命令运行所有黑盒 |
 
