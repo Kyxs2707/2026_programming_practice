@@ -1,0 +1,8 @@
+let size = screen_size();
+print(size[0]);
+print(size[1]);
+screen_begin();
+screen_draw(23, 0, "END", 15, 0);
+screen_draw(24, 0, "NO", 15, 0);
+screen_flush();
+screen_end();

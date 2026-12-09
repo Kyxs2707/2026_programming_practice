@@ -4613,6 +4613,202 @@
       "expect_stdout_file": "console/expected/empty.bin",
       "expect_stderr_file": "console/expected/empty.bin",
       "stdin_file": "console/fixtures/invalid.stdin"
+    },
+    {
+      "id": "frames-ascii-single",
+      "script": "frames/cases/ascii-single.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/ascii-single.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-cjk-width",
+      "script": "frames/cases/cjk-width.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/cjk-width.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/cjk-width.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-wide-clip",
+      "script": "frames/cases/wide-clip.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "10x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/wide-clip.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-combining",
+      "script": "frames/cases/combining.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/combining.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/combining.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-multi-frame",
+      "script": "frames/cases/multi-frame.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/multi-frame.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-blank-frame",
+      "script": "frames/cases/blank-frame.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/blank-frame.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-unpublished-discard",
+      "script": "frames/cases/unpublished-discard.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/unpublished-discard.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-outside-page",
+      "script": "frames/cases/outside-page.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/outside-page.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-runtime-error",
+      "script": "frames/cases/runtime-error.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "stdin_file": "frames/fixtures/a.stdin",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/runtime-error.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-virtual-clock",
+      "script": "frames/cases/virtual-clock.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/virtual-clock.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/virtual-clock.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-stdin-poll",
+      "script": "frames/cases/stdin-poll.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "stdin_file": "frames/fixtures/a.stdin",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/stdin-poll.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-size-80x25",
+      "script": "frames/cases/size-80x25.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/size-80x25.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/size-80x25.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-size-120x30",
+      "script": "frames/cases/size-120x30.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/size-120x30.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "120x30",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/size-120x30.frames"
+        }
+      ]
     }
   ]
 }
