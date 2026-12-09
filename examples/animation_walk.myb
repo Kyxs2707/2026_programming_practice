@@ -1,0 +1,44 @@
+# 30 fps 字符动画示例：按住 A 左移、按住 D 右移，松开停止。
+# 无输入脚本也可运行，此时角色停在初始位置。
+#
+# 录一段按住方向的动画：
+#   .\build\debug\myb.exe --frames tmp\walk.frames --frames-size 80x25 `
+#       --frame-times tmp\walk.times --input-script examples\animation_walk.input `
+#       examples\animation_walk.myb
+# 回看：
+#   python tools\frames.py list tmp\walk.frames --times tmp\walk.times
+#   python tools\frames.py diff tmp\walk.frames --times tmp\walk.times --track "@"
+
+let x = 40;
+let frame = 0;
+let next = 0;
+screen_begin();
+while (frame < 90) {
+    if (key_down("a")) {
+        x = x - 1;
+    } else if (key_down("d")) {
+        x = x + 1;
+    }
+    if (x < 1) {
+        x = 1;
+    }
+    if (x > 70) {
+        x = 70;
+    }
+    let key = poll_key();
+
+    screen_clear();
+    screen_draw(0, 0, "MYB 30 fps 字符动画", 15, 0);
+    screen_draw(1, 0, "按住 A 左移，按住 D 右移，松开停止", 8, 0);
+    screen_draw(3, x, "@", 11, 0);
+    screen_draw(5, 0, "第 " + str(frame) + " 帧，虚拟时间 " + str(now_ms()) + " ms", 14, 0);
+    screen_flush();
+
+    next = next + 33;
+    let now = now_ms();
+    if (now < next) {
+        sleep_ms(next - now);
+    }
+    frame = frame + 1;
+}
+screen_end();

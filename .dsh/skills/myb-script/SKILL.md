@@ -17,7 +17,7 @@ MYB 是本仓库自带的小型解释型通用脚本语言：UTF-8 源码、支�
 ```powershell
 & .\build\debug\myb.exe .\tmp\hello.myb          # 运行脚本
 & .\build\debug\myb.exe --check .\tmp\hello.myb  # 加载阶段检查，不执行
-& .\build\debug\myb.exe --version                # myb 0.8.0 (language 0.6)
+& .\build\debug\myb.exe --version                # myb 0.9.0 (language 0.7)
 & .\build\debug\myb.exe --help
 ```
 
@@ -431,7 +431,54 @@ HI
 
 写测试时先按规范手写期望帧，再用 `expect_files` 比较；不要运行解释器生成期望文件。黑盒 manifest 用 `frames_file` 与可选 `frames_size`，失败会报告首个不同字节、行、帧序号与行号。
 
-### 3.13 错误阶段
+### 3.13 定时输入与动画回看（D91）
+
+`--input-script <file>` 按虚拟毫秒投递按键，`--frame-times <file>` 记录每帧的虚拟毫秒，`tools/frames.py` 离线回看帧与时间。输入脚本是宿主测试接口，不是 MYB 语法；两个选项都必须与 `--frames` 同时使用。
+
+输入脚本每行一个事件：
+
+```text
+# 时间单位：虚拟毫秒
+100 x tap
+300 w down
+900 w up
+```
+
+- 时间为非负十进制 Int64；文件必须按时间不减，同一时间按文件顺序投递。
+- 动作：`down` 进入按住状态并交出一个按键；`up` 只退出按住状态；`tap` 只交出一个按键，不保持按住。
+- 键名与 `read_key` 一致：ASCII 字母用小写；命名键为 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`；其他键写单个可打印字符。
+- `#` 开头的行与空行忽略；未知键名、未知动作、非法时间、顺序错误与读取失败都以用法错误 2 退出，并在诊断中给出脚本路径与行号。
+- 启用后，`read_key` 在没有待交出按键时把虚拟时间推进到下一个事件；`poll_key` 只投递当前到期事件、不推进时间；`key_down` 只更新按住状态、不消耗待交出按键。未启用时三个接口行为不变。
+- 脚本若从不推进虚拟时间（不调用 `now_ms`、`sleep_ms`，也不调用会推进时间的 `read_key`），只有 `at == 0` 的事件生效。
+
+帧时间旁文件与帧文件逐帧对应：
+
+```text
+myb-frame-times 1
+frame 1 0
+frame 2 33
+```
+
+- 帧号从 1 开始，时间为该帧发布时的虚拟毫秒，单调不减；零帧时只有文件头。
+- 与帧文件一起写出；程序成功但时间文件写不出时退出 3，程序已失败时保留原错误与退出码。帧文件本身仍保持 D90 的 `myb-frames 1` 格式。
+
+录制与回看：
+
+```powershell
+& .\build\debug\myb.exe --frames .\tmp\walk.frames --frames-size 80x25 `
+    --frame-times .\tmp\walk.times --input-script .\tmp\walk.input .\tmp\walk.myb
+python tools\frames.py list .\tmp\walk.frames --times .\tmp\walk.times
+python tools\frames.py show .\tmp\walk.frames --times .\tmp\walk.times --frame 12
+python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "@"
+```
+
+- `list` 给出帧号、尺寸、虚拟毫秒与非空行数；`show` 给出行号与显示列号；`diff` 报告相邻帧变化的行、显示列与文本，`--track` 额外给出指定字符的位置与逐帧变化。
+- 显示列按语言规范第 9.4.4 节计算，与 `text_width` 一致；工具只读文件，不运行解释器。
+- Agent 工作流：先写输入时间线，再录帧，用 `list` 看帧数与时长，用 `diff --track` 看何时开始移动、每帧几格、何时停止，必要时用 `show` 看单帧。完整样例见 `examples/animation_walk.myb` 与 `examples/animation_walk.input`。
+- 黑盒 manifest 用 `input_script` 指定隔离目录内的输入脚本目标（内容用 `files` 从 fixtures 复制），用 `frame_times_file` 指定输出目标；两个文件都用 `expect_files` 逐字节比较。
+- 真实时间记录与 `replay` 属于第二阶段，不在默认 CI 中。
+
+### 3.14 错误阶段
 
 - 加载阶段（`--check` 可发现）：词法/语法错误、标识符使用 E1/E2/E3 排除字符、非法声明位置、重复声明、受保护名称冲突、未知字段类型、`break`/`continue` 不在循环、`return` 不在函数、复合赋值或自增自减的非法目标（含 `i++++`、`++i++`、`i++ = 1`）、导入文件缺失/不可读/非法 UTF-8/导入环/跨文件声明冲突等。任何此类错误都不执行任何语句，包括错误之前的输出。
 - 运行时（按实际执行路径）：未声明名称、未初始化、类型不匹配、索引越界、算术错误、遍历中改长度、断言失败、文件 I/O 失败、`range` 参数类型错误或 step 为 0、`len(Range)` 个数超出 Int64、模块顶层代码在 import 处发生运行时错误等。首个错误停止程序，已产生的输出和写入不回滚。
@@ -498,8 +545,9 @@ HI
 9. `read_text`/`write_text` 的文件路径相对于启动工作目录正确，导入路径相对于当前源文件目录正确；失败时能看到 `[IO]` 诊断，而不是静默失败。
 10. stderr 无意外诊断；stdout 没有调试残留。
 11. 含画面的程序先用 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；需要自动验证时把帧文件登记到 `expect_files`。
-12. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
-13. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
+12. 按住或定时输入的动画用 `--input-script` 与 `--frame-times` 录制，再用 `tools/frames.py list`/`diff --track` 确认开始、每帧移动格数与停止；需要自动验证时同时比较帧文件与时间旁文件。
+13. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
+14. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
 
 ## 7. 参考资源
 

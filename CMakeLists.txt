@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(myb VERSION 0.8.0 LANGUAGES C CXX)
+project(myb VERSION 0.9.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -53,6 +53,7 @@ add_library(myb_core STATIC
     src/platform/windows_io.cpp
     src/platform/console_layout.cpp
     src/platform/frame_screen.cpp
+    src/platform/frame_input.cpp
     src/platform/frame_host_io.cpp
     src/platform/stack_probe.cpp
     src/runtime/roots.cpp
@@ -174,6 +175,7 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/host_io_cases.cpp
         tests/internal/console_cases.cpp
         tests/internal/frame_cases.cpp
+        tests/internal/frame_input_cases.cpp
         tests/internal/builtin_cases.cpp
         tests/internal/vm_iteration_cases.cpp
     )

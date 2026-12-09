@@ -2,10 +2,12 @@
 #include "platform/frame_contract.hpp"
 namespace myb {
 namespace {
-[[noreturn]] void usage() {
+constexpr std::string_view usage_text =
+    "expected myb [--check] [--frames <file>] [--frames-size <WxH>] [--frame-times <file>] "
+    "[--input-script <file>] [--] <file>; use --help";
+[[noreturn]] void usage(std::string_view detail = {}) {
     throw HostFailure({FailureDomain::Usage, ReasonCode::Syntax},
-                      "expected myb [--check] [--frames <file>] [--frames-size <WxH>] [--] "
-                      "<file>; use --help");
+                      detail.empty() ? usage_text : detail);
 }
 /** @brief 解析一个十进制无符号维度，拒绝空串、非数字、前导值和超出上限。 */
 bool parse_dimension(std::string_view text, std::uint32_t limit, std::uint32_t &value) {
@@ -45,6 +47,8 @@ Options parse_options(std::span<const std::string_view> args) {
     bool check = false;
     bool frames = false;
     bool frames_size = false;
+    bool frame_times = false;
+    bool input_script = false;
     std::size_t at = 0;
     while (at < args.size() && args[at] != "--" && args[at].starts_with('-')) {
         const auto option = args[at];
@@ -69,6 +73,24 @@ Options parse_options(std::span<const std::string_view> args) {
                 usage();
             frames_size = true;
             at += 2;
+        } else if (option == "--frame-times") {
+            if (frame_times || at + 1 >= args.size())
+                usage();
+            const auto path = args[at + 1];
+            if (path.empty())
+                usage();
+            out.frame_times_file = path;
+            frame_times = true;
+            at += 2;
+        } else if (option == "--input-script") {
+            if (input_script || at + 1 >= args.size())
+                usage();
+            const auto path = args[at + 1];
+            if (path.empty())
+                usage();
+            out.input_script_file = path;
+            input_script = true;
+            at += 2;
         } else {
             usage();
         }
@@ -84,6 +106,10 @@ Options parse_options(std::span<const std::string_view> args) {
         usage();
     if (frames_size && !frames)
         usage();
+    if (frame_times && !frames)
+        usage("--frame-times requires --frames; use --help");
+    if (input_script && !frames)
+        usage("--input-script requires --frames; use --help");
     return out;
 }
 } // namespace myb

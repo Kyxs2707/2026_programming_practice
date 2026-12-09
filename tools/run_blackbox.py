@@ -66,6 +66,8 @@ class Case:
     cwd: Path
     frames_file: Path | None
     frames_size: str | None
+    frame_times_file: Path | None
+    input_script: Path | None
     files: tuple[tuple[Path, Path], ...]
     expected_files: tuple[tuple[Path, bytes | None], ...]
 
@@ -86,7 +88,7 @@ def load_manifest(path: Path) -> list[Case]:
     identifiers: set[str] = set()
     allowed = {"id", "script", "mode", "stdin_file", "expect_exit", "expect_stdout_file",
                "expect_stderr_file", "expect_stderr_regex", "timeout_seconds", "files", "expect_files", "cwd",
-               "frames_file", "frames_size"}
+               "frames_file", "frames_size", "frame_times_file", "input_script"}
     for raw in root["cases"]:
         require(isinstance(raw, dict), "each case must be an object")
         require(set(raw) <= allowed, "unknown case field")
@@ -119,6 +121,8 @@ def load_manifest(path: Path) -> list[Case]:
         cwd = relative_path(raw.get("cwd", "."), f"{identifier}: cwd")
         frames_file = None
         frames_size = None
+        frame_times_file = None
+        input_script = None
         if "frames_file" in raw:
             frames_file = relative_path(raw["frames_file"], f"{identifier}: frames_file")
             require(mode != "check", f"{identifier}: frames_file cannot be used in check mode")
@@ -127,6 +131,17 @@ def load_manifest(path: Path) -> list[Case]:
             frames_size = text(raw["frames_size"], f"{identifier}: frames_size")
             require(re.fullmatch(r"[1-9][0-9]*x[1-9][0-9]*", frames_size) is not None,
                     f"{identifier}: frames_size must use positive WxH")
+        if "frame_times_file" in raw:
+            frame_times_file = relative_path(raw["frame_times_file"],
+                                             f"{identifier}: frame_times_file")
+            require(mode != "check",
+                    f"{identifier}: frame_times_file cannot be used in check mode")
+            require(frames_file is not None,
+                    f"{identifier}: frame_times_file requires frames_file")
+        if "input_script" in raw:
+            input_script = relative_path(raw["input_script"], f"{identifier}: input_script")
+            require(mode != "check", f"{identifier}: input_script cannot be used in check mode")
+            require(frames_file is not None, f"{identifier}: input_script requires frames_file")
         files: list[tuple[Path, Path]] = []
         require(isinstance(raw.get("files", []), list), f"{identifier}: files must be a list")
         for item in raw.get("files", []):
@@ -150,8 +165,8 @@ def load_manifest(path: Path) -> list[Case]:
                 expected_files.append((target, fixture(base, item["content_file"],
                                                        f"{identifier}: expected file fixture").read_bytes()))
         cases.append(Case(identifier, script, mode, stdin, exit_code, stdout, stderr, pattern,
-                          float(timeout), cwd, frames_file, frames_size, tuple(files),
-                          tuple(expected_files)))
+                          float(timeout), cwd, frames_file, frames_size, frame_times_file,
+                          input_script, tuple(files), tuple(expected_files)))
     return cases
 
 
@@ -209,6 +224,11 @@ def build_command(interpreter: Path, case: Case, directory: Path,
         command.extend(["--frames", str((directory / case.frames_file).resolve())])
         if case.frames_size is not None:
             command.extend(["--frames-size", case.frames_size])
+        if case.frame_times_file is not None:
+            command.extend(["--frame-times",
+                            str((directory / case.frame_times_file).resolve())])
+        if case.input_script is not None:
+            command.extend(["--input-script", str((directory / case.input_script).resolve())])
     command.append(script_argument)
     return command
 

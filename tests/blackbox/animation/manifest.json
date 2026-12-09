@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "hold",
+      "script": "cases/hold.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "hold.input",
+      "files": [
+        {
+          "from": "fixtures/hold.input",
+          "to": "hold.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/hold.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "expected/hold.times"
+        }
+      ]
+    },
+    {
+      "id": "tap",
+      "script": "cases/tap.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "tap.input",
+      "files": [
+        {
+          "from": "fixtures/tap.input",
+          "to": "tap.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/tap.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "expected/tap.times"
+        }
+      ]
+    },
+    {
+      "id": "menu",
+      "script": "cases/menu.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "menu.input",
+      "files": [
+        {
+          "from": "fixtures/menu.input",
+          "to": "menu.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/menu.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "expected/menu.times"
+        }
+      ]
+    },
+    {
+      "id": "same-time",
+      "script": "cases/same-time.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/same-time.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "same-time.input",
+      "files": [
+        {
+          "from": "fixtures/same-time.input",
+          "to": "same-time.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/same-time.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "expected/same-time.times"
+        }
+      ]
+    },
+    {
+      "id": "no-input",
+      "script": "cases/no-input.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/no-input.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "expected/no-input.times"
+        }
+      ]
+    },
+    {
+      "id": "times",
+      "script": "cases/times.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/times.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "expected/times.times"
+        }
+      ]
+    },
+    {
+      "id": "invalid",
+      "script": "cases/invalid.myb",
+      "expect_exit": 2,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "myb: usage error: input script .*invalid\\.input:3: events must be ordered by non-decreasing time\\n",
+      "frames_file": "frames.txt",
+      "input_script": "invalid.input",
+      "files": [
+        {
+          "from": "fixtures/invalid.input",
+          "to": "invalid.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "absent": true
+        }
+      ]
+    }
+  ]
+}

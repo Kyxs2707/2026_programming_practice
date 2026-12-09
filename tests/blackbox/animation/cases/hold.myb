@@ -1,0 +1,15 @@
+let x = 1;
+screen_begin();
+let f = 0;
+while (f < 4) {
+    screen_clear();
+    screen_draw(0, x, "@", 15, 0);
+    screen_flush();
+    if (key_down("d")) {
+        x = x + 1;
+    }
+    let key = poll_key();
+    sleep_ms(33);
+    f = f + 1;
+}
+screen_end();

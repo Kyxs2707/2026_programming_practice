@@ -152,6 +152,53 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertNotIn(b"PASS", result.stdout)
 
+    def test_animation_manifest_validation(self):
+        for case in (self.case(frame_times_file="times.txt"),
+                     self.case(input_script="input.txt"),
+                     self.case(frames_file="frames.txt", frame_times_file="../escape"),
+                     self.case(frames_file="frames.txt", input_script="C:\\escape"),
+                     self.case(frames_file="frames.txt", frame_times_file="times.txt",
+                               mode="check"),
+                     self.case(frames_file="frames.txt", input_script="input.txt",
+                               mode="check")):
+            with self.subTest(case=case):
+                result = self.run_cases([case])
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertNotIn(b"PASS", result.stdout)
+
+    @unittest.skipUnless(MYB.is_file(), "needs a Debug MYB build")
+    def test_animation_roundtrip_compares_frames_and_times(self):
+        script = self.directory / "animation.myb"
+        script.write_text(
+            'let key = read_key();screen_begin();screen_draw(0,0,key,15,0);screen_flush();'
+            'sleep_ms(50);screen_clear();screen_draw(0,0,str(now_ms()),15,0);screen_flush();'
+            'screen_end();',
+            encoding="utf-8")
+        (self.directory / "key.input").write_bytes(b"100 x tap\n")
+        (self.directory / "good.times").write_bytes(
+            b"myb-frame-times 1\nframe 1 100\nframe 2 150\n")
+        (self.directory / "good.frames").write_bytes(
+            b"myb-frames 1\nframe 1 8x3\nx\n\n\nframe 2 8x3\n150\n\n\n")
+        case = self.case(script="animation.myb", expect_exit=0,
+                         expect_stdout_file="empty.bin", expect_stderr_file="empty.bin",
+                         frames_file="frames.txt", frames_size="8x3",
+                         frame_times_file="times.txt", input_script="key.input",
+                         files=[{"from": "key.input", "to": "key.input"}],
+                         expect_files=[
+                             {"path": "frames.txt", "content_file": "good.frames"},
+                             {"path": "times.txt", "content_file": "good.times"}])
+        result = self.run_manifest_with(MYB, [case])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(b"PASS", result.stdout)
+        (self.directory / "bad.times").write_bytes(
+            b"myb-frame-times 1\nframe 1 100\nframe 2 151\n")
+        case["expect_files"] = [
+            {"path": "frames.txt", "content_file": "good.frames"},
+            {"path": "times.txt", "content_file": "bad.times"}]
+        result = self.run_manifest_with(MYB, [case])
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(b"file times.txt: first difference", result.stdout)
+
     @unittest.skipUnless(MYB.is_file(), "needs a Debug MYB build")
     def test_frames_roundtrip_and_difference_location(self):
         script = self.directory / "frame.myb"
