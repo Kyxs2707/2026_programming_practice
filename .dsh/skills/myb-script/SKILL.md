@@ -17,7 +17,7 @@ MYB 是本仓库自带的小型解释型通用脚本语言：UTF-8 源码、支�
 ```powershell
 & .\build\debug\myb.exe .\tmp\hello.myb          # 运行脚本
 & .\build\debug\myb.exe --check .\tmp\hello.myb  # 加载阶段检查，不执行
-& .\build\debug\myb.exe --version                # myb 0.7.0 (language 0.5)
+& .\build\debug\myb.exe --version                # myb 0.8.0 (language 0.6)
 & .\build\debug\myb.exe --help
 ```
 
@@ -404,7 +404,34 @@ screen_end();
 - 错误：参数类型 `[Type]`；负数等待与 `text_width` 控制字符 `[Range]`；控制台读取、计时或等待失败 `[IO]`；管道非法 UTF-8 `[Encoding]`。页面退出、错误与 Ctrl+C 都恢复输入模式、计时精度与按键状态。
 - 完整样例见 `examples/console_realtime.myb`；它会写出 `console_realtime_frames.txt` 与摘要，供帧间隔验收。
 
-### 3.12 错误阶段
+### 3.12 帧记录（D90）
+
+`--frames <file>` 与 `--frames-size <WxH>` 让解释器进入无头帧记录模式，把每次实际改变可见画面的 `screen_flush` 写成文本，用于逐字节比较和提交前查看画面。它不改变脚本语法；`--frames` 总是无头，即使 stdout 是控制台。
+
+```powershell
+& .\build\debug\myb.exe --frames-size 24x6 --frames .\tmp\frames.txt .\tmp\game.myb
+Get-Content .\tmp\frames.txt
+```
+
+- 默认尺寸 80×25；宽高 1–1000，总单元不超过 100000。`--frames` 与 `--check` 不能同时使用；`--frames-size` 必须与 `--frames` 一起使用；尺寸写小写 `x`。
+- 文件以 `myb-frames 1` 开始；每帧为 `frame <序号> <宽>x<高>` 加固定 H 行；UTF-8、LF、无 BOM。行文本省略宽字符续格，组合符跟随基字符，去掉行尾 U+0020；最后一列/行保持空白；v1 不记录颜色。
+- 只有成功且实际改变可见画面的发布记帧；`screen_begin` 的初始空白、未发布内容、`screen_end` 丢弃的内容、页面外发布都不记；重复发布不产生新帧。
+- 虚拟时钟从 0 开始，`sleep_ms` 只推进时间、不真实等待；适合逐帧测试动画。未 `seed` 的随机、真实文件与环境仍是变量。
+- 程序成功但帧文件写不出时退出 3；程序已失败时保留原错误与退出码。帧文本总量上限 64 MiB；零帧时文件只有 `myb-frames 1` 一行。
+
+最小例子：脚本执行 `screen_begin(); screen_draw(0, 0, "HI", 15, 0); screen_flush(); screen_end();`，用 `--frames-size 8x3` 得到：
+
+```text
+myb-frames 1
+frame 1 8x3
+HI
+
+
+```
+
+写测试时先按规范手写期望帧，再用 `expect_files` 比较；不要运行解释器生成期望文件。黑盒 manifest 用 `frames_file` 与可选 `frames_size`，失败会报告首个不同字节、行、帧序号与行号。
+
+### 3.13 错误阶段
 
 - 加载阶段（`--check` 可发现）：词法/语法错误、标识符使用 E1/E2/E3 排除字符、非法声明位置、重复声明、受保护名称冲突、未知字段类型、`break`/`continue` 不在循环、`return` 不在函数、复合赋值或自增自减的非法目标（含 `i++++`、`++i++`、`i++ = 1`）、导入文件缺失/不可读/非法 UTF-8/导入环/跨文件声明冲突等。任何此类错误都不执行任何语句，包括错误之前的输出。
 - 运行时（按实际执行路径）：未声明名称、未初始化、类型不匹配、索引越界、算术错误、遍历中改长度、断言失败、文件 I/O 失败、`range` 参数类型错误或 step 为 0、`len(Range)` 个数超出 Int64、模块顶层代码在 import 处发生运行时错误等。首个错误停止程序，已产生的输出和写入不回滚。
@@ -470,8 +497,9 @@ screen_end();
 8. 关键结果有 `assert` 或独立测试脚本覆盖。
 9. `read_text`/`write_text` 的文件路径相对于启动工作目录正确，导入路径相对于当前源文件目录正确；失败时能看到 `[IO]` 诊断，而不是静默失败。
 10. stderr 无意外诊断；stdout 没有调试残留。
-11. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
-12. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
+11. 含画面的程序先用 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；需要自动验证时把帧文件登记到 `expect_files`。
+12. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
+13. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
 
 ## 7. 参考资源
 

@@ -1,0 +1,5 @@
+screen_begin();
+screen_draw(0, 0, "éX", 15, 0);
+screen_flush();
+screen_end();
+print(text_width("é"));

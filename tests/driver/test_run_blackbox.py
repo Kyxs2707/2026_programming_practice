@@ -11,6 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "tools" / "run_blackbox.py"
 CHILD = Path(__file__).with_name("child_fixture.py")
+MYB = ROOT / "build" / "debug" / "myb.exe"
 
 
 class BlackboxDriverTests(unittest.TestCase):
@@ -29,13 +30,16 @@ class BlackboxDriverTests(unittest.TestCase):
         case.update(changes)
         return case
 
-    def run_cases(self, cases, **root_changes):
+    def run_manifest_with(self, interpreter, cases, **root_changes):
         manifest = dict(schema_version=1, cases=cases)
         manifest.update(root_changes)
         path = self.directory / "manifest.json"
         path.write_text(json.dumps(manifest), encoding="utf-8")
-        return subprocess.run([sys.executable, str(RUNNER), "--interpreter", sys.executable,
+        return subprocess.run([sys.executable, str(RUNNER), "--interpreter", str(interpreter),
                                "--manifest", str(path)], capture_output=True, timeout=15)
+
+    def run_cases(self, cases, **root_changes):
+        return self.run_manifest_with(sys.executable, cases, **root_changes)
 
     def test_exact_binary_output_and_exit(self):
         result = self.run_cases([self.case()])
@@ -136,6 +140,39 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                              ([self.case(expect_stderr_regex="[")], {})):
             result = self.run_cases(cases, **extra)
             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+
+    def test_frames_manifest_validation(self):
+        for case in (self.case(frames_size="8x3"),
+                     self.case(frames_file="frames.txt", mode="check"),
+                     self.case(frames_file="../escape"),
+                     self.case(frames_file="frames.txt", frames_size="8X3"),
+                     self.case(frames_file="frames.txt", frames_size="0x3")):
+            with self.subTest(case=case):
+                result = self.run_cases([case])
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertNotIn(b"PASS", result.stdout)
+
+    @unittest.skipUnless(MYB.is_file(), "needs a Debug MYB build")
+    def test_frames_roundtrip_and_difference_location(self):
+        script = self.directory / "frame.myb"
+        script.write_text(
+            'screen_begin();screen_draw(0,0,"HI",15,0);screen_flush();screen_end();',
+            encoding="utf-8")
+        (self.directory / "good.frames").write_bytes(b"myb-frames 1\nframe 1 8x3\nHI\n\n\n")
+        (self.directory / "bad.frames").write_bytes(b"myb-frames 1\nframe 1 8x3\nHX\n\n\n")
+        case = self.case(script="frame.myb", expect_exit=0, expect_stdout_file="empty.bin",
+                         expect_stderr_file="empty.bin", frames_file="frames.txt",
+                         frames_size="8x3",
+                         expect_files=[{"path": "frames.txt", "content_file": "good.frames"}])
+        result = self.run_manifest_with(MYB, [case])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(b"PASS", result.stdout)
+        case["expect_files"] = [{"path": "frames.txt", "content_file": "bad.frames"}]
+        result = self.run_manifest_with(MYB, [case])
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(b"first difference", result.stdout)
+        self.assertIn(b"frame 1 row 1", result.stdout)
+        self.assertIn(b"line 3", result.stdout)
 
 
 if __name__ == "__main__":

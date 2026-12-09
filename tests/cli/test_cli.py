@@ -22,12 +22,12 @@ class CliTests(unittest.TestCase):
     def test_help_version_and_invalid_usage(self):
         version = self.invoke("--version")
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.7.0 (language 0.5)\n", b""))
+                         (0, b"myb 0.8.0 (language 0.6)\n", b""))
         help_result = self.invoke("--help")
         self.assertEqual(help_result.returncode, 0)
         self.assertEqual(help_result.stderr, b"")
         expected_help = (
-            "Usage: myb [--check] [--] <file>\n"
+            "Usage: myb [--check] [--frames <file>] [--frames-size <WxH>] [--] <file>\n"
             "       myb --help\n"
             "       myb --version\n"
             "Language: expressions, variables, control flow, functions, "
@@ -40,7 +40,11 @@ class CliTests(unittest.TestCase):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, help_result.stdout)
         for args in ((), ("--bogus",), ("--check",), ("--help", "x"),
-                     ("a", "b"), ("a", "--check"), ("--check", "--check", "x")):
+                     ("a", "b"), ("a", "--check"), ("--check", "--check", "x"),
+                     ("--frames",), ("--frames", "f", "--check", "x"),
+                     ("--frames-size", "8x3", "x"),
+                     ("--frames", "f", "--frames", "g", "x"),
+                     ("--frames", "f", "--frames-size", "0x3", "x")):
             with self.subTest(args=args):
                 failed = self.invoke(*args)
                 self.assertEqual(failed.returncode, 2, failed.stderr)
@@ -59,7 +63,7 @@ class CliTests(unittest.TestCase):
         version = subprocess.run([str(interpreter), "--version"], cwd=application,
                                  env=environment, input=b"", capture_output=True, timeout=5)
         self.assertEqual((version.returncode, version.stdout, version.stderr),
-                         (0, b"myb 0.7.0 (language 0.5)\n", b""))
+                         (0, b"myb 0.8.0 (language 0.6)\n", b""))
         script = application / "程序.myb"
         script.write_text('write_text("报告.txt", "北邮😀");print(read_text("报告.txt"));',
                           encoding="utf-8")
@@ -239,6 +243,68 @@ class CliTests(unittest.TestCase):
                                     stdout=subprocess.PIPE, stderr=readonly, timeout=5)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, b"")
+
+    def test_frames_option_writes_frame_record(self):
+        script = self.cwd / "frame.myb"
+        script.write_text(
+            'screen_begin();screen_draw(0,0,"HI",15,0);screen_flush();screen_end();\n',
+            encoding="utf-8")
+        result = self.invoke("--frames-size", "8x3", "--frames", "frames.txt", script.name)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"", b""))
+        self.assertEqual((self.cwd / "frames.txt").read_bytes(),
+                         b"myb-frames 1\nframe 1 8x3\nHI\n\n\n")
+
+    def test_frames_zero_frames_and_usage_errors(self):
+        script = self.cwd / "plain.myb"
+        script.write_text('print("x");', encoding="utf-8")
+        result = self.invoke("--frames", "empty.txt", script.name)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"x\n", b""))
+        self.assertEqual((self.cwd / "empty.txt").read_bytes(), b"myb-frames 1\n")
+        for args in (("--check", "--frames", "check.txt", script.name),
+                     ("--frames-size", "8x3", script.name),
+                     ("--frames", "a.txt", "--frames", "b.txt", script.name),
+                     ("--frames", "a.txt", "--frames-size", "0x3", script.name),
+                     ("--frames", "a.txt", "--frames-size", "1001x3", script.name),
+                     ("--frames", "a.txt", "--frames-size", "1000x101", script.name),
+                     ("--frames", "a.txt", "--frames-size", "8X3", script.name),
+                     ("--frames", "a.txt", "--frames-size", "8x3x4", script.name),
+                     ("--frames",)):
+            with self.subTest(args=args):
+                failed = self.invoke(*args)
+                self.assertEqual(failed.returncode, 2, failed.stderr)
+                self.assertEqual(failed.stdout, b"")
+        self.assertFalse((self.cwd / "check.txt").exists())
+
+    def test_frames_default_size_and_blank_frame(self):
+        script = self.cwd / "default.myb"
+        script.write_text("screen_begin();screen_flush();screen_end();", encoding="utf-8")
+        result = self.invoke("--frames", "frames.txt", script.name)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"", b""))
+        data = (self.cwd / "frames.txt").read_bytes()
+        self.assertTrue(data.startswith(b"myb-frames 1\nframe 1 80x25\n"))
+        self.assertEqual(data.count(b"\n"), 1 + 1 + 25)
+
+    def test_frames_runtime_error_retains_published_frame(self):
+        script = self.cwd / "frame-error.myb"
+        script.write_text(
+            'screen_begin();screen_draw(0,0,"A",15,0);screen_flush();print(1 / 0);',
+            encoding="utf-8")
+        result = self.invoke("--frames-size", "12x3", "--frames", "frames.txt", script.name)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"runtime error [Arithmetic]", result.stderr)
+        self.assertEqual((self.cwd / "frames.txt").read_bytes(),
+                         b"myb-frames 1\nframe 1 12x3\nA\n\n\n")
+
+    def test_frames_write_failure_is_exit_three(self):
+        script = self.cwd / "plain.myb"
+        script.write_text('print("ok");', encoding="utf-8")
+        target = self.cwd / "frames-dir"
+        target.mkdir()
+        result = self.invoke("--frames", target.name, script.name)
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.stdout, b"ok\n")
+        self.assertIn(b"frame record error", result.stderr)
 
 
 if __name__ == "__main__":

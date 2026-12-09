@@ -1,0 +1,5 @@
+screen_begin();
+screen_draw(1, 7, "A北", 15, 0);
+screen_draw(1, 8, "北", 15, 0);
+screen_flush();
+screen_end();

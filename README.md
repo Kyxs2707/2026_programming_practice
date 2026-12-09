@@ -2,7 +2,7 @@
 
 BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 字节码解释器，首版面向 Windows。
 
-当前版本 `myb 0.7.0 (language 0.5)`，实现已完成 **M4 解释器验收**，并同步语言 0.3 的循环扩展、语言 0.4 的 Unicode 标识符与语言 0.5 的多文件导入：UTF-8 源码 → 手写 Lexer → 递归下降 Parser/AST → 导入加载器合并 → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、do-while、用户函数和递归、数组与命名结构、Range 惰性区间、复合赋值与 `++`/`--`、中文等 Unicode 标识符（精确码点，排除 E1/E2/E3 三类变体）、多文件 `import`（首次导入处内联执行一次、无环、扁平全局命名空间）、深复制、统一显示、控制台单键输入、独立页面、16 色文本绘制与双缓冲/脏行帧发布（D87、D88、D89）、30 fps 实时循环（`poll_key`、`key_down`、`now_ms`、`sleep_ms`、`text_width`）、全部 37 个内置与首个源码库 `stdlib/sort.myb`。Windows 文件、管道和真实 Win32 控制台自动检查通过；120×30 隐藏控制台与真实 PowerShell 7 的 330 帧帧间隔验收通过（中位数 33 ms、95 分位 34–35 ms）；Windows Terminal 与传统控制台的人工输入、长输出及完整显示验收保留为历史记录。
+当前版本 `myb 0.8.0 (language 0.6)`，实现已完成 **M4 解释器验收**，并同步语言 0.3 的循环扩展、语言 0.4 的 Unicode 标识符、语言 0.5 的多文件导入与语言 0.6 的帧记录契约：UTF-8 源码 → 手写 Lexer → 递归下降 Parser/AST → 导入加载器合并 → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。支持动态变量、块作用域、比较与短路、if/while/for、do-while、用户函数和递归、数组与命名结构、Range 惰性区间、复合赋值与 `++`/`--`、中文等 Unicode 标识符（精确码点，排除 E1/E2/E3 三类变体）、多文件 `import`（首次导入处内联执行一次、无环、扁平全局命名空间）、深复制、统一显示、控制台单键输入、独立页面、16 色文本绘制与双缓冲/脏行帧发布（D87、D88、D89）、30 fps 实时循环（`poll_key`、`key_down`、`now_ms`、`sleep_ms`、`text_width`）、无头帧记录（`--frames`/`--frames-size`，D90）、全部 37 个内置与首个源码库 `stdlib/sort.myb`。Windows 文件、管道和真实 Win32 控制台自动检查通过；120×30 隐藏控制台与真实 PowerShell 7 的 330 帧帧间隔验收通过（中位数 33 ms、95 分位 34–35 ms）；Windows Terminal 与传统控制台的人工输入、长输出及完整显示验收保留为历史记录。
 
 ```powershell
 & .\build\debug\myb.exe .\examples\hello.myb
@@ -43,6 +43,15 @@ BUPT 2025–2026 学年程序设计实践：小型通用脚本语言与 C++20 �
 ```
 
 样例结束后在当前工作目录写出 `console_realtime_frames.txt` 与 `console_realtime_summary.txt`。隐藏控制台与真实 PowerShell 7 的帧间隔、按键状态、按住移动与恢复结果见 [MYB 实时控制台验收](docs/reports/MYB实时控制台验收.md)。
+
+帧记录示例：`examples/frame_contract.myb` 在无头虚拟屏幕上画两帧。`--frames` 总是进入无头模式，`--frames-size` 指定尺寸；解释器在命令结束时把每次实际改变可见画面的 `screen_flush` 写成 `myb-frames 1`、帧头和固定行，供 `expect_files` 逐字节比较，也方便 Agent 直接查看。v1 只记录版面文本，不记录颜色；虚拟时钟从 0 开始，`sleep_ms` 只推进时间。在仓库根目录运行：
+
+```powershell
+& .\build\debug\myb.exe --frames-size 24x6 --frames .\build\frame-demo.txt .\examples\frame_contract.myb
+Get-Content .\build\frame-demo.txt
+```
+
+格式、确定性与错误规则见[语言规范第 9.6 节](docs/specs/MYB语言规范.md)；实现与验收安排见[帧记录契约计划](docs/plans/2026-12-09-MYB帧记录契约计划.md)。
 
 M1–M3 综合自检见 [m1_m3_comprehensive.myb](examples/m1_m3_comprehensive.myb)，覆盖主要语言成功路径和当时已实现的 21 个内置。在仓库根目录运行：
 
