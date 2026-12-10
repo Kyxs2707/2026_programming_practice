@@ -3,6 +3,8 @@
 #include "bytecode/binding_layout.hpp"
 #include "bytecode/program.hpp"
 #include "semantic/checked_ast.hpp"
+#include <optional>
+#include <string_view>
 namespace myb {
 /**
  * @brief 将完整已检查 AST 生成为独立程序，并核验控制流与操作数容量。
@@ -32,10 +34,49 @@ class BytecodeCompiler final : private AstVisitor {
     void patch(std::uint32_t, std::uint32_t);
     /** @brief 标记深度零的语句入口，供不可达片段核验使用。 */
     void statement();
+    /**
+     * @brief 生成“条件为假时转移”的分支，真实路径顺序落入后继。
+     * @param[in] expr 条件表达式；只剥去最外层分组。
+     * @param[in] fallback_span 非比较操作数由 JUMP_FALSE 严格检查 Bool 时使用的范围。
+     * @param[in,out] false_jumps 追加本次生成的待修补假跳转。
+     *
+     * 比较直接生成 JUMP_IF_FALSE_COMPARE，位置取比较运算符；
+     * `&&` 两侧递归生成到同一出口的假跳转；其他表达式求值后仍由 JUMP_FALSE 检查。
+     */
+    void condition(const Expr &, SourceSpan fallback_span, std::vector<std::uint32_t> &false_jumps);
     /** @brief 按当前声明环境解析名称，未引入局部时生成全局操作。 */
     void binding(std::string_view, SourceSpan, bool store);
+    /** @brief 返回当前声明环境可见的局部槽编号；名称解析为全局时返回空。 */
+    std::optional<std::uint32_t> local_slot(std::string_view) const;
+    /**
+     * @brief 返回表达式只剥去分组后指向的已初始化局部槽。
+     * @return 名称解析为词法上已初始化的局部时返回槽位，否则返回空；不分配、不触发 GC。
+     *
+     * 该判据与 INC_LOCAL/DEC_LOCAL 的门控相同；融合指令据此省去相邻的槽位读取，
+     * 不改动读取会在运行时失败的表达式。
+     */
+    std::optional<std::uint32_t> initialized_local(const Expr &) const;
+    /**
+     * @brief 读取已规范化字面量中的 Int64 值，仅剥去最外层分组。
+     * @return 字面量是 Int64 时返回该值，否则返回空；不分配、不触发 GC。
+     */
+    std::optional<std::int64_t> literal_int(const Expr &) const;
+    /**
+     * @brief 判断局部槽在其词法使用点是否必有语言值。
+     * 形参、带初始化器的 let 与 for 循环变量在初始化之后标记；未初始化的 let 不标记。
+     * 只增不减的集合是安全的：槽位不可复用，且声明语句支配其可见范围内的全部使用。
+     */
+    bool definitely_initialized(std::uint32_t slot) const;
     /** @brief 清除布局给出的词法子树局部区间。 */
     void clear(LocalRange, SourceSpan);
+    /**
+     * @brief 识别相邻的 `let t = a[i]; a[i] = a[j]; a[j] = t;` 并生成融合交换。
+     * @return 识别并生成时返回 true；调用方跳过三条语句。
+     *
+     * 只接受接收者、两个下标和临时变量都是已初始化局部槽的形态；
+     * 保留 let 本身的读取，融合指令慢路径按原顺序执行两次写入。
+     */
+    bool try_emit_swap(const LetStmt &, const AssignStmt &, const AssignStmt &);
     /** @brief 在运行值求完后生成普通赋值的最终写入位置。 */
     void assign(const Expr &);
     /**
@@ -88,6 +129,8 @@ class BytecodeCompiler final : private AstVisitor {
     BindingLayout layout_;
     const UnitLayout *unit_layout_{};
     std::vector<std::unordered_map<std::string, std::uint32_t>> scopes_;
+    /** @brief 按槽位记录词法上已由声明初始化器或形参建立值的局部。 */
+    std::vector<bool> slot_initialized_;
     /** @brief 保存最内循环的重入目标、退出修补列表和局部清理范围。 */
     struct Loop {
         std::uint32_t next;             ///< continue 的重入目标；未知时由 continues 修补。

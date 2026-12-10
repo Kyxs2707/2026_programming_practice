@@ -1,0 +1,4 @@
+screen_begin();
+screen_clear();
+screen_flush();
+screen_end();

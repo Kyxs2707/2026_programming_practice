@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "ascii-single",
+      "script": "cases/ascii-single.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/ascii-single.frames"
+        }
+      ]
+    },
+    {
+      "id": "cjk-width",
+      "script": "cases/cjk-width.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/cjk-width.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/cjk-width.frames"
+        }
+      ]
+    },
+    {
+      "id": "wide-clip",
+      "script": "cases/wide-clip.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "10x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/wide-clip.frames"
+        }
+      ]
+    },
+    {
+      "id": "combining",
+      "script": "cases/combining.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/combining.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/combining.frames"
+        }
+      ]
+    },
+    {
+      "id": "multi-frame",
+      "script": "cases/multi-frame.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/multi-frame.frames"
+        }
+      ]
+    },
+    {
+      "id": "blank-frame",
+      "script": "cases/blank-frame.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/blank-frame.frames"
+        }
+      ]
+    },
+    {
+      "id": "unpublished-discard",
+      "script": "cases/unpublished-discard.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/unpublished-discard.frames"
+        }
+      ]
+    },
+    {
+      "id": "outside-page",
+      "script": "cases/outside-page.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/outside-page.frames"
+        }
+      ]
+    },
+    {
+      "id": "runtime-error",
+      "script": "cases/runtime-error.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "stdin_file": "fixtures/a.stdin",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/runtime-error.frames"
+        }
+      ]
+    },
+    {
+      "id": "virtual-clock",
+      "script": "cases/virtual-clock.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/virtual-clock.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/virtual-clock.frames"
+        }
+      ]
+    },
+    {
+      "id": "stdin-poll",
+      "script": "cases/stdin-poll.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "stdin_file": "fixtures/a.stdin",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/stdin-poll.frames"
+        }
+      ]
+    },
+    {
+      "id": "size-80x25",
+      "script": "cases/size-80x25.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/size-80x25.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/size-80x25.frames"
+        }
+      ]
+    },
+    {
+      "id": "size-120x30",
+      "script": "cases/size-120x30.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/size-120x30.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "120x30",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "expected/size-120x30.frames"
+        }
+      ]
+    }
+  ]
+}

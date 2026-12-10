@@ -37,4 +37,8 @@ void ValueStore::clear(std::size_t begin, std::size_t end) noexcept {
         states_[i] = BindingState::Dormant;
     }
 }
+void ValueStore::clear_states(std::size_t begin, std::size_t end) noexcept {
+    std::fill(states_.begin() + static_cast<std::ptrdiff_t>(begin),
+              states_.begin() + static_cast<std::ptrdiff_t>(end), BindingState::Dormant);
+}
 } // namespace myb

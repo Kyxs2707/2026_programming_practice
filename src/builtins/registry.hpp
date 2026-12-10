@@ -1,6 +1,7 @@
 #pragma once
 #include "platform/host_io.hpp"
 #include "runtime/heap.hpp"
+#include "runtime/runtime_services.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -11,6 +12,7 @@ namespace myb {
  *
  * 上下文只在回调期间有效，不取得服务所有权，也不提供 VM 重入入口。
  * Heap 和 RootRegistry 属于同一会话；Heap 分配及 TextBuilder 增长可能触发 GC。
+ * RuntimeServices 保存跨调用仍有效的可变状态，由 Session 拥有。
  */
 struct NativeContext {
     Heap &heap;                ///< 受管对象分配及 GC 服务。
@@ -18,6 +20,7 @@ struct NativeContext {
     HostIO &io;                ///< 当前会话的宿主输入输出服务。
     EmergencyFailure &failure; ///< 固定首错记录。
     SourceSpan span;           ///< 当前 MYB 调用的源码范围。
+    RuntimeServices &runtime;  ///< 会话级可变运行时服务，如伪随机序列。
 };
 /**
  * @brief 内置回调接口，借用实参数组并通过已登记的稳定输出根交接结果。
@@ -47,8 +50,8 @@ struct BuiltinDescriptor {
     }
 };
 /**
- * @brief 返回22个静态名称及数量范围的描述表，供结构保护和调用预检共用。
- * 22 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
+ * @brief 返回 37 个静态名称及数量范围的描述表，供结构保护和调用预检共用。
+ * 37 个回调均按 NativeFn 协议执行，名称、数量与回调在运行期间保持不变。
  */
 std::span<const BuiltinDescriptor> builtin_descriptors() noexcept;
 /**

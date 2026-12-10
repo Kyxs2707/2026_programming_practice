@@ -69,10 +69,11 @@ struct IterationFixture {
     std::vector<BuiltinDescriptor> descriptors;
     BuiltinRegistry registry;
     std::vector<CallTraceEntry> trace;
+    RuntimeServices runtime;
     VM vm;
     IterationFixture()
         : descriptors(builtin_descriptors().begin(), builtin_descriptors().end()),
-          registry(prepare()), vm(heap, roots, io, first, registry, &trace) { io.vm = &vm; }
+          registry(prepare()), vm(heap, roots, io, first, registry, runtime, &trace) { io.vm = &vm; }
     /** @brief 完成描述表后交给只读登记表，返回视图的寿命覆盖 registry。 */
     std::span<const BuiltinDescriptor> prepare() {
         descriptors.push_back({"arm_iteration", 0, arm_iteration});

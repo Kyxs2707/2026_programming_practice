@@ -1,0 +1,6 @@
+seed(42);
+let first = rand_int(0, 1000000);
+let second = rand_int(0, 1000000);
+seed(42);
+print(first == rand_int(0, 1000000));
+print(second == rand_int(0, 1000000));

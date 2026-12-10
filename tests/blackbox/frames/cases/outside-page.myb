@@ -1,0 +1,3 @@
+screen_clear();
+screen_draw(0, 0, "X", 15, 0);
+screen_flush();

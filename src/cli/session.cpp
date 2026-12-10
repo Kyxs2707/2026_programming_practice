@@ -46,7 +46,7 @@ int Session::run(const Options &options) noexcept {
         const auto &program = compile_entry(options.file);
         if (options.mode == RunMode::Check)
             return 0;
-        VM vm(heap_, roots_, io_, first_, builtins_, &call_trace_);
+        VM vm(heap_, roots_, io_, first_, builtins_, runtime_, &call_trace_);
         vm.execute(program);
         return 0;
     } catch (const Failure &failure) {
@@ -54,15 +54,20 @@ int Session::run(const Options &options) noexcept {
         if (first_.header().domain == failure.header().domain &&
             first_.header().reason == failure.header().reason)
             first_.complete_location(failure.header().span);
+        // 先退出独立页面，使诊断落在恢复后的原缓冲并保持可见；宿主析构仍兜底。
+        io_.screen_end();
         report(first_.header(), failure.message());
     } catch (const std::bad_alloc &) {
         first_.record_first({FailureDomain::Resource, ReasonCode::Allocation});
+        io_.screen_end();
         report(first_.header(), "host allocation failed");
     } catch (const std::length_error &) {
         first_.record_first({FailureDomain::Resource, ReasonCode::Capacity});
+        io_.screen_end();
         report(first_.header(), "host capacity exceeded");
     } catch (...) {
         first_.record_first({FailureDomain::Internal, ReasonCode::Invariant});
+        io_.screen_end();
         report(first_.header(), "unexpected host implementation failure");
     }
     return exit_code(first_.header());

@@ -19,6 +19,8 @@ CodeUnit unit_with(std::vector<Instruction> instructions) {
     unit.local_count = 3;
     unit.calls = {{0, 0}, {0, 1}, {0, 2}};
     unit.constructions = {{0, {}}, {0, {0}}, {0, {0, 1}}};
+    unit.local_compares = {{0, 1, CompareOp::Less}};
+    unit.swap_sites = {{0, 1, 2, 0, {}, {}, {}}};
     unit.iterations = {{0}, {1}};
     unit.instructions = std::move(instructions);
     unit.locations.resize(unit.instructions.size());
@@ -41,7 +43,8 @@ void rejects_both(std::vector<Instruction> instructions) {
     rejects(unit_with(instructions));
     // 在前方添加终止指令后，跳转编号仍须引用原指令。
     for (auto &ins : instructions) {
-        if (ins.op == Op::JUMP || ins.op == Op::JUMP_FALSE || ins.op == Op::JUMP_TRUE)
+        if (ins.op == Op::JUMP || ins.op == Op::JUMP_FALSE || ins.op == Op::JUMP_TRUE ||
+            ins.op == Op::JUMP_IF_FALSE_COMPARE || ins.op == Op::JUMP_IF_FALSE_COMPARE_LOCAL)
             ++ins.a;
         if (ins.op == Op::ITER_NEXT)
             ++ins.b;
@@ -55,7 +58,8 @@ void accepts_both(CodeUnit unit, std::uint32_t maximum) {
     verify(unit, first);
     REQUIRE(unit.max_operand == maximum);
     for (auto &ins : unit.instructions) {
-        if (ins.op == Op::JUMP || ins.op == Op::JUMP_FALSE || ins.op == Op::JUMP_TRUE)
+        if (ins.op == Op::JUMP || ins.op == Op::JUMP_FALSE || ins.op == Op::JUMP_TRUE ||
+            ins.op == Op::JUMP_IF_FALSE_COMPARE || ins.op == Op::JUMP_IF_FALSE_COMPARE_LOCAL)
             ++ins.a;
         if (ins.op == Op::ITER_NEXT)
             ++ins.b;
@@ -193,7 +197,7 @@ MYB_TEST(bytecode_do_while_and_updates) {
         rotated |= ins.op == Op::ROT3;
     }
     REQUIRE(duplicated && swapped && rotated);
-    // do-while 先编译循环体，随后条件与 JUMP_FALSE，最后是回到体首的回边跳转。
+    // do-while 先编译循环体，随后条件与假跳转，最后是回到体首的回边跳转。
     std::size_t back_edge = code.instructions.size();
     for (std::size_t i = 0; i < code.instructions.size(); ++i) {
         const auto ins = code.instructions[i];
@@ -204,16 +208,166 @@ MYB_TEST(bytecode_do_while_and_updates) {
     }
     REQUIRE(back_edge > 0);
     const auto exit = code.instructions[back_edge - 1];
-    REQUIRE(exit.op == Op::JUMP_FALSE);
+    REQUIRE(exit.op == Op::JUMP_IF_FALSE_COMPARE);
     REQUIRE(exit.a == back_edge + 1);
     // continue 跳到条件入口，而不是循环体开头。
-    const std::size_t condition_start = back_edge - 1 - 3; // LOAD_LOCAL/CONST/COMPARE
+    const std::size_t condition_start = back_edge - 3; // LOAD_LOCAL/CONST/JUMP_IF_FALSE_COMPARE
     bool continue_to_condition = false;
     for (std::size_t i = 0; i < condition_start; ++i) {
         const auto ins = code.instructions[i];
         continue_to_condition |= ins.op == Op::JUMP && ins.a == condition_start;
     }
     REQUIRE(continue_to_condition);
+}
+
+MYB_TEST(bytecode_local_updates) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    SourceManager sources(first);
+    const auto source = sources.add(
+        "local-updates.myb",
+        "let g=1;g+=1;fn f(p){let i=1;i+=1;i++;--i;p+=1;let j;j+=1;"
+        "let k=1;k+=1.0;let s=\"a\";s+=1;let a=[0];let x=0;a[x]+=1;return i;}");
+    auto ast = Driver(sources, source).parse();
+    auto checked = Checker(first).check(*ast);
+    CompiledProgram program(roots);
+    BytecodeCompiler(heap, roots, first).compile(checked, program);
+    const auto &code = program.units[1];
+    const auto contains = [](const CodeUnit &unit, Op op, std::uint32_t a, std::uint32_t b) {
+        return std::any_of(unit.instructions.begin(), unit.instructions.end(),
+                           [&](const Instruction &ins) {
+                               return ins.op == op && ins.a == a && ins.b == b;
+                           });
+    };
+    // 形参与带初始化器的 let 上的 +=1、++、-- 各融合为一条指令，结果模式区分前缀与后缀。
+    REQUIRE(contains(code, Op::INC_LOCAL, 0, 0)); // p += 1
+    REQUIRE(contains(code, Op::INC_LOCAL, 1, 0)); // i += 1
+    REQUIRE(contains(code, Op::INC_LOCAL, 1, 2)); // i++
+    REQUIRE(contains(code, Op::DEC_LOCAL, 1, 1)); // --i
+    // String 目标在词法上已初始化，仍融合；类型错误留给运行时报告。
+    REQUIRE(contains(code, Op::INC_LOCAL, 4, 0)); // s += 1
+    // 未初始化的 let 与 Float64 字面量保持原读取序列，确保未初始化与类型错误位置不变。
+    REQUIRE(!contains(code, Op::INC_LOCAL, 2, 0)); // let j; j += 1
+    REQUIRE(!contains(code, Op::INC_LOCAL, 3, 0)); // k += 1.0
+    // 下标目标保持 DUP2/GET_INDEX/BINARY/ROT3/SET_INDEX 序列。
+    REQUIRE(contains(code, Op::SET_INDEX, 0, 0));
+    // 文件顶层 let 是全局目标，不生成局部自增。
+    REQUIRE(!contains(program.units[0], Op::INC_LOCAL, 0, 0));
+}
+
+MYB_TEST(bytecode_index_fusions) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    SourceManager sources(first);
+    const auto source = sources.add(
+        "index-fusions.myb",
+        "let g=[0];g[0]=1;fn f(a,i,j){let x=a[i];a[i]=j;let y=a[j]+1;a[j]+=1;"
+        "let k;a[k]=0;a[(i)]=(a)[(j)];let z=a[0];return x+y+z;}");
+    auto ast = Driver(sources, source).parse();
+    auto checked = Checker(first).check(*ast);
+    CompiledProgram program(roots);
+    BytecodeCompiler(heap, roots, first).compile(checked, program);
+    REQUIRE(program.units.size() == 2);
+    const auto &code = program.units[1];
+    const auto count = [](const CodeUnit &unit, Op op) {
+        return std::count_if(unit.instructions.begin(), unit.instructions.end(),
+                             [&](const Instruction &ins) { return ins.op == op; });
+    };
+    const auto contains = [](const CodeUnit &unit, Op op, std::uint32_t a, std::uint32_t b) {
+        return std::any_of(unit.instructions.begin(), unit.instructions.end(),
+                           [&](const Instruction &ins) {
+                               return ins.op == op && ins.a == a && ins.b == b;
+                           });
+    };
+    // 读取与普通赋值的接收者、下标都是已初始化局部时各生成一条融合指令；分组只剥去语法包装。
+    REQUIRE(contains(code, Op::GET_INDEX_LOCAL, 0, 1)); // x = a[i]
+    REQUIRE(contains(code, Op::GET_INDEX_LOCAL, 0, 2)); // a[j] + 1 与 (a)[(j)]
+    REQUIRE(contains(code, Op::SET_INDEX_LOCAL, 0, 1)); // a[i] = j 与 a[(i)] = ...
+    REQUIRE(count(code, Op::GET_INDEX_LOCAL) == 3);
+    REQUIRE(count(code, Op::SET_INDEX_LOCAL) == 2);
+    // 复合赋值、未初始化下标与常量下标保持原序列。
+    REQUIRE(count(code, Op::GET_INDEX) == 2); // a[j] += 1 的旧值读取与 a[0]
+    REQUIRE(count(code, Op::SET_INDEX) == 2); // a[j] += 1 与 a[k] = 0
+    REQUIRE(!contains(code, Op::SET_INDEX_LOCAL, 0, 5));
+    REQUIRE(contains(code, Op::LOAD_LOCAL, 5, 0));
+    // 文件顶层 let 是全局目标，接收者名称不解析为局部。
+    REQUIRE(!contains(program.units[0], Op::SET_INDEX_LOCAL, 0, 0));
+}
+
+MYB_TEST(bytecode_condition_branches) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    SourceManager sources(first);
+    const auto source = sources.add(
+        "condition-branches.myb",
+        "fn f(a,b,c,d){if(a<b&&c<d){return 1;}while(a<b){a+=1;}"
+        "do{c+=1;}while(c<d);if(a<b||c<d){return 2;}if(a){return 3;}return 0;}");
+    auto ast = Driver(sources, source).parse();
+    auto checked = Checker(first).check(*ast);
+    CompiledProgram program(roots);
+    BytecodeCompiler(heap, roots, first).compile(checked, program);
+    const auto &code = program.units[1];
+    std::size_t compared_jumps = 0, local_compared_jumps = 0, false_jumps = 0, true_jumps = 0;
+    std::size_t bool_checks = 0;
+    std::size_t compares = 0, dups = 0;
+    for (const auto &ins : code.instructions) {
+        compared_jumps += ins.op == Op::JUMP_IF_FALSE_COMPARE;
+        local_compared_jumps += ins.op == Op::JUMP_IF_FALSE_COMPARE_LOCAL;
+        false_jumps += ins.op == Op::JUMP_FALSE;
+        true_jumps += ins.op == Op::JUMP_TRUE;
+        bool_checks += ins.op == Op::CHECK_BOOL;
+        compares += ins.op == Op::COMPARE;
+        dups += ins.op == Op::DUP;
+    }
+    // if 的 && 两侧、while 与 do-while 条件各生成一次比较跳转，不物化 Bool。
+    // 四个比较的操作数都是形参局部，全部使用槽位比较跳转。
+    REQUIRE(compared_jumps == 0);
+    REQUIRE(local_compared_jumps == 4);
+    REQUIRE(code.local_compares.size() == 4);
+    // `||` 与非比较条件保持“求值 + 严格检查 + 假跳转”，右操作数为比较时跳过冗余检查。
+    REQUIRE(false_jumps == 2);
+    REQUIRE(true_jumps == 1);
+    REQUIRE(bool_checks == 0);
+    REQUIRE(compares == 2);
+    REQUIRE(dups == 1);
+}
+
+MYB_TEST(bytecode_condition_slots) {
+    EmergencyFailure first;
+    RootRegistry roots;
+    Heap heap(roots, first);
+    SourceManager sources(first);
+    const auto source = sources.add(
+        "condition-slots.myb",
+        "let g=1;let h=2;if(g<h){print(1);}fn f(a,b,c,d){if(a<b){return 1;}"
+        "while(a<c){a+=1;}do{b+=1;}while(b<d);if(a<1){return 2;}if(a&&b){return 3;}return 0;}");
+    auto ast = Driver(sources, source).parse();
+    auto checked = Checker(first).check(*ast);
+    CompiledProgram program(roots);
+    BytecodeCompiler(heap, roots, first).compile(checked, program);
+    REQUIRE(program.units.size() == 2);
+    const auto &code = program.units[1];
+    const auto count = [](const CodeUnit &unit, Op op) {
+        return std::count_if(unit.instructions.begin(), unit.instructions.end(),
+                             [&](const Instruction &ins) { return ins.op == op; });
+    };
+    // 形参 a、b、c、d 依次为槽位 0–3；三个条件比较各登记一个站点。
+    REQUIRE(code.local_compares.size() == 3);
+    REQUIRE(code.local_compares[0].lhs == 0 && code.local_compares[0].rhs == 1);
+    REQUIRE(code.local_compares[1].lhs == 0 && code.local_compares[1].rhs == 2);
+    REQUIRE(code.local_compares[2].lhs == 1 && code.local_compares[2].rhs == 3);
+    for (const auto &site : code.local_compares)
+        REQUIRE(site.op == CompareOp::Less);
+    REQUIRE(count(code, Op::JUMP_IF_FALSE_COMPARE_LOCAL) == 3);
+    // 常量操作数与 `&&` 的非比较操作数保持原序列。
+    REQUIRE(count(code, Op::JUMP_IF_FALSE_COMPARE) == 1);
+    REQUIRE(count(code, Op::JUMP_FALSE) == 2);
+    // 文件顶层 let 是全局目标，不登记局部比较站点。
+    REQUIRE(program.units[0].local_compares.empty());
+    REQUIRE(count(program.units[0], Op::JUMP_IF_FALSE_COMPARE_LOCAL) == 0);
 }
 
 MYB_TEST(bytecode_verify) {
@@ -252,16 +406,22 @@ MYB_TEST(bytecode_verify) {
                    {Op::CHECK_FIELD, 2, 1}, {Op::BUILD_STRUCT, 2, 0}, {Op::DROP, 0, 0},
                    {Op::CONST, 0, 0},       {Op::GET_FIELD, 0, 0},    {Op::DROP, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::GET_INDEX, 0, 0},
-                   {Op::DROP, 0, 0},        {Op::CONST, 0, 0},        {Op::GET_SLICE, 0, 0},
-                   {Op::DROP, 0, 0},        {Op::CONST, 0, 0},        {Op::CONST, 0, 0},
+                   {Op::DROP, 0, 0},        {Op::GET_INDEX_LOCAL, 0, 1}, {Op::DROP, 0, 0},
+                   {Op::CONST, 0, 0},       {Op::GET_SLICE, 0, 0},    {Op::DROP, 0, 0},
+                   {Op::CONST, 0, 0},       {Op::CONST, 0, 0},
                    {Op::GET_SLICE, 1, 0},   {Op::DROP, 0, 0},         {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::GET_SLICE, 2, 0},    {Op::DROP, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::CONST, 0, 0},
                    {Op::GET_SLICE, 3, 0},   {Op::DROP, 0, 0},         {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::SET_FIELD, 0, 0},    {Op::CONST, 0, 0},
                    {Op::CONST, 0, 0},       {Op::CONST, 0, 0},        {Op::SET_INDEX, 0, 0},
-                   {Op::CONST, 0, 0},       {Op::ITER_BEGIN, 0, 0},   {Op::ITER_NEXT, 0, 81},
-                   {Op::ITER_END, 0, 0},    {Op::CLEAR_LOCALS, 0, 3}, {Op::HALT, 0, 0}});
+                   {Op::CONST, 0, 0},       {Op::SET_INDEX_LOCAL, 0, 1},
+                   {Op::CONST, 0, 0},       {Op::ITER_BEGIN, 0, 0},   {Op::ITER_NEXT, 0, 85},
+                   {Op::ITER_END, 0, 0},    {Op::INC_LOCAL, 0, 0},    {Op::DEC_LOCAL, 0, 2},
+                   {Op::DROP, 0, 0},        {Op::CONST, 0, 0},        {Op::CONST, 0, 0},
+                   {Op::JUMP_IF_FALSE_COMPARE, 92, static_cast<std::uint32_t>(CompareOp::Less)},
+                   {Op::JUMP_IF_FALSE_COMPARE_LOCAL, 93, 0},
+                   {Op::CLEAR_LOCALS, 0, 3}, {Op::SWAP_INDEX_LOCAL, 0, 0}, {Op::HALT, 0, 0}});
     std::array<bool, static_cast<std::size_t>(Op::ITER_END) + 1> covered{};
     for (const auto ins : all.instructions)
         covered[static_cast<std::size_t>(ins.op)] = true;
@@ -302,12 +462,51 @@ MYB_TEST(bytecode_verify) {
 
     for (std::size_t i = 0; i < all.instructions.size(); ++i) {
         const auto op = all.instructions[i].op;
-        if (op != Op::CLEAR_LOCALS && op != Op::CHECK_FIELD && op != Op::ITER_NEXT) {
+        if (op != Op::CLEAR_LOCALS && op != Op::CHECK_FIELD && op != Op::ITER_NEXT &&
+            op != Op::INC_LOCAL && op != Op::DEC_LOCAL && op != Op::JUMP_IF_FALSE_COMPARE &&
+            op != Op::JUMP_IF_FALSE_COMPARE_LOCAL && op != Op::GET_INDEX_LOCAL &&
+            op != Op::SET_INDEX_LOCAL) {
             auto bad = all;
             bad.instructions[i].b = 1;
             rejects_both(std::move(bad.instructions));
         }
     }
+    // 自增/自减的结果模式只接受 0、1、2，槽位必须落在局部区。
+    for (const auto op : {Op::INC_LOCAL, Op::DEC_LOCAL}) {
+        rejects_both({{op, 0, 3}, {Op::HALT, 0, 0}});
+        rejects_both({{op, 3, 0}, {Op::HALT, 0, 0}});
+    }
+    // 下标融合指令的两个槽位都必须落在局部区，读取不消费操作数、写入消费一个。
+    for (const auto op : {Op::GET_INDEX_LOCAL, Op::SET_INDEX_LOCAL}) {
+        rejects_both({{op, 3, 0}, {Op::HALT, 0, 0}});
+        rejects_both({{op, 0, 3}, {Op::HALT, 0, 0}});
+    }
+    rejects_both({{Op::SET_INDEX_LOCAL, 0, 1}, {Op::HALT, 0, 0}});
+    accepts_both(unit_with({{Op::GET_INDEX_LOCAL, 0, 1}, {Op::DROP, 0, 0}, {Op::HALT, 0, 0}}), 1);
+    accepts_both(unit_with({{Op::CONST, 0, 0},
+                            {Op::SET_INDEX_LOCAL, 0, 1},
+                            {Op::HALT, 0, 0}}),
+                 1);
+    // 条件比较跳转的目标必须在单元内，比较种类必须是六种之一。
+    rejects_both({{Op::JUMP_IF_FALSE_COMPARE, 9, static_cast<std::uint32_t>(CompareOp::Less)},
+                  {Op::HALT, 0, 0}});
+    rejects_both({{Op::JUMP_IF_FALSE_COMPARE, 1, 99}, {Op::HALT, 0, 0}});
+    // 局部槽比较跳转的目标与站点都必须在单元表内，站点槽位与比较种类须有效。
+    rejects_both({{Op::JUMP_IF_FALSE_COMPARE_LOCAL, 9, 0}, {Op::HALT, 0, 0}});
+    rejects_both({{Op::JUMP_IF_FALSE_COMPARE_LOCAL, 1, 1}, {Op::HALT, 0, 0}});
+    auto bad_compare = unit_with({{Op::JUMP_IF_FALSE_COMPARE_LOCAL, 1, 0}, {Op::HALT, 0, 0}});
+    bad_compare.local_compares[0].rhs = 3;
+    rejects(std::move(bad_compare));
+    bad_compare = unit_with({{Op::JUMP_IF_FALSE_COMPARE_LOCAL, 1, 0}, {Op::HALT, 0, 0}});
+    bad_compare.local_compares[0].op = static_cast<CompareOp>(99);
+    rejects(std::move(bad_compare));
+    accepts_both(unit_with({{Op::JUMP_IF_FALSE_COMPARE_LOCAL, 1, 0}, {Op::HALT, 0, 0}}), 0);
+    accepts_both(unit_with({{Op::CONST, 0, 0},
+                            {Op::CONST, 0, 0},
+                            {Op::JUMP_IF_FALSE_COMPARE, 3,
+                             static_cast<std::uint32_t>(CompareOp::Less)},
+                            {Op::HALT, 0, 0}}),
+                 2);
     for (const auto op :
          {Op::DUP, Op::SWAP, Op::DUP2, Op::ROT3, Op::ROT4, Op::DROP, Op::CHECK_BOOL, Op::RETURN,
           Op::HALT, Op::GET_INDEX, Op::SET_INDEX})

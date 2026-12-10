@@ -33,7 +33,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 
 本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导；现行实现与验收记录见[需求覆盖表](../reports/需求覆盖表.md)。
 
-首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。随机数、计时、非阻塞按键及终端绘制仍是后续独立语言能力讨论；本稿不替它们决定游戏实现。
+首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；D90 的帧记录宿主与虚拟时钟、D91 的定时输入与帧时间旁文件已纳入，见[帧记录宿主](#帧记录宿主)。计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
 
 ## 模块、依赖与完整执行链
 
@@ -47,7 +47,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 | 字节码生成 | CheckedAst → CompiledProgram | 指令、副表、位置、容量分析；借用受保护 Heap 建常量 |
 | VM | CompiledProgram → 程序副作用或首错 | 动态运算、统一值区、显式帧、遍历及清理 |
 | 运行时与 Heap | Value/受控请求 → 对象、根与回收 | Value、Schema、受保护分配、非移动标记—清除 |
-| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 22 个内置、数值和文本辅助；HostIO 隔离平台 API |
+| 内置与宿主适配 | 实参 → 根槽结果/宿主副作用 | 37 个内置，含控制台交互与实时循环；数值和文本辅助；HostIO 隔离平台 API；帧记录宿主包装 HostIO，提供虚拟屏幕与时钟 |
 
 ```mermaid
 flowchart LR
@@ -77,6 +77,12 @@ flowchart LR
 生成完成后可释放 CheckedAst 与 AST；编译产物不得借用其名称或节点。统一边界在状态仍可用时保存诊断，随后执行无分配清理：结束活动遍历、清空帧/全局及编译临时根、销毁 VM；撤销 ProgramConstants 根；禁止后续 GC 并清空 Heap；再销毁 Heap、Program/Schema、SourceManager 和 RootRegistry。诊断记录只保存独立拥有的宿主文本副本及值类型元数据，不借用受管 Value；低内存时只保留固定首错记录。实际对象清空早于 Schema 销毁，根注销早于 Registry 销毁。
 
 Value 的普通赋值、参数和返回都复制值表示，对象引用保留共享；浅切片仅新建外层数组，只有显式 deep_copy 复制可变对象图。对象地址稳定与向量元素地址稳定是两回事；跨可能增长或回收的接口使用根和索引，不保留内部槽位地址。
+
+### 会话级运行时服务
+
+`RuntimeServices` 保存一次会话中跨内置调用仍然有效、且不属于受管对象图的宿主状态，当前只有伪随机序列状态。Session 拥有该对象，VM 借用并转交 `NativeContext`；对象不登记根、不参与 GC，回调只通过引用访问，不能保存引用或指针。
+
+`rand_int` 与 `seed` 操作同一个状态。构造函数用 `std::random_device` 与高精度计时值组合播种，`random_device` 不可用时退回计时值；`seed` 直接覆盖 64 位状态。序列使用 SplitMix64，`rand_int` 先按无符号跨度计算区间大小，再用拒绝采样消除取模偏差，最后按无符号加回下界，因此 `low`、`high` 取 Int64 两端时也不溢出。`seed` 只影响之后的调用，不改变已产生的值。新增时钟、终端状态等会话服务时扩展本对象，不为每个能力单独穿透构造链。
 
 ## 源码、位置与前端产物
 
@@ -251,7 +257,7 @@ std::unique_ptr<AstProgram> Driver::parse();
 
 ### 三遍检查与登记
 
-检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。多文件导入时，检查对象是导入加载器合并后的程序，第 1 遍收集的全局名称集合覆盖全部文件，跨文件重名按同一规则拒绝；导入环、导入读取与深度错误由加载器在进入检查前报告。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 22 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
+检查在全部解析成功后开始，覆盖未执行分支及未调用函数；遇首个检测到的失败终止，不承诺跨阶段挑出字节位置最靠前的错误。多文件导入时，检查对象是导入加载器合并后的程序，第 1 遍收集的全局名称集合覆盖全部文件，跨文件重名按同一规则拒绝；导入环、导入读取与深度错误由加载器在进入检查前报告。第 1 遍按顶层源码顺序收集函数、结构和顶层直接 `let` 的名称，结合 37 个内置及 `Int64/Float64/Bool/String/Array` 检查全局名称冲突；函数/结构取得稳定编号。这里收集 `let` 只是声明合法性检查，既不建立运行时全局绑定，也不预置其初始化状态。
 
 第 2 遍在所有结构名已知后检查结构字段：同一结构不得重复字段名；类型只能是五个已支持基类型或已登记结构，允许一个 `?`。保存字段声明顺序及解析后的 `FieldType{base_kind, optional_struct_id, nullable}`，支持前向、自身和相互引用；不构造实例，不追踪递归展开，不将 `Null` 当基类型。函数固定形参数量来自有序参数列表，不在登记时执行函数体。
 
@@ -316,9 +322,10 @@ show();
 |---|---|
 | `CompiledProgram` | 名称池、结构表、函数表、代码单元表、顶层单元编号 |
 | `FunctionInfo` | 名称编号、形参数量、代码单元编号、声明位置 |
-| `CodeUnit` | 指令、常量、逐指令源码范围、调用点、构造方案、遍历站点、容量元数据 |
+| `CodeUnit` | 指令、常量、逐指令源码范围、调用点、构造方案、条件比较站点、遍历站点、容量元数据 |
 | `CallSite` | 目标名称编号、实参数量；数量是否合法由目标类别决定（用户函数精确匹配，内置按描述表数量范围）；错误位置由对应指令映射提供 |
 | `ConstructionPlan` | 类型名称编号、按源码顺序排列的字段名称编号 |
+| `LocalCompare` | 条件比较的两个已初始化局部槽位与比较种类；只由条件位置生成 |
 | `IterationSite` | 循环变量局部槽位编号；循环清理范围留在生成期信息中 |
 
 名称池建议用 `vector<string>` 与 `unordered_map<string, NameId>`，编号取得后只按编号访问，不借用可增长容器元素地址。结构表是 `vector<unique_ptr<StructSchema>>`，保证 Schema 地址稳定；函数/单元表为各自的 vector。每单元副表同样用 vector，构造方案字段不去重，以保留运行时重复字段检查。
@@ -409,6 +416,8 @@ Value 复制只复制标量或对象引用，所有可能分配的结果使用�
 | CHECK_BOOL | 均为0 | 1→1，严格检查栈顶 Bool |
 | JUMP | a=目标指令号 | 0→0，无条件转移 |
 | JUMP_FALSE / JUMP_TRUE | a=目标指令号 | 1→0，检查 Bool 后按值转移 |
+| JUMP_IF_FALSE_COMPARE | a=目标指令号，b=比较种类 | 2→0，按 MYB 规则比较两个操作数，结果为假时转移 |
+| JUMP_IF_FALSE_COMPARE_LOCAL | a=目标指令号，b=比较站点号 | 0→0，读取站点两个已初始化局部并按 MYB 规则比较，结果为假时转移 |
 | PRECALL | a=调用点号 | 0→0，运行时目标及数量预检 |
 | CALL | a=调用点号 | k→1，用户帧切换或宿主统一入口 |
 | RETURN | 均为0 | 1→调用者1，保护返回值并统一收尾 |
@@ -419,18 +428,24 @@ Value 复制只复制标量或对象引用，所有可能分配的结果使用�
 | BUILD_STRUCT | a=构造方案号 | k→1，按已检查字段值创建实例 |
 | GET_FIELD | a=字段名称号 | 1→1，按实际结构查字段 |
 | GET_INDEX | 均为0 | 2→1，接收对象、索引求完后检查读取 |
+| GET_INDEX_LOCAL | a=接收者槽，b=下标槽 | 0→1，读取两个已初始化局部后按 GET_INDEX 规则检查读取 |
 | GET_SLICE | a=起/止存在位 | 1+m→1，端点求完后检查并新建切片 |
 | SET_FIELD | a=字段名称号 | 2→0，右值在下、接收对象在上，检查后写入 |
 | SET_INDEX | 均为0 | 3→0，右值、接收对象、索引，检查后写入 |
+| SET_INDEX_LOCAL | a=接收者槽，b=下标槽 | 1→0，消费右值，读取两个已初始化局部后按 SET_INDEX 规则检查写入 |
+| INC_LOCAL / DEC_LOCAL | a=槽位，b=结果模式 | 0→0 或 0→1，读取已初始化局部、加减常量 1 并写回；b 为 0/1/2 时分别不产生结果、产生新值（前缀）、产生旧值（后缀） |
 | ITER_BEGIN | a=遍历站点号 | 1→0，核验来源并安全登记活动遍历 |
 | ITER_NEXT | a=站点号，b=耗尽目标 | 0→0，成功时建立本轮变量，否则转移 |
 | ITER_END | a=站点号 | 0→0，结束当前对应遍历，恰好解除一次 |
 
-DUP2、SWAP、ROT3、ROT4 只复制或重排既有操作数 Value，不分配对象、不检查类型、不触发 GC；容量核验器按上表计算其栈效应。复合赋值与 `++`/`--` 的写入序列依赖这些指令，见第 6 节。
+DUP2、SWAP、ROT3、ROT4 只复制或重排既有操作数 Value，不分配对象、不检查类型、不触发 GC；容量核验器按上表计算其栈效应。复合赋值与 `++`/`--` 的写入序列依赖这些指令，见第 6 节。INC_LOCAL/DEC_LOCAL 是同一序列在已初始化局部目标上的等价融合，不引入类型专用或自适应规则。
+
+GET_INDEX_LOCAL 与 SET_INDEX_LOCAL 是“读取两个词法上已初始化的局部再执行既有下标语义”的等价融合，与 INC_LOCAL 同属操作数寻址形式，不引入类型专用规则。接收者与下标都是名称、且都解析到已初始化局部时生成；两个槽位的读取不会失败，非数组接收者、索引类型与越界仍由通用路径报告，错误范围取访问范围。SET_INDEX_LOCAL 只在普通赋值的最终写入位置生成：右值求完后才定位目标，两个局部槽的读取不产生副作用，求值顺序与原序列一致；复合赋值与 `++`/`--` 在右值之前定位目标，保持原序列。未初始化名称、全局名称以及含字段、元素或函数调用的接收者与下标不融合。
 
 UNARY、BINARY、COMPARE 使用通用动态分派，首版 VM 主循环推荐标准 C++ switch。
 操作函数可以包含整数等简单快速分支；不生成类型专用或自适应指令。
 整数溢出、向下整除、非有限浮点、严格 Bool 及跨数值比较统一调用语义辅助函数。
+两个 Int64 的 BINARY/COMPARE 由 VM 直接调用同一标量辅助函数，不复制类型规则，也不改变错误消息与位置。
 不得借助 C++ 带符号溢出、隐式 bool 转换或有损 int→double 比较实现语言规则。
 清理不运行 MYB 回调、不分配受管对象、不触发 GC，也不抛出二次异常。
 
@@ -438,6 +453,7 @@ UNARY、BINARY、COMPARE 使用通用动态分派，首版 VM 主循环推荐标
 
 普通二元表达式依次生成左、右，再生成运算；两侧尚未求完不提前查类型。
 访问表达式依次生成接收对象及显式索引/端点，再生成对应 GET 操作。
+接收对象与下标都是已初始化局部名称时，访问生成同义的 GET_INDEX_LOCAL，普通赋值的最终写入位置生成 SET_INDEX_LOCAL；其余形状保持原序列。
 切片 a 的两个存在位区别端点省略与显式 null，不能用 null 代替省略标记。
 读取使用原接收对象当时的长度；端点副作用可以合法修改其当前内容。
 每层嵌套访问独立完成：内层访问错误立即停止，外层表达式不再执行。
@@ -473,11 +489,15 @@ UNARY、BINARY、COMPARE 使用通用动态分派，首版 VM 主循环推荐标
 
 这些序列不改变普通赋值的生成顺序；`AssignStmt` 携带可空复合赋值运算种类，`IncrementExpr` 携带前后缀标记与自增/自减标记。切片目标、计算结果与自增结果不能作为写入目标，已在结构检查拒绝，生成器无需为它们生成非法写入序列。
 
+当 `++`/`--` 或 `x += 1`/`x -= 1` 的目标名称解析为词法上已初始化的局部时，生成器用 `INC_LOCAL`/`DEC_LOCAL` 替代上表序列。形参、带初始化器的 `let` 与 `for` 循环变量在初始化之后算作已初始化；`let x;` 之后的名称即使被赋值也不判定为已初始化，避免把可能未建立的绑定当成可读。融合指令的源码范围取运算符位置：读取已证明不会失败，因此不必为名称位置保留第二个范围；加减溢出的位置与二元运算一致。未初始化目标、Float64 字面量、全局名称以及字段/元素目标仍按原序列生成，求值顺序与错误位置不变。
+
 ### 7. 短路与分支
 
 if/while 条件生成表达式，再由条件跳转严格检查 Bool 并消费条件。
 `left && right` 生成 left、DUP、JUMP_FALSE end、DROP、right、CHECK_BOOL。
 `left || right` 将上式条件跳转改为 JUMP_TRUE，其余相同。
+在 if/while/do-while 的条件位置，生成器直接产生分支：比较生成 JUMP_IF_FALSE_COMPARE，`&&` 的两侧各自生成到同一出口的假跳转，不再把 Bool 物化到操作数栈；非比较操作数仍求值后由 JUMP_FALSE 严格检查 Bool，错误范围取 `&&` 运算符或条件表达式。非条件位置（例如赋值右侧）仍按上述短路序列生成。
+比较的两个操作数都是词法上已初始化的局部名称时，生成器在单元的条件比较站点中登记两个槽位与比较种类，并生成 JUMP_IF_FALSE_COMPARE_LOCAL；两个槽位读取不会失败，比较结果与错误分类、范围仍取比较运算符位置。其余操作数形状保持原“求值 + 比较跳转”序列。
 条件跳转消费复制的条件；短路路径保留原 Bool，另一条路径丢弃它再计算右侧。
 因此两个正常汇合路径均留下一个 Bool，右侧未执行时不发生其运行时检查。
 分支与循环条件的语法/结构检查仍覆盖所有分支，不被短路取消。
@@ -522,7 +542,7 @@ CHECK_FIELD 复用准备的槽编号，字段动态值的类型检查及提升�
 每个连通代码片段均作结构检查；不可达片段以生成期记录的语句边界栈深 0 为种子核验，标签后的表达式内部深度继续传播。没有入口的死代码不贡献本次入口可达最大栈深，但也不能隐藏坏操作数或未修补标签。
 最大正常深度记为 max_operand；局部数来自布局，不根据推测类型或执行结果缩减。
 RETURN、HALT 没有本单元正常后继，运行错误也不加入普通汇合。
-检查器还核对 PRECALL 配对、构造字段检查顺序及 ITER 生命周期对应关系。
+检查器还核对 PRECALL 配对、构造字段检查顺序、条件比较站点及 ITER 生命周期对应关系。
 这些是内部生成结果检查，不读取用户运行值，不提前报告名称、初始化、动态类型或边界错误。
 
 ### 10. 统一值区与显式帧
@@ -548,6 +568,7 @@ VM 增长 Value、状态和帧存储前检查尺寸计算与宿主容器上限�
 增长或准备失败时，旧帧边界及 sp 仍描述完整有效状态，未提交的新槽不作为根。
 首版不对总递归深度作编译预测；实际帧/值区容量和分配由资源边界统一核验。
 操作处理代码只在不会增长的短区间临时借用槽位，之后按帧索引重新取得。
+VM 在连续分派区间缓存活动帧、代码单元与值区首地址；CALL/RETURN 可能改变帧表、当前单元或值区容量，之后必须重新取得这些借用。
 
 ### 11. 用户函数进入
 
@@ -897,7 +918,7 @@ pop/remove_at 先完成类型、索引与活动遍历检查，再把将移出的
 只有结果已经有根才删除原数组槽，因而对象不会在“已移出但尚未返回”期间失去保护。
 数组元素替换同样先保护右值和定位所需对象，才执行无隐式深拷贝的 Value 写入。
 
-str/print/write 共享一个确定性显示器，使用显式工作栈与当前路径对象集合，避免宿主递归。
+str/print/write 共享一个确定性显示器。标量、顶层 String 与 Range 直接写入文本，不建立工作区；Array 与结构使用显式工作栈与当前路径对象集合，避免宿主递归。
 路径集合只在进入复合对象时加入、退出时删除；重新遇到路径中对象才显示 <cycle>。
 已经离开路径的共享子对象可以再次展开，不能使用全局 visited 集合把共享误判为循环。
 显示期间不调用 MYB、单线程不变更对象图，保护输入根即可保持整个可达图有效。
@@ -921,8 +942,7 @@ struct BuiltinDescriptor {
 };
 ```
 
-只登记规范已确认的 22 项：len/range/append/insert/pop/remove_at/deep_copy/print/write/read_line。
-以及 int/float/str/try_int/try_float/assert/read_text/write_text/split/join/trim/split_lines。
+只登记规范已确认的 32 项：len/range/append/insert/pop/remove_at/deep_copy/print/write/read_line，int/float/str/try_int/try_float/assert/read_text/write_text/split/join/trim/split_lines，sqrt/rand_int/seed，以及 read_key/screen_begin/screen_end/screen_clear/screen_size/screen_draw/screen_flush。
 除 `range` 的 `arity=1、max_arity=3` 外，其余内置的 `max_arity` 为 0（即精确数量）；`range` 是唯一接受可变数量的接口，0 或 4 个实参在 PRECALL 报参数数量错误。
 名称和数量范围放静态表，具体解析/数组/文本/文件实现分别组织，不在 VM 分派巨型名称分支。
 NativeContext 建议仅借用 Heap、RootRegistry、HostIO 以及当前 MYB 调用位置/诊断上下文。
@@ -978,9 +998,9 @@ MYB 自己先验证完整数字文法，源码模式不允许符号/首尾空白
 
 数值验证须包含精确半途值、最大有限值、最小次正规值、下溢到正负零、2^53 邻域、Int64 两端，以及定点/科学阈值两侧。期望位模式和文本独立给定；随机有限位模式补充回读检查，不能仅凭 round-trip 成功证明已经满足“最短、最近、偶数”的全部选择条件。
 
-## 22 个内置的实现责任
+## 37 个内置的实现责任
 
-所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。22 个内置保持全局 prelude：多文件导入不改变内置名称集合、调用方式或受保护名称规则，也不引入模块访问语法。
+所有内置按统一 NativeFn 交接，不返回裸未保护对象。参数个数见静态描述表，名字/类型/行为以语言规范 §9 为唯一语义依据。37 个内置保持全局 prelude：多文件导入不改变内置名称集合、调用方式或受保护名称规则，也不引入模块访问语法。控制台接口共 12 个：D87/D88 的七个（`read_key`、`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`）见语言规范第 9.4 节，D89 的五个（`poll_key`、`key_down`、`now_ms`、`sleep_ms`、`text_width`）见第 9.5 节，均由 `src/builtins/console_builtins.cpp` 实现并按同一 NativeFn 交接。
 
 | 实现组 | 固定数量 | 关键实现责任 |
 |---|---|---|
@@ -992,8 +1012,12 @@ MYB 自己先验证完整数字文法，源码模式不允许符号/首尾空白
 | assert | 2 | 全部实参先求完，再检查 Bool/String，失败保留消息 |
 | read_text / write_text | 1 / 2 | UTF-8、一次 BOM、原换行、Unicode 路径、关闭及部分副作用 |
 | split / join / trim / split_lines | 2 / 2 / 1 / 1 | 新对象结果与根；既定空片段/空白/行分隔符规则 |
+| sqrt / rand_int / seed | 1 / 2 / 1 | Int64 提升后调用 libm；共用会话级序列状态；统一类型、算术与区间错误 |
+| poll_key / key_down / now_ms / sleep_ms / text_width | 0 / 1 / 0 / 1 / 1 | 非阻塞取键与按下状态；QPC 单调毫秒；至少等待与分块；显示列宽复用 console_layout |
 
 join 在创建结果前逐项确认所有元素是 String，并以 checked 算术求容量；创建结果期间参数数组保活。split/split_lines 的输出数组先根接管，每个新片段通过临时根交接后再追加；普通宿主 vector 不能隐含充当片段根。trim/split 不对输入做 Unicode 规范化；split_lines 的单 CR **始终是内容**，不受 Q01 源码换行建议影响。
+
+sqrt 接受 Int64 或 Float64：Int64 先转 Float64，可能舍入；负零保留符号，负值报 `[Arithmetic]`。结果由 libm 计算，不再做一轮自有舍入。rand_int/seed 只读写 `RuntimeServices` 中的序列状态，不分配对象、不登记根；`rand_int` 的类型检查先于区间检查，`low > high` 报 `[Range]`，`seed` 成功返回 null。
 
 `len(range)` 计算元素个数时不遍历区间：先按端点和步长做 checked 差与整除，结果须可表示为 Int64，否则报 `[Range]` 运行错误。`deep_copy(range)` 与 `str(range)` 按规范处理同一不可变值，Range 没有需要复制的子对象。
 
@@ -1003,7 +1027,7 @@ join 在创建结果前逐项确认所有元素是 String，并以 checked 算�
 
 ### 平台接口
 
-HostIO 为单会话对象，保存启动工作目录和标准流状态；VM、内置、诊断与导入加载器只调用它，不直接使用 Windows API。建议方法为 `read_entry(path)`、`read_import(path, base_directory)`、`read_line(Utf8Sink&) -> LineStatus`、`read_text(path, Utf8Sink&)`、`write_text(path, utf8)`、`write_stdout(utf8, append_lf)`、`write_stderr(utf8)`。LineStatus 仅区分 Line/End；read_entry 与 read_import 返回拥有存储的原字节与解析后的绝对路径。read_import 按 base_directory 解析导入文件的相对路径，失败只抛 IoFailure、不记录 EntryIO。平台模块不认识 Value、RootedValue 或 Heap，不负责 MYB 类型检查和对象构造。
+HostIO 为单会话对象，保存启动工作目录和标准流状态；VM、内置、诊断与导入加载器只调用它，不直接使用 Windows API。建议方法为 `read_entry(path)`、`read_import(path, base_directory)`、`read_line(Utf8Sink&) -> LineStatus`、`read_text(path, Utf8Sink&)`、`write_text(path, utf8)`、`write_stdout(utf8, append_lf)`、`write_stderr(utf8)`、`poll_key() -> KeyPoll`、`key_down(key)`、`now_ms()`、`sleep_ms(ms)`。LineStatus 仅区分 Line/End；read_entry 与 read_import 返回拥有存储的原字节与解析后的绝对路径。read_import 按 base_directory 解析导入文件的相对路径，失败只抛 IoFailure、不记录 EntryIO。平台模块不认识 Value、RootedValue 或 Heap，不负责 MYB 类型检查和对象构造。
 
 Utf8Sink 的接口仅为按长度 `append(std::span<const char>)`，允许传播故障；内置桥接用 TextBuilder 实现它，故输入增长仍经受控入口，可能 GC。平台层只保持 OS/编码状态完整，不借用 VM 槽位。read_line 得到 Line 或 read_text 成功后，由内置桥接调用 `Heap::make_string(..., out)`；End 由桥接写 null。HostIO 抛含错误种类/OS 代码的宿主 IoFailure，不自身决定 MYB 退出状态；入口读源将打开/读取失败映射为 2，导入读源失败由加载器映射为前端 I/O 错误 1，内置将操作失败映射为 1，容量/实际分配失败仍交统一边界映射为 3。
 
@@ -1025,13 +1049,88 @@ write_text 使用覆盖/创建方式打开普通文件，严格 UTF-8 字节写�
 
 stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控制台。低资源降级只尝试固定 ASCII 消息；若 stderr 本身已失败，不递归报告它的失败。程序内 I/O 故障与宿主诊断通路故障的分类按下一节处理。未来 Linux 在 HostIO 后增加 UTF-8 字节实现即可，不改 Value 或语言语法；本稿不声称已支持 Linux。
 
+### 控制台几何、绘制与文本宽度
+
+`HostIO` 新增 `KeyEvent`、`KeyPoll`、`KeyStatus`、`ScreenSize`、`poll_key`、`key_down`、`now_ms`、`sleep_ms`，并保留 `read_key` 与七个屏幕方法（`screen_begin`、`screen_end`、`screen_clear`、`screen_size`、`screen_draw`、`screen_flush`）。默认实现为 `read_key`/`poll_key` 立即返回 End、`key_down` 返回 false、`now_ms` 使用 steady_clock、`sleep_ms` 分块调用 sleep_for、屏幕方法空操作、`screen_size` 返回 `{80, 25}`；`WindowsHostIO` 覆盖全部方法；`MemoryHostIO` 覆盖为脚本化按键/按下状态、虚拟时钟、后台绘制、可见画面、发布计数与页面状态。
+
+可见区坐标以窗口左上为 0 基，安全区为列 `0..width-2`、行 `0..height-2`。每次绘制重新查询窗口与缓冲尺寸，取窗口与缓冲的较小值再减一列一行作为裁剪边界；列坐标按显示宽度推进。宽字符占 2 列、组合符占 0 列、其他字符占 1 列，范围表与语言规范第 9.4 节一致；裁剪在平台层完成，不拆分宽字符。绘制只写一行，不换行、不滚动。
+
+绘制使用 `SetConsoleCursorPosition`、`SetConsoleTextAttribute`、`WriteConsoleW`，按连续列合并写入，不依赖全局颜色状态。`screen_clear` 使用 `FillConsoleOutputCharacterW` 与 `FillConsoleOutputAttribute`，随后把光标移回可见区左上。`screen_size` 使用 `GetConsoleScreenBufferInfo` 的可见窗口矩形。页面内的清屏与绘制把目标句柄换为后台页面缓冲，成功后设置脏标记；页面外仍直接写可见页面缓冲。
+
+### 双缓冲与帧发布
+
+`WindowsHostIO` 为页面保存可见页面缓冲与后台页面缓冲两个句柄，并记录脏标记、发布缓冲与已分配单元容量。`screen_begin` 在可见页面之后创建与可见窗口同尺寸的后台缓冲，两者各清屏一次，并把全部行标脏；任一创建或尺寸设置失败走与 D87 相同的恢复路径。页面状态与输入缓冲、恢复顺序共用同一对象，析构与控制台中断处理仍走同一恢复函数。
+
+`screen_flush` 的执行顺序：
+
+1. 无页面、非控制台或脏标记为 false 时返回，不产生任何终端输出。
+2. 分别查询可见页面与后台缓冲的 `GetConsoleScreenBufferInfo`，取两个可见窗口列数与行数的较小值；复制区域从各自可见窗口左上角开始，因此窗口缩放后不会写出任一缓冲的范围。
+3. 比较本次可见窗口尺寸与行列起点和上次成功发布的值；首帧或尺寸/位置变化时把全部行标脏，避免旧行号错位。
+4. 按单元数复用发布缓冲（`std::vector<CHAR_INFO>`），容量不足时重新分配；分配失败作为宿主分配故障上抛。
+5. 按行扫描脏标记，把连续脏行合成区段；每段用 `ReadConsoleOutputW` 读回后台缓冲、再用 `WriteConsoleOutputW` 一次写入可见页面。实现不做逐单元写入，也不重绘未标脏的行。
+6. 全部区段写入成功后清除脏标记；读回或写入失败报 `[IO]` 并保留脏标记，脚本可在同一次运行中重试。
+
+`screen_clear` 把后台缓冲的全部行标脏；`screen_draw` 只标脏成功绘制字符所在的行，空裁剪与安全区外的绘制不标脏。窗口尺寸变化、`screen_begin`、首帧与发布失败后保守标脏全部行。脏行发布只改变输出量，可见结果与整帧发布逐单元一致；整帧清屏的脚本仍发布整帧。
+
+发布不改变可见页面的光标位置、控制台属性或输出代码页，也不调用 `SetConsoleActiveScreenBuffer`。`MemoryHostIO` 用后台绘制记录、可见绘制记录、可见单元网格、脏行历史与发布计数表达同一语义，供内部测试区分“已暂存”“已发布”和“本次只发布了哪些行”。
+
+### 单键输入、页面会话与恢复
+
+输入缓冲状态 `input_bytes_`、`input_wide_`、`input_started_`、`input_console_`、`input_end_` 与 `read_line` 共用。`read_key` 先消费 `input_wide_` 中已缓冲的码点；控制台路径再临时切换原始模式并调用 `ReadConsoleInputW`，只接受 `KEY_EVENT` 与按下事件；管道路径从 `input_bytes_` 消费一个完整 UTF-8 码点。原始模式保留系统对 Ctrl+C 的处理，切换与恢复由 RAII 完成；临时切换不覆盖页面进入时保存的恢复模式。键名映射表集中一处：控制台按虚拟键与字符映射，管道按 UTF-8 码点映射，CR/LF 都映射为 `enter`。无字符按键事件（修饰键、锁定键、输入法处理键及其他未命名键）被跳过并继续等待下一个按键，`unknown` 只用于无法命名的控制字符；这样一次物理按键不会先返回一个 `unknown`。管道 EOF 与断管返回 End，其他失败报 `[IO]`，非法 UTF-8 报 `[Encoding]`。
+
+页面状态由 `WindowsHostIO` 持有：活动缓冲句柄、可见页面缓冲句柄、后台页面缓冲句柄、脏标记与脏行、发布缓冲、原光标信息、原控制台属性、原输出代码页、原始输入模式。`screen_begin` 保存状态，创建与可见窗口同尺寸的可见页面缓冲并切换过去、隐藏光标、清屏，再创建后台缓冲并清屏，随后把输出代码页设为 UTF-8。页面内清屏与绘制只改后台缓冲，`screen_flush` 才发布脏行；`screen_end` 不发布未提交画面。`screen_end` 与析构按“活动缓冲→光标→属性→输出代码页→输入模式”的顺序恢复，并关闭可见页面缓冲与后台缓冲，清空页面句柄、发布缓冲容量与脏标记。同一会话只支持一层页面：第二次 `screen_begin` 与未进入页面的 `screen_end` 为空操作。运行时错误与断言失败由 `Session` 在输出诊断前调用 `screen_end`，诊断因此落在恢复后的原缓冲，shell 提示不会覆盖诊断；`WindowsHostIO` 析构仍作为最后兜底。`screen_begin` 时登记控制台中断处理，`screen_end` 时撤销；处理程序先恢复页面与输入模式，再交回系统默认处理。
+
+### 时钟、非阻塞按键与实时循环
+
+`now_ms` 在 `WindowsHostIO` 中使用 `QueryPerformanceCounter` 与 `QueryPerformanceFrequency`：先分别取整秒与余数再换算毫秒，避免计数器乘 1000 的 64 位溢出；保存上次返回值，保证同一会话内不回退。`HostIO` 默认实现使用 `std::chrono::steady_clock`，`MemoryHostIO` 返回可设置的虚拟毫秒并由 `sleep_ms` 推进，内部测试不等待真实时间。QPC 查询或读取失败映射为 `[IO]`。
+
+`sleep_ms` 在正式宿主使用 `Sleep`，按 60000 ms 分块避免长请求转换截断；`0` 调用 `Sleep(0)` 让出时间片。`HostIO` 默认实现使用 `sleep_for` 分块。页面进入时调用 `timeBeginPeriod(1)` 提高等待精度，`restore_console` 统一调用 `timeEndPeriod(1)`；`screen_end`、析构、运行时错误与 Ctrl+C 共用该恢复路径。
+
+页面进入时保存输入模式并切换为 `ENABLE_PROCESSED_INPUT | ENABLE_WINDOW_INPUT`：保留 Ctrl+C 处理，同时接收窗口焦点事件并关闭行输入与回显。页面期间 `read_line` 因此按原始模式读取可用字符，不再等待整行；实时循环不应把 `read_line` 与 `read_key`/`poll_key` 混用，页面退出恢复行模式。`poll_key` 控制台路径不再切换模式：先交出挂起的重复按键、`key_down` 已取出的待交出按键和 `input_wide_` 中已缓冲的码点，再用 `GetNumberOfConsoleInputEvents` 查询队列；没有事件返回 `None`，有事件时逐条调用 `ReadConsoleInputW`。
+
+每条控制台记录由统一翻译函数处理：`FOCUS_EVENT` 失去焦点时清空按键状态；`KEY_EVENT` 抬起时按虚拟键码清除对应键名；按下时先按虚拟键映射功能键名，再按字符映射字符键名，`key_names_[虚拟键码]` 记录当前按下的键名；自动重复按 `wRepeatCount` 展开为多次待交出文本；非 BMP 字符用高/低代理项配对，无法配对时交出 `unknown`。`key_down` 先排空当前可用事件（可返回按键进入待交出缓冲，不丢弃）再扫描键名表。页面退出、失焦、Ctrl+C 与错误恢复清空按下状态与挂起重复；`read_key` 先消费同一待交出缓冲，保持与 `poll_key`、`key_down` 的事件顺序。
+
+管道与文件路径的 `poll_key` 先用 `GetFileType` 判断：管道用 `PeekNamedPipe` 查询可读字节，零字节立即返回 `None`，`ERROR_BROKEN_PIPE`/`ERROR_HANDLE_EOF` 置结束状态；其他句柄按普通读取判断。缓冲中不足一个完整 UTF-8 码点时若尚未 EOF 返回 `None`，EOF 时按 `[Encoding]` 报告截断，首字节非法同样报 `[Encoding]`。`key_down` 在管道与文件输入上恒为 false。
+
+`text_width` 由 `console_builtins.cpp` 调用 `console::decode` 与 `console::display_width` 累加列数，先拒绝 U+0000–U+001F/U+007F，复用 `screen_draw` 的宽度分类，不新增字体或终端查询。`poll_key`/`key_down` 把文本交给 `Heap` 或直接构造 Bool；`sleep_ms` 先检查负数再调用宿主；`now_ms` 直接返回 Int64。
+
+帧节奏属于脚本层约定：30 fps 固定截止时间 `next = next + 33`，迟到帧不追帧；世界逻辑 tick 100 ms 与渲染解耦；动画位置按 `now_ms` 插值，输入队列长度 1。解释器不提供帧调度器、动画对象或垂直同步，`examples/console_realtime.myb` 用整帧重绘验证该约定。
+
+### 控制台错误映射
+
+参数类型或数量错误报 `[Type]`，颜色超出 0–15、文本含控制字符、`sleep_ms` 负数报 `[Range]`，控制台 API 失败、后台缓冲读回或发布失败、时钟查询或等待失败报 `[IO]`，管道非法 UTF-8 报 `[Encoding]`；字符串、返回数组与发布缓冲分配失败为资源错误。行、列越界不报错，按安全区裁剪。非控制台路径在完成参数检查后返回默认行为，保证管道测试确定，屏幕方法不产生输出。
+
+### 帧记录宿主
+
+D90 与 D91 的帧记录入口由 CLI 选择，不改变 VM、字节码、编译器、内置或 `NativeContext`。平台层新增 `src/platform/frame_contract.hpp`、`frame_screen.*`、`frame_input.*` 与 `frame_host_io.*`；代码入口在 `src/main.cpp` 与 `src/cli/options.cpp`。
+
+`FrameScreen` 保存可见/后台单元网格，构造时固定尺寸并校验宽高 1–1000、总单元不超过 100000。`begin` 重置两个画面并标脏；`draw` 复用 `console::clip_line`，超出安全区与宽字符裁剪规则与正式宿主一致；`flush` 把后台提交到可见；`render_frame` 按语言规范第 9.6 节生成帧头与固定行。单元只保存文本与宽字符占位，颜色由内置校验后丢弃，v1 帧记录不保存颜色。
+
+`FrameHostIO` 继承 `HostIO` 包装正式宿主：屏幕方法、`now_ms`/`sleep_ms` 与可选的按键输入被替换，其余方法全部转交。虚拟时钟从 0 开始，`sleep_ms` 饱和推进、不真实等待；`screen_size` 返回配置尺寸；`screen_begin`、`screen_end`、`screen_clear`、`screen_draw`、`screen_flush` 只操作虚拟屏幕，不触碰真实控制台。`screen_flush` 在后台有修改时提交并追加一帧与一条虚拟时间，无修改或页面外为空操作。
+
+#### 输入脚本与按键调度
+
+`src/platform/frame_input.*` 定义 `FrameInputEvent{at, action, key}`、`FrameInputAction::Down/Up/Tap`、`FrameInputError{line, kind}` 与 `parse_frame_input`。解析接受 UTF-8 文本，每行 `时间 键名 动作`；时间是非负十进制 Int64，文件按时间不减，同一时间保持文件顺序；空行与首个非空白字符为 `#` 的行忽略。键名与 `read_key`/`poll_key` 一致：ASCII 字母规范化为小写，命名键为 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`，其他键必须是单个可打印码点。字段数量、时间、键名、动作与时间顺序错误返回首个错误的 1 基行号与分类，由 `main.cpp` 输出 `myb: usage error: input script <路径>:<行>: <原因>` 并退出 2。
+
+启用输入脚本时，`FrameHostIO` 保存事件游标、待交出按键队列与按住键列表。`poll_key`、`read_key`、`key_down` 与 `sleep_ms` 在到达某一虚拟时刻时先投递所有 `at <= 当前虚拟时间` 的事件：`Down` 交出按键并加入按住列表，`Up` 清除该键的全部按住记录，`Tap` 只交出按键。`poll_key` 每次最多交出一个且不推进时间；`key_down` 不消耗待交出按键；`read_key` 在没有待交出按键时把虚拟时间推进到下一事件并继续寻找可交出按键，没有更多事件时返回输入结束。未启用输入脚本时三个接口完全转交被包装宿主，`read_line` 始终读 stdin。
+
+#### 帧时间旁文件
+
+`FrameHostIO` 在每帧成功追加到帧文本后，追加一行 `frame <序号> <clock_>` 到 `myb-frame-times 1` 文本；帧号与帧文本共用 `next_frame_`。`write_frame_times` 先检查时间记录条数等于帧数，不相等抛 `std::logic_error`，由统一边界映射为内部故障 3；零帧只写文件头。`main.cpp` 在命令结束后先写帧文件，再写时间文件：程序成功时任一写入失败输出固定诊断并返回 3；程序已失败时保留首错与退出码，帧文件失败后不再尝试时间文件。
+
+`main.cpp` 在启用输入脚本时先通过正式宿主 `read_text` 读取 UTF-8 文件并解析，全部成功后才构造 `FrameHostIO`，因此格式与读取错误都不会执行 MYB 程序。构造时把事件表移动进宿主；未启用时使用原构造路径。帧文本仍以 `myb-frames 1\n` 开始，追加前检查 64 MiB 上限；超出抛 `std::length_error`，由统一边界映射为 Resource/Capacity 3。
+
+CLI 增加 `--frames <file>`、`--frames-size <WxH>`、`--frame-times <file>` 与 `--input-script <file>`：选项顺序不限；`--check` 与 `--frames` 冲突，`--frames-size`、`--frame-times`、`--input-script` 缺少 `--frames`、重复选项、路径为空、尺寸格式或范围无效均为用法错误 2。默认 80×25；宽高 1–1000，总单元不超过 100000。`--frames` 总是进入无头模式，不依赖 stdout 是否为控制台。
+
+默认非控制台行为、D87–D89 的页面与输入语义、37 个内置与受保护名称不变；帧记录只在选项存在时启用。内部测试覆盖虚拟屏幕渲染、发布、时钟、输入解析与调度、帧时间记录、宿主转交与上限；黑盒分组 `tests/blackbox/frames/` 与 `tests/blackbox/animation/` 使用 `frames_file`/`frames_size`/`frame_times_file`/`input_script` 字段与 `expect_files` 逐字节比较，驱动把差异定位到字节、行、帧与行号。`tools/frames.py` 是离线查看器，不参与解释器执行。
+
 ## CLI、诊断与统一边界
 
 ### 命令行具体规则
 
-本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --help`、`myb --version`；`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。--check 不重复，必须在文件前；help/version 单独使用，不能与文件或其他模式混合。未知选项、多文件、无文件和其他多余参数为用法故障 2。语言 0.5 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。
+本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --frames <file> --frames-size <WxH> --frame-times <file> --input-script <file> <file>`、`myb --help`、`myb --version`；选项顺序不限，`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。`--check` 不重复；`--check` 与 `--frames` 冲突；`--frames-size`、`--frame-times` 与 `--input-script` 依赖 `--frames`；help/version 单独使用，不能与文件或其他模式混合。未知选项、重复选项、尺寸无效、多文件、无文件和其他多余参数为用法故障 2。语言 0.7 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。输入脚本内容错误在运行前按用法错误 2 拒绝，诊断包含脚本路径、1 基行号与固定原因。
 
-版本显示 `myb 0.4.0 (language 0.5)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
+版本显示 `myb 0.9.0 (language 0.7)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入、控制台交互（单键阻塞/非阻塞、按下状态、页面、双缓冲与脏行发布、颜色）、实时循环接口（时钟、等待、显示宽度）与帧记录模式及其帧时间、输入脚本选项。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
 
 | 退出状态 | 分类 |
 |---|---|
@@ -1133,7 +1232,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 
 每个用例在独立子进程和临时工作目录执行 MYB 脚本，默认超时 5 秒，case 可显式增加。Python 使用参数列表和二进制 stdin/stdout/stderr 捕获，不经 shell、不做换行/编码粗暴归一化，单例失败继续其余测试。MYB 用例为测试主体，宿主内部测试仅补足不可见协议。
 
-建议 manifest 为 UTF-8 JSON，根含 `schema_version: 1` 和 cases 列表；单例字段为 id、script、mode（run/check）、stdin_file、expect_exit、expect_stdout_file，以及 expect_stderr_file/expect_stderr_regex 二选一。fixture 路径相对 manifest，stdout/stderr 精确文件为原始字节；regex 对严格解码后的 UTF-8 stderr 完整匹配，`$SCRIPT` 用例实际绝对源路径按正则转义替换。测试绝不能使用错误替换解码掩盖非法输出。未指定 stdin 视为空字节，mode 缺省 run，超时字段 timeout_seconds 缺省 5。
+建议 manifest 为 UTF-8 JSON，根含 `schema_version: 1` 和 cases 列表；单例字段为 id、script、mode（run/check）、stdin_file、expect_exit、expect_stdout_file，以及 expect_stderr_file/expect_stderr_regex 二选一；帧记录用例另加 frames_file 与可选 frames_size。fixture 路径相对 manifest，stdout/stderr 精确文件为原始字节；regex 对严格解码后的 UTF-8 stderr 完整匹配，`$SCRIPT` 用例实际绝对源路径按正则转义替换。测试绝不能使用错误替换解码掩盖非法输出。未指定 stdin 视为空字节，mode 缺省 run，超时字段 timeout_seconds 缺省 5。frames_size 只接受正十进制 `WxH`；frames_file 不能与 check 模式组合。
 
 ```json
 {
@@ -1148,7 +1247,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 }
 ```
 
-文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。多文件导入用例把模块源码放进 fixtures 目录，用 files 复制到隔离目录，入口脚本再用相对路径 import。读取结果逐字节比较。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
+文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。多文件导入用例把模块源码放进 fixtures 目录，用 files 复制到隔离目录，入口脚本再用相对路径 import。帧记录用例把 frames_file 换成隔离目录内的绝对路径传给解释器，并把目标文件登记到 expect_files。读取结果逐字节比较；不一致时报告首个不同字节、行号与上下文，帧文件再映射到帧序号与行号。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
 
 驱动入口推荐 `python tools/run_blackbox.py --interpreter <myb.exe> [--manifest <file>]`，默认 manifest 指向 tests/blackbox/manifest.json。全部通过驱动返回 0，失败/超时返回 1，驱动参数或 manifest 格式错误返回 2；这些是 Python 测试驱动的状态，与 MYB 的 0/1/2/3 分类分开。保存总数、失败差异、实际退出/超时，不把外部终止伪装成某个 MYB 故障。
 
@@ -1165,6 +1264,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 | GC | 编译期及未调用常量、native 参数/返回/移出值、对象发布、强制允许点 GC、循环及 deep_copy 工作区；失败时不 sweep |
 | 数值显示 | D72 精确文本、负零、最短/中点/阈值；下溢允许、溢出拒绝、MIN 整除/余数及 2^53 两侧比较 |
 | I/O/CLI | 文件与管道字节、中文路径、BOM/换行/EOF/NUL/坏编码、写入/关闭失败、--check 无执行/无 stdin 消费、0/1/2/3 |
+| 帧记录 | `--frames`/`--frames-size` 无头、默认/自定义尺寸、虚拟时钟、成功发布记帧、no-op/页面外/丢弃不记、完整屏幕格式、宽字符与组合符、64 MiB 上限、写入失败退出 3；黑盒期望文件与差异定位 |
 | 宿主故障 | 可控分配失败、根/帧/遍历登记失败、诊断分配与 stderr 失败；首错优先、不二次异常、不泄漏禁改状态 |
 | 构建 | 干净/增量/并行构建、前端头文件依赖、工具与路径、Debug/Release、一条命令运行所有黑盒 |
 

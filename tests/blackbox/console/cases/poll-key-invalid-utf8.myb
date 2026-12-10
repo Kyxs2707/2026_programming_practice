@@ -1,0 +1,9 @@
+# 管道非法 UTF-8 在可读后报告 [Encoding]，不伪装成 EOF 或 null。
+let key = poll_key();
+let tries = 0;
+while (key == null && tries < 200) {
+    sleep_ms(1);
+    key = poll_key();
+    tries += 1;
+}
+print(key);

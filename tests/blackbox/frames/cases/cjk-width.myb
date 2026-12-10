@@ -1,0 +1,6 @@
+screen_begin();
+screen_draw(1, 0, "北邮", 15, 0);
+screen_draw(1, 4, "AB", 15, 0);
+screen_flush();
+screen_end();
+print(text_width("北邮"));

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(myb VERSION 0.4.0 LANGUAGES C CXX)
+project(myb VERSION 0.9.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -14,6 +14,7 @@ set(MYB_AST_HEIGHT_LIMIT 1024 CACHE STRING "AST root-to-leaf height limit")
 set(MYB_PARSER_MAX_DEPTH 4096 CACHE STRING "Parser recursion depth limit")
 set(MYB_STACK_RESERVE_BYTES 8388608 CACHE STRING "Executable stack reserve in bytes; 0 disables")
 option(MYB_STACK_PROBE "Build stack high-water measurement support (diagnostic only)" OFF)
+option(MYB_OPCODE_STATS "Build opcode counters (diagnostic only)" OFF)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FindMybTools)
 
@@ -50,9 +51,14 @@ add_library(myb_core STATIC
     src/diagnostic/failure.cpp
     src/diagnostic/diagnostic.cpp
     src/platform/windows_io.cpp
+    src/platform/console_layout.cpp
+    src/platform/frame_screen.cpp
+    src/platform/frame_input.cpp
+    src/platform/frame_host_io.cpp
     src/platform/stack_probe.cpp
     src/runtime/roots.cpp
     src/runtime/heap.cpp
+    src/runtime/runtime_services.cpp
     src/runtime/text_builder.cpp
     src/runtime/value_ops.cpp
     src/runtime/sequence_ops.cpp
@@ -70,6 +76,7 @@ add_library(myb_core STATIC
     src/bytecode/verify.cpp
     src/builtins/registry.cpp
     src/builtins/io_builtins.cpp
+    src/builtins/console_builtins.cpp
     src/builtins/array_builtins.cpp
     src/builtins/scalar_builtins.cpp
     src/builtins/text_builtins.cpp
@@ -84,11 +91,18 @@ add_library(myb_core STATIC
 )
 target_include_directories(myb_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(myb_core PRIVATE myb_fast_float myb_decimal_ryu)
+if(WIN32)
+    # 页面期间使用 timeBeginPeriod/timeEndPeriod 提高等待精度。
+    target_link_libraries(myb_core PRIVATE winmm)
+endif()
 target_compile_definitions(myb_core PUBLIC
     MYB_AST_HEIGHT_LIMIT=${MYB_AST_HEIGHT_LIMIT}
     MYB_PARSER_MAX_DEPTH=${MYB_PARSER_MAX_DEPTH})
 if(MYB_STACK_PROBE)
     target_compile_definitions(myb_core PUBLIC MYB_STACK_PROBE=1)
+endif()
+if(MYB_OPCODE_STATS)
+    target_compile_definitions(myb_core PUBLIC MYB_OPCODE_STATS=1)
 endif()
 target_compile_options(myb_core PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off -finput-charset=UTF-8 -fexec-charset=UTF-8)
 
@@ -159,6 +173,9 @@ if(MYB_BUILD_INTERNAL_TESTS)
         tests/internal/vm_object_cases.cpp
         tests/internal/graph_display_cases.cpp
         tests/internal/host_io_cases.cpp
+        tests/internal/console_cases.cpp
+        tests/internal/frame_cases.cpp
+        tests/internal/frame_input_cases.cpp
         tests/internal/builtin_cases.cpp
         tests/internal/vm_iteration_cases.cpp
     )

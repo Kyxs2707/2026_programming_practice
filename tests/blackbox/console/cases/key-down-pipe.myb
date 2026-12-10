@@ -1,0 +1,3 @@
+# 管道路径没有按下状态，key_down 恒为 false；未知键名同样为 false。
+print(key_down("d"));
+print(key_down("none"));

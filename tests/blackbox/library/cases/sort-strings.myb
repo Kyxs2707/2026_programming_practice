@@ -1,0 +1,5 @@
+import "lib/sort.myb";
+
+let values = ["pear", "apple", "banana"];
+sort(values);
+print(values);

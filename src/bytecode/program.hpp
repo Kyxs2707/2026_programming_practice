@@ -24,6 +24,32 @@ struct ConstructionPlan {
     NameId type;
     std::vector<NameId> fields;
 };
+/**
+ * @brief 保存条件比较的两个已初始化局部槽和比较种类。
+ *
+ * 槽位属于当前代码单元，比较种类与 JUMP_IF_FALSE_COMPARE 的六种一致；
+ * 两个槽位在词法使用点均已有值，读取不检查绑定状态，也不分配对象。
+ */
+struct LocalCompare {
+    std::uint32_t lhs; ///< 左侧值的局部槽位。
+    std::uint32_t rhs; ///< 右侧值的局部槽位。
+    CompareOp op;      ///< 比较种类。
+};
+/**
+ * @brief 保存三语句交换模式使用的局部槽和三个错误位置。
+ *
+ * 模式为 `let t = a[i]; a[i] = a[j]; a[j] = t;`。快捷路径直接交换 a[i] 与 a[j]；
+ * 慢路径按原顺序读取 a[j]、写 a[i]、写 a[j]，三个位置分别用于对应错误。
+ */
+struct SwapSite {
+    std::uint32_t receiver; ///< 数组接收者的局部槽位。
+    std::uint32_t index1;   ///< a[i] 的下标槽位。
+    std::uint32_t index2;   ///< a[j] 的下标槽位。
+    std::uint32_t temp;     ///< 临时局部 t 的槽位。
+    SourceSpan read_span;   ///< 读取 a[j] 的位置。
+    SourceSpan write_span;  ///< 写 a[i] 的位置。
+    SourceSpan final_span;  ///< 写 a[j] 的位置。
+};
 /** @brief 保存每轮遍历变量使用的局部槽编号。 */
 struct IterationSite {
     std::uint32_t slot;
@@ -41,6 +67,8 @@ struct CodeUnit {
     std::vector<SourceSpan> locations;               ///< 与 instructions 逐项对应的源码范围。
     std::vector<CallSite> calls;                     ///< PRECALL 和 CALL 使用的本单元调用点。
     std::vector<ConstructionPlan> constructions;     ///< 本单元构造方案。
+    std::vector<LocalCompare> local_compares;        ///< 条件比较使用的局部槽站点。
+    std::vector<SwapSite> swap_sites;                ///< 三语句交换模式使用的站点。
     std::vector<IterationSite> iterations;           ///< 本单元遍历站点。
     std::vector<std::uint32_t> statement_boundaries; ///< 不可达语句以深度零核验的入口。
     std::vector<std::vector<std::uint32_t>> boundary_iterations; ///< 语句入口的词法遍历栈。

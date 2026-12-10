@@ -232,6 +232,70 @@
       "expect_exit": 1,
       "expect_stdout_file": "expected/all-args-before-check.stdout",
       "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-sqrt",
+      "script": "cases/sqrt.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/sqrt.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "builtins-sqrt-negative",
+      "script": "cases/sqrt-negative.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-sqrt-type",
+      "script": "cases/sqrt-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-rand-int",
+      "script": "cases/rand-int.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/rand-int.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "builtins-rand-int-range",
+      "script": "cases/rand-int-range.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-rand-int-type",
+      "script": "cases/rand-int-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-seed-determinism",
+      "script": "cases/seed-determinism.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/seed-determinism.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "builtins-seed-type",
+      "script": "cases/seed-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
     }
   ]
 }

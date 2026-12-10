@@ -104,10 +104,11 @@ struct IntegrationFixture {
     std::vector<BuiltinDescriptor> descriptors;
     BuiltinRegistry registry;
     std::vector<CallTraceEntry> trace;
+    RuntimeServices runtime;
     VM vm;
     IntegrationFixture()
         : descriptors(builtin_descriptors().begin(), builtin_descriptors().end()),
-          registry(prepare()), vm(heap, roots, io, first, registry, &trace) {
+          registry(prepare()), vm(heap, roots, io, first, registry, runtime, &trace) {
         io.retained = &retained;
         io.vm = &vm;
     }

@@ -17,20 +17,20 @@ MYB 是本仓库自带的小型解释型通用脚本语言：UTF-8 源码、支�
 ```powershell
 & .\build\debug\myb.exe .\tmp\hello.myb          # 运行脚本
 & .\build\debug\myb.exe --check .\tmp\hello.myb  # 加载阶段检查，不执行
-& .\build\debug\myb.exe --version                # myb 0.4.0 (language 0.5)
+& .\build\debug\myb.exe --version                # myb 0.9.0 (language 0.7)
 & .\build\debug\myb.exe --help
 ```
 
 - `--check` 完成入口文件与全部导入文件的词法、语法、全文件结构检查、字节码生成与核验；成功无输出、不读 stdin、不执行模块顶层代码。名称、类型、范围、算术与 I/O 错误只在执行路径出现，`--check` 通过不等于能运行成功。
 - 退出码：`0` 成功；`1` 前端、结构、运行错误或程序内 I/O 失败（含导入文件读取失败）；`2` 用法错误或入口文件读取失败；`3` 宿主资源或内部故障（含导入链深度超限）。
 - stdout 只放程序输出；诊断写入 stderr，格式为 `文件:行:列: 阶段 error [类别]: 原因`，运行错误附 `  at 函数 (调用处)` 调用栈。
-- stdin 按行读取 UTF-8。用管道提供输入：
+- stdin 默认按行读取 UTF-8；控制台交互用 `read_key()` 一次读取一个按键，不需要回车。用管道提供输入：
 
 ```powershell
 "第一行`n第二行" | & .\build\debug\myb.exe .\tmp\script.myb
 ```
 
-- 脚本内 `read_text`/`write_text` 等内置的相对文件路径按启动时工作目录解析，从仓库根目录运行；`import` 的相对路径按当前源文件所在目录解析（见 3.2 节）。参数只接受一个入口文件；MYB 程序没有命令行参数，参数通过 stdin 或文件传入。
+- 脚本内 `read_text`/`write_text` 等内置的相对文件路径按启动时工作目录解析，从仓库根目录运行；`import` 的相对路径按当前源文件所在目录解析（见 3.2 节）。源码入口只接受一个文件；`--frames`、`--frame-times`、`--input-script` 等宿主选项另计。MYB 程序没有 argv，参数通过 stdin 或文件传入。
 - 缺少 `build/debug/myb.exe` 时重新构建：`pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64`。该命令会重建并跑全量测试，只在必要时使用；已有 `build/release/myb.exe` 时优先用它。
 
 脚本放在哪里：
@@ -112,7 +112,7 @@ main：开始
 - 导入图必须无环（含入口文件被自己直接或间接导入）；环在加载阶段拒绝，不执行任何语句。
 - 名称规则：所有文件共享一个扁平全局命名空间，顶层 fn、struct、let 名称属于同一全局集合；跨文件重名、与内置或基础类型重名在加载阶段拒绝。不做模块可见性检查：被导入文件可以引用任何已加载文件（含入口文件）的全局名；模块顶层 `let` 是普通全局绑定，执行到该语句时建立。
 - 路径：导入路径相对当前源文件所在目录解析；入口文件的命令行路径仍相对启动工作目录。支持绝对路径；不自动补扩展名、不搜索路径、不展开环境变量。同一文件按解析后的绝对路径去重。
-- 22 个内置函数保持全局 prelude：始终可用、名称受保护，不需要 import，也不能被 import 遮蔽。
+- 37 个内置函数保持全局 prelude：始终可用、名称受保护，不需要 import，也不能被 import 遮蔽。
 - 错误边界：导入文件缺失/不可读/非法 UTF-8/语法或结构错误/环/跨文件声明冲突都在加载阶段拒绝，退出码 1（入口文件读取失败才是退出码 2），不产生任何输出；模块顶层代码发生运行时错误时，执行到该 import 停止整个程序，之前输出保留，后续语句与 import 不再执行。`--check` 检查整个导入闭包，不执行顶层代码。
 
 ### 3.3 值、类型与运算
@@ -255,7 +255,7 @@ point.x = 7;
 - 写入检查：`Float64` 字段接受 `Int64` 并提升；`Int64` 字段不接受浮点值，需先 `int()`；`Array` 字段只检查是数组，不限制元素类型。
 - 结构按身份判等；字段集合固定，不能动态增删。显示按字段声明顺序。
 
-### 3.10 内置函数（22 个）
+### 3.10 内置函数（37 个）
 
 | 函数 | 用途与返回值 |
 |---|---|
@@ -281,10 +281,206 @@ point.x = 7;
 | `join(parts, separator)` | 全部元素为 String 的数组连接成 String |
 | `trim(text)` | 去掉首尾 ASCII 空白，内部不变 |
 | `split_lines(text)` | 按 CRLF/LF 拆行，保留内部空行，末尾单个换行不多产生空行 |
+| `sqrt(value)` | Int64/Float64 → `Float64` 平方根；Int64 先提升；负值报 `[Arithmetic]` |
+| `rand_int(low, high)` | 两个 `Int64`，返回闭区间 `[low, high]` 内的均匀 `Int64`；`low > high` 报 `[Range]` |
+| `seed(value)` | 一个 `Int64`，重置会话级伪随机序列并返回 `null`；相同种子产生相同序列 |
+| `read_key()` | 阻塞读取一个按键，返回 String；EOF 返回 `null`，控制台不需要回车 |
+| `screen_begin()` | 进入独立页面并隐藏光标，保存属性和代码页；非控制台为空操作 |
+| `screen_end()` | 退出独立页面，恢复光标、属性和代码页；未进入页面时为空操作 |
+| `screen_clear()` | 用默认颜色清空可见区并把光标移到左上；非控制台为空操作 |
+| `screen_size()` | 当前可见区 `[宽, 高]` 两个 Int64，均至少为 1；非控制台返回 `[80, 25]` |
+| `screen_draw(row, col, text, fg, bg)` | 在 0 基位置用 0–15 颜色画一行；越界按显示宽度裁剪，不换行 |
+| `screen_flush()` | 把后台缓冲的当前画面一次发布到可见页面；页面外与非控制台为空操作 |
+| `poll_key()` | 非阻塞读取一个按键，返回 String；没有事件或 EOF 返回 `null` |
+| `key_down(key)` | 当前是否按住该键；未知键名或非控制台返回 `false` |
+| `now_ms()` | 单调毫秒时钟，返回 Int64；原点不固定 |
+| `sleep_ms(ms)` | 至少等待指定毫秒，返回 `null`；负数报 `[Range]` |
+| `text_width(text)` | 按终端显示列宽返回 Int64；CJK 等 2 列、组合符 0 列 |
+
+表中的“非控制台”行为均指未启用 `--frames` 的默认宿主；`--frames` 的虚拟屏幕、配置尺寸与输入脚本见 3.12、3.13 节。
 
 显示要点：`print` 输出 `str(value)` 加换行；根 String 原样输出，数组/结构内部的 String 带双引号并转义；Float64 正零 `0.0`、负零 `-0.0`，`-4 <= e < 16` 用定点形式，否则用 `1e+16`、`1e-5` 形式；结构按声明顺序显示；Range 显示为 `range(start, end, step)`；对象图循环显示 `<cycle>`。
 
-### 3.11 错误阶段
+### 3.11 控制台交互与实时循环（D87、D88、D89）
+
+七个控制台内置扩展全局 prelude，不改变文法与值类型。它们在真实 Windows 控制台提供完整效果；默认宿主下 stdin 或 stdout 不是控制台时按非控制台规则降级，游戏逻辑仍可自动测试。`--frames` 选择的是帧记录宿主，屏幕方法写入虚拟屏幕而不是空操作，见 3.12 节。
+
+| 键名 | 来源 |
+|---|---|
+| 可打印非空白 ASCII | 返回原字符，字母统一小写 |
+| 其他字符键 | 返回该字符的 UTF-8 文本 |
+| `enter`、`space`、`tab`、`esc`、`backspace` | Enter、空格、Tab、Esc、退格 |
+| `delete`、`insert`、`home`、`end`、`page_up`、`page_down` | 对应功能键 |
+| `up`、`down`、`left`、`right` | 方向键 |
+| `f1`–`f12` | 功能键 |
+| `unknown` | 无法命名的控制字符 |
+
+修饰键、锁定键、输入法处理键等无字符事件不会产生返回值，`read_key()` 继续等待下一个字符或命名键。
+
+管道输入按 UTF-8 读取一个码点：CR/LF 映射为 `enter`，Tab 为 `tab`，Esc 为 `esc`，U+0008/U+007F 为 `backspace`，空格为 `space`，其他控制字符为 `unknown`；方向键转义序列不解释为功能键。`read_key()` 与 `read_line()` 共用输入缓冲，EOF 返回 `null`。
+
+最小游戏循环：
+
+```myb
+screen_begin();
+let size = screen_size();
+let x = 1;
+let y = 2;
+let running = true;
+while (running) {
+    screen_clear();
+    screen_draw(0, 0, "WASD 移动，Q 退出", 15, 0);
+    screen_draw(y, x * 2, "玩", 14, 1);
+    screen_flush();   # 整帧一次发布，终端不会先看到空白画面
+    let key = read_key();
+    if (key == null) {
+        running = false;
+    } else if (key == "w" && y > 1) {
+        y -= 1;
+    } else if (key == "a" && x > 1) {
+        x -= 1;
+    } else if (key == "s" && y < size[1] - 2) {
+        y += 1;
+    } else if (key == "d" && x * 2 < size[0] - 2) {
+        x += 1;
+    } else if (key == "q") {
+        running = false;
+    }
+}
+screen_end();
+```
+
+- `screen_begin()` 进入独立页面，隐藏光标、清屏并设置 UTF-8 输出代码页；`screen_end()` 恢复进入前的页面、光标、模式、属性和代码页。同一会话只支持一层页面；重复调用或未进入页面时为空操作，默认宿主下非控制台为空操作。
+- `screen_clear()` 用默认颜色清空可见区，光标回到左上；`screen_size()` 用 `[宽, 高]` 两个 Int64 报告可见区，每次调用重新查询，均至少为 1。
+- 页面内 `screen_clear()` 与 `screen_draw()` 只修改后台缓冲；必须调用 `screen_flush()` 才把完整画面一次发布到可见页面。两次发布之间可见画面不变，`read_key()` 不会隐式发布，`screen_end()` 丢弃未发布的画面。
+- `screen_draw(row, col, text, fg, bg)` 的 `row`、`col` 从 0 开始，`fg`、`bg` 取 0–15。它只画一行，不解析 `\n`、`\t` 等转义；安全区为列 `0..width-2`、行 `0..height-2`，最后一列和最后一行保持空白。越界按显示宽度裁剪，不换行、不滚动、不拆分宽字符，放不下的宽字符整体不绘制；文本含 U+0000–U+001F 或 U+007F 报 `[Range]`，颜色越界报 `[Range]`。
+- 颜色 0–15 依次为黑、深蓝、深绿、深青、深红、深紫、深黄、浅灰、深灰、蓝、绿、青、红、紫、黄、白。
+- 显示宽度：CJK、假名、谚文和全角形式占 2 列；组合符占 0 列；其他字符（含 emoji 与未知码点）占 1 列。中文每个格子占两列时，列坐标为 `格子列 * 2`。
+- 默认宿主下非控制台：`read_key` 从 stdin 读一个 UTF-8 码点，EOF 返回 `null`；`screen_begin`、`screen_end`、`screen_clear`、`screen_flush` 为空操作；`screen_size` 返回 `[80, 25]`；`screen_draw` 完成参数检查后为空操作。`--frames` 的帧记录宿主例外，见 3.12 节。
+- Ctrl+C 不作为 `read_key` 的返回值，按现有控制台中断语义退出并恢复页面。错误类别：参数类型 `[Type]`，颜色或文本字符 `[Range]`，控制台模式、读取、绘制、尺寸查询或发布失败 `[IO]`，管道非法 UTF-8 `[Encoding]`，分配失败为资源错误（退出码 3）。
+- 完整接口、边界与管道测试示例见 `references/内置函数.md` 第 11 节。
+
+实时循环（30 fps 字符动画）使用另外五个内置：
+
+| 接口 | 用途 |
+|---|---|
+| `poll_key()` | 非阻塞取键；没有事件或 EOF 返回 `null`，不切换输入模式 |
+| `key_down(key)` | 查询按键是否按住；失焦、页面退出、Ctrl+C 与错误恢复时清空 |
+| `now_ms()` | 单调毫秒，用于动画、冷却、倒计时和帧间隔 |
+| `sleep_ms(ms)` | 至少等待；负数 `[Range]`；页面期间计时精度 1 ms，退出恢复 |
+| `text_width(text)` | 显示列宽；用于逐字显示、换行与对齐；控制字符 `[Range]` |
+
+30 fps 循环骨架：
+
+```myb
+screen_begin();
+let next = now_ms() + 33;
+let running = true;
+while (running) {
+    let key = poll_key();
+    while (key != null) {
+        if (key == "q") {
+            running = false;
+        }
+        key = poll_key();
+    }
+    let now = now_ms();
+    let x = (now // 33) % 40;       # 示例位置按墙钟计算
+    screen_clear();
+    screen_draw(0, 0, "30 fps 字符动画", 15, 0);
+    screen_draw(2, x, "#", 10, 0);
+    screen_flush();
+    now = now_ms();
+    if (now < next) {
+        sleep_ms(next - now);
+    }
+    next = next + 33;               # 固定截止时间，不追帧
+}
+screen_end();
+```
+
+- 不用 `print`/`write` 画页面；安全区仍是最后一列和最后一行不画。页面内默认整帧重绘，增量绘制要先擦除旧位置；`screen_flush` 只发布脏行，可见结果不变。
+- 动画时长按墙钟毫秒（采样例默认 180 ms、远距离上限 250 ms）；动画期间输入用长度为 1 的队列暂存，结束后处理。按住连续移动用 `key_down`，不要依赖自动重复次数。
+- 逐字剧情按 `text_width` 与 40 ms/字符推进；任意键跳过。冷却/倒计时按 `now_ms` 计算，不按帧数。
+- 默认宿主下（未启用 `--frames`），非控制台：`poll_key` 读 stdin 当前可读的一个码点，无数据返回 `null`；`key_down` 恒为 `false`；`now_ms`/`sleep_ms` 正常可用；`text_width` 同一规则。测试宿主可注入虚拟时钟，内部测试不等待真实时间。`--frames` 使用帧记录宿主，屏幕与 `read_key`/`poll_key`/`key_down` 的输入来源另见 3.12、3.13 节。
+- 错误：参数类型 `[Type]`；负数等待与 `text_width` 控制字符 `[Range]`；控制台读取、计时或等待失败 `[IO]`；管道非法 UTF-8 `[Encoding]`。页面退出、错误与 Ctrl+C 都恢复输入模式、计时精度与按键状态。
+- 完整样例见 `examples/console_realtime.myb`；它会写出 `console_realtime_frames.txt` 与摘要，供帧间隔验收。
+
+### 3.12 帧记录（D90）
+
+`--frames <file>` 与 `--frames-size <WxH>` 让解释器进入无头帧记录模式，把每次实际改变可见画面的 `screen_flush` 写成文本，用于逐字节比较和提交前查看画面。它不改变脚本语法；`--frames` 总是无头，即使 stdout 是控制台。
+
+```powershell
+& .\build\debug\myb.exe --frames-size 24x6 --frames .\tmp\frames.txt .\tmp\game.myb
+Get-Content .\tmp\frames.txt
+```
+
+- 默认尺寸 80×25；宽高 1–1000，总单元不超过 100000。`--frames` 与 `--check` 不能同时使用；`--frames-size` 必须与 `--frames` 一起使用；尺寸写小写 `x`。
+- 文件以 `myb-frames 1` 开始；每帧为 `frame <序号> <宽>x<高>` 加固定 H 行；UTF-8、LF、无 BOM。行文本省略宽字符续格，组合符跟随基字符，去掉行尾 U+0020；最后一列/行保持空白；v1 不记录颜色。
+- 只有成功且实际改变可见画面的发布记帧；`screen_begin` 的初始空白、未发布内容、`screen_end` 丢弃的内容、页面外发布都不记；重复发布不产生新帧。
+- 虚拟时钟从 0 开始，`sleep_ms` 只推进时间、不真实等待；适合逐帧测试动画。未 `seed` 的随机、真实文件与环境仍是变量。
+- 程序成功但帧文件写不出时退出 3；程序已失败时保留原错误与退出码。帧文本总量上限 64 MiB；零帧时文件只有 `myb-frames 1` 一行。
+
+最小例子：脚本执行 `screen_begin(); screen_draw(0, 0, "HI", 15, 0); screen_flush(); screen_end();`，用 `--frames-size 8x3` 得到：
+
+```text
+myb-frames 1
+frame 1 8x3
+HI
+
+
+```
+
+写测试时先按规范手写期望帧，再用 `expect_files` 比较；不要运行解释器生成期望文件。黑盒 manifest 用 `frames_file` 与可选 `frames_size`，失败会报告首个不同字节、行、帧序号与行号。
+
+### 3.13 定时输入与动画回看（D91）
+
+`--input-script <file>` 按虚拟毫秒投递按键，`--frame-times <file>` 记录每帧的虚拟毫秒，`tools/frames.py` 离线回看帧与时间。输入脚本是宿主测试接口，不是 MYB 语法；两个选项都必须与 `--frames` 同时使用。
+
+输入脚本每行一个事件：
+
+```text
+# 时间单位：虚拟毫秒
+100 x tap
+300 w down
+900 w up
+```
+
+- 时间为非负十进制 Int64；文件必须按时间不减，同一时间按文件顺序投递。
+- 动作：`down` 进入按住状态并交出一个按键；`up` 只退出按住状态；`tap` 只交出一个按键，不保持按住。
+- 键名与 `read_key` 相同：ASCII 字母用小写；命名键为 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`；其他键写单个可打印字符。`read_key` 可能返回的 `unknown` 不能作为输入脚本键名，需要该返回值时用管道或真实控制台构造。
+- `#` 开头的行与空行忽略；未知键名、未知动作、非法时间、顺序错误与读取失败都以用法错误 2 退出，并在诊断中给出脚本路径与行号。
+- 启用后，`read_key` 在没有待交出按键时把虚拟时间推进到下一个事件；`poll_key` 只投递当前到期事件、不推进时间；`key_down` 只更新按住状态、不消耗待交出按键。未启用时三个接口行为不变。
+- 脚本若从不推进虚拟时间（不调用 `now_ms`、`sleep_ms`，也不调用会推进时间的 `read_key`），只有 `at == 0` 的事件生效。
+
+帧时间旁文件与帧文件逐帧对应：
+
+```text
+myb-frame-times 1
+frame 1 0
+frame 2 33
+```
+
+- 帧号从 1 开始，时间为该帧发布时的虚拟毫秒，单调不减；零帧时只有文件头。
+- 与帧文件一起写出；程序成功但时间文件写不出时退出 3，程序已失败时保留原错误与退出码。帧文件本身仍保持 D90 的 `myb-frames 1` 格式。
+
+录制与回看：
+
+```powershell
+& .\build\debug\myb.exe --frames .\tmp\walk.frames --frames-size 80x25 `
+    --frame-times .\tmp\walk.times --input-script .\tmp\walk.input .\tmp\walk.myb
+python tools\frames.py list .\tmp\walk.frames --times .\tmp\walk.times
+python tools\frames.py show .\tmp\walk.frames --times .\tmp\walk.times --frame 12
+python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "@"
+```
+
+- `list` 给出帧号、尺寸、虚拟毫秒与非空行数；`show` 给出行号与显示列号；`diff` 报告相邻帧变化的行、显示列与文本，`--track` 额外给出指定字符的位置与逐帧变化。
+- 显示列按语言规范第 9.4.4 节计算，与 `text_width` 一致；工具只读文件，不运行解释器。
+- Agent 工作流：先写输入时间线，再录帧，用 `list` 看帧数与时长，用 `diff --track` 看何时开始移动、每帧几格、何时停止，必要时用 `show` 看单帧。完整样例见 `examples/animation_walk.myb` 与 `examples/animation_walk.input`。
+- 黑盒 manifest 用 `input_script` 指定隔离目录内的输入脚本目标（内容用 `files` 从 fixtures 复制），用 `frame_times_file` 指定输出目标；两个文件都用 `expect_files` 逐字节比较。
+- 真实时间记录与 `replay` 属于第二阶段，不在默认 CI 中。
+
+### 3.14 错误阶段
 
 - 加载阶段（`--check` 可发现）：词法/语法错误、标识符使用 E1/E2/E3 排除字符、非法声明位置、重复声明、受保护名称冲突、未知字段类型、`break`/`continue` 不在循环、`return` 不在函数、复合赋值或自增自减的非法目标（含 `i++++`、`++i++`、`i++ = 1`）、导入文件缺失/不可读/非法 UTF-8/导入环/跨文件声明冲突等。任何此类错误都不执行任何语句，包括错误之前的输出。
 - 运行时（按实际执行路径）：未声明名称、未初始化、类型不匹配、索引越界、算术错误、遍历中改长度、断言失败、文件 I/O 失败、`range` 参数类型错误或 step 为 0、`len(Range)` 个数超出 Int64、模块顶层代码在 import 处发生运行时错误等。首个错误停止程序，已产生的输出和写入不回滚。
@@ -326,12 +522,13 @@ point.x = 7;
 ## 5. 应用开发建议
 
 - 文件组织：小脚本可用单文件；需要拆分时把可复用的函数与结构放进被导入文件，入口文件先写 `import` 再写入口语句。被导入文件与入口语法相同，导入位置决定其顶层代码的执行位置；需要“主函数”时写 `fn main() { ... } main();`。
+- 源码库：仓库提供用 MYB 自身编写的标准库，当前为 `stdlib/sort.myb`，提供 `sort(values)`（原地升序、稳定）。按相对路径导入，例如从仓库根运行的脚本写 `import "stdlib/sort.myb";`。库文件只含声明，导入不产生输出。
 - 数据分层：结构表示一条记录，Array 表示记录集合；配置用顶层 `let`（可重新绑定，没有常量语法）。
-- 输入循环：`while (true)` 内 `read_line()`，`null` 表示 EOF，`trim` 后按命令分发；非法输入打印提示后继续。
+- 输入循环：`while (true)` 内 `read_line()`，`null` 表示 EOF，`trim` 后按命令分发；非法输入打印提示后继续。回合制单键游戏用 `read_key()`：每帧 `screen_clear()`、`screen_draw()`，再调用 `screen_flush()` 发布整帧，读到 `null` 或退出键（如 `q`、`esc`）时退出，最后调用 `screen_end()`。实时动画用 `poll_key()`/`key_down()`/`now_ms()`/`sleep_ms()` 按固定截止时间推进，不用 `read_key()` 阻塞等待；参考 `examples/console_realtime.myb` 与 `references/控制台游戏配方.md`。
 - 计数循环：已知次数用 `for (let i in range(n))`；至少执行一次用 `do { ... } while (cond);`；计数更新可用 `i += 1;` 或 `i++;`。不需要索引数组时不要先构造 `[0, 1, ...]`，Range 是 O(1) 存储的惰性值。
 - 持久化：`read_text` 取全文 → `split_lines` 分行 → `split` 分字段 → `try_int`/`try_float` 解析；保存时 `join` 拼行 → `write_text` 写回。字段分隔符选不会出现在内容里的字符，并在说明中写明。首版没有文件存在性检查：数据文件缺失时 `read_text` 直接以 `[IO]` 终止程序，把数据文件当作必需输入，或把“保存”设计为首轮必做步骤。
 - 排序、去重、过滤、查找没有内置函数，用 `while` 或 `for` 自行实现（见 `references/应用示例.md` 的配方）。排序时只交换已有元素，不改变数组长度。
-- 输出表格时用 `str()` 转换数值，按固定宽度对齐；中文按码点计宽，不按显示宽度。
+- 输出表格时用 `str()` 转换数值；对齐必须按**显示列**计算，用 `text_width` 累加单元格宽度。中文等 CJK 字符通常占 2 列，不能按码点数或字节数对齐。
 - 交互程序要能在 stdin 为空时正常退出，便于自动验证；把可复用的逻辑放进函数，用 `assert` 或独立测试脚本检查。
 - 课程应用交付要求：源码不少于 200 行且功能完整，提供运行说明、示例输入和 Agent 开发记录；记录中保存每轮命令、输出、发现的问题和修复。
 
@@ -349,8 +546,10 @@ point.x = 7;
 8. 关键结果有 `assert` 或独立测试脚本覆盖。
 9. `read_text`/`write_text` 的文件路径相对于启动工作目录正确，导入路径相对于当前源文件目录正确；失败时能看到 `[IO]` 诊断，而不是静默失败。
 10. stderr 无意外诊断；stdout 没有调试残留。
-11. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
-12. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
+11. 含画面的程序先用 `--frames` 与 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；需要自动验证时把帧文件登记到 `expect_files`。
+12. 按住或定时输入的动画用 `--input-script` 与 `--frame-times` 录制，再用 `tools/frames.py list`/`diff --track` 确认开始、每帧移动格数与停止；需要自动验证时同时比较帧文件与时间旁文件。
+13. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
+14. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
 
 ## 7. 参考资源
 
@@ -358,10 +557,11 @@ point.x = 7;
 
 | 文件 | 内容 |
 |---|---|
-| `references/语言参考.md` | 完整语法、程序组成与多文件导入、表达式优先级与结合性、类型与求值顺序、切片与共享、结构、Range、显示规则 |
-| `references/内置函数.md` | 22 个内置函数的完整约定、边界与错误、文本/文件/输入输出配方；内置始终全局可用 |
-| `references/诊断与限制.md` | 诊断格式、错误类别与准确消息、执行前后错误分界、导入诊断、资源限制、未实现特性、已知缺陷 |
+| `references/语言参考.md` | 完整语法、程序组成与多文件导入、表达式优先级与结合性、类型与求值顺序、切片与共享、结构、Range、显示规则、控制台交互概览 |
+| `references/内置函数.md` | 37 个内置函数的完整约定、边界与错误、文本/文件/输入输出、控制台交互与实时循环配方；内置始终全局可用 |
+| `references/诊断与限制.md` | 诊断格式、错误类别与准确消息、执行前后错误分界、导入诊断、资源限制、控制台边界、未实现特性、已知缺陷 |
 | `references/应用示例.md` | 经过运行验证的完整程序：数据处理、文件读写、多文件拆分、交互菜单应用、自测脚本、性能脚本 |
+| `references/控制台游戏配方.md` | 控制台游戏类型选择、页面与棋盘几何、输入队列、回合制与实时骨架、2048/贪吃蛇结构、存档与输入脚本回归 |
 
 仓库内权威文档：
 

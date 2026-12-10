@@ -209,7 +209,8 @@ MYB_TEST(execution_index_failure_cleanup) {
     Heap heap(fixture.roots, fixture.first);
     IndexIO io;
     std::vector<CallTraceEntry> trace;
-    VM vm(heap, fixture.roots, io, fixture.first, fixture.registry, &trace);
+    RuntimeServices runtime;
+    VM vm(heap, fixture.roots, io, fixture.first, fixture.registry, runtime, &trace);
     TestHooks::fail_next(FaultPoint::ExecutionIndex, 5);
     bool failed = false;
     try {

@@ -1,0 +1,16 @@
+# 隐藏控制台脏行发布检查：先整帧发布，再只改第二行；其余行保持上次内容。
+screen_begin();
+screen_clear();
+screen_draw(0, 0, "ROW0", 15, 0);
+screen_draw(2, 0, "OLD", 14, 0);
+screen_draw(4, 0, "KEEP", 12, 0);
+screen_flush();
+write_text("stage.txt", "stage1");
+
+let key = read_key();
+screen_draw(2, 0, "NEW", 14, 0);
+screen_flush();
+write_text("stage.txt", "stage2");
+
+key = read_key();
+screen_end();

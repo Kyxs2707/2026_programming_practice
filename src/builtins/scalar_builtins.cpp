@@ -150,4 +150,37 @@ void builtin_range(NativeContext &context, std::span<const Value> args, RootedVa
         fail(site, FailureDomain::Runtime, ReasonCode::Range, "range step must not be zero");
     context.heap.make_range(start, end, step, out);
 }
+void builtin_sqrt(NativeContext &context, std::span<const Value> args, RootedValue &out) {
+    const ErrorSite site{context.failure, context.span};
+    double value = 0.0;
+    if (const auto number = std::get_if<double>(&args[0].data)) {
+        value = *number;
+    } else if (const auto integer = std::get_if<std::int64_t>(&args[0].data)) {
+        value = static_cast<double>(*integer);
+    } else {
+        conversion_type_error(context, args[0], "sqrt()", "Int64 or Float64");
+    }
+    // 负零不小于零，保留 sqrt(-0.0) 的符号；负值没有实数结果。
+    if (value < 0.0)
+        fail(site, FailureDomain::Runtime, ReasonCode::Arithmetic,
+             "sqrt is undefined for negative values");
+    out.set(Value{std::sqrt(value)});
+}
+void builtin_rand_int(NativeContext &context, std::span<const Value> args, RootedValue &out) {
+    const ErrorSite site{context.failure, context.span};
+    const auto low = std::get_if<std::int64_t>(&args[0].data);
+    const auto high = std::get_if<std::int64_t>(&args[1].data);
+    if (!low || !high)
+        fail(site, FailureDomain::Runtime, ReasonCode::Type, "rand_int() expects Int64 arguments");
+    if (*low > *high)
+        fail(site, FailureDomain::Runtime, ReasonCode::Range, "rand_int() requires low <= high");
+    out.set(Value{context.runtime.rand_int(*low, *high)});
+}
+void builtin_seed(NativeContext &context, std::span<const Value> args, RootedValue &out) {
+    const auto value = std::get_if<std::int64_t>(&args[0].data);
+    if (!value)
+        conversion_type_error(context, args[0], "seed()", "Int64");
+    context.runtime.seed(static_cast<std::uint64_t>(*value));
+    out.set(Value{NullValue{}});
+}
 } // namespace myb

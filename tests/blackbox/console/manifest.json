@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "read-key-pipe",
+      "script": "cases/read-key-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/read-key-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/wasd.stdin"
+    },
+    {
+      "id": "read-key-eof",
+      "script": "cases/read-key-eof.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/read-key-eof.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "read-line-then-key",
+      "script": "cases/read-line-then-key.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/read-line-then-key.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/menu-then-wasd.stdin"
+    },
+    {
+      "id": "screen-noop-pipe",
+      "script": "cases/screen-noop-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/screen-noop-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "screen-color-range",
+      "script": "cases/screen-color-range.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "screen-control-char",
+      "script": "cases/screen-control-char.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "check-console",
+      "script": "cases/check-console.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/invalid.stdin"
+    },
+    {
+      "id": "screen-empty-text",
+      "script": "cases/screen-empty-text.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "screen-flush-arity",
+      "script": "cases/screen-flush-arity.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "screen-flush-noop-pipe",
+      "script": "cases/screen-flush-noop-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/screen-flush-noop-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "screen-flush-outside-page",
+      "script": "cases/screen-flush-outside-page.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/screen-flush-outside-page.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "poll-key-pipe",
+      "script": "cases/poll-key-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/poll-key-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/wa.stdin"
+    },
+    {
+      "id": "poll-key-nonblocking",
+      "script": "cases/poll-key-nonblocking.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/poll-key-nonblocking.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "poll-key-eof",
+      "script": "cases/poll-key-eof.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/poll-key-eof.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "poll-key-invalid-utf8",
+      "script": "cases/poll-key-invalid-utf8.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Encoding\\]: [^\\n]*\\n",
+      "stdin_file": "fixtures/invalid.stdin"
+    },
+    {
+      "id": "key-down-pipe",
+      "script": "cases/key-down-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/key-down-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "now-sleep-pipe",
+      "script": "cases/now-sleep-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/now-sleep-pipe.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "sleep-negative",
+      "script": "cases/sleep-negative.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "text-width",
+      "script": "cases/text-width.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/text-width.stdout",
+      "expect_stderr_file": "expected/empty.bin"
+    },
+    {
+      "id": "text-width-control",
+      "script": "cases/text-width-control.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "realtime-arity",
+      "script": "cases/realtime-arity.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "realtime-type",
+      "script": "cases/realtime-type.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "check-realtime",
+      "script": "cases/check-realtime.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "expected/empty.bin",
+      "expect_stderr_file": "expected/empty.bin",
+      "stdin_file": "fixtures/invalid.stdin"
+    }
+  ]
+}

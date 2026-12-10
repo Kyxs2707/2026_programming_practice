@@ -1,0 +1,6 @@
+let key = read_key();
+if (key == null) {
+    key = "null";
+}
+write_text("keys.txt", key);
+print("CONSOLE KEY PASS");

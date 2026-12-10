@@ -1,0 +1,4187 @@
+{
+  "schema_version": 1,
+  "tool": "tools/benchmark.py",
+  "started_at": "2026-12-06T01:50:17.481373+00:00",
+  "finished_at": "2026-12-06T01:54:47.539314+00:00",
+  "status": "passed",
+  "settings": {
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "min_median_seconds": 0.1,
+    "max_variation": 0.2,
+    "cases": [
+      "recursion_controls"
+    ]
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "os_version": "10.0.26300",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpus": 16,
+    "memory_total_bytes": 33599320064,
+    "python": {
+      "path": "D:\\msys64\\ucrt64\\bin\\python.exe",
+      "version": "3.12.12 (main, Oct 10 2025, 12:42:57)  [GCC UCRT 15.2.0 64 bit (AMD64)]",
+      "version_info": [
+        3,
+        12,
+        12
+      ]
+    },
+    "myb": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+      "sha256": "7141a79ddf83da12aae7595fc91dac1b00206f8c809e69827e10dd5aabae3966",
+      "build_config": {
+        "status": "release",
+        "cache": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\CMakeCache.txt",
+        "value": "Release"
+      },
+      "dlls": [
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libgcc_s_seh-1.dll",
+          "sha256": "a955ab07e75e8773d20821fb94774267f2f5a8773641646c809024b2e298ef31"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libstdc++-6.dll",
+          "sha256": "81836382ea9c84175fbec2a67dcace716bf3db30706a604c7a7f55ee58cb5b4a"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libwinpthread-1.dll",
+          "sha256": "6372a2613b3ac725e24e8a08ac7b081886d53c01728e732f56cefc6551c8409f"
+        }
+      ]
+    },
+    "driver": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\tools\\benchmark.py",
+      "sha256": "0adc1d58c14c6e2f884c295518ad9b7d487aab5bd203de6d50162c7ab4b5d10d"
+    },
+    "commit": "81eca9d4651fb9e76df98d50d72aa473f3c48653",
+    "clock": {
+      "name": "perf_counter",
+      "resolution": 1e-07
+    }
+  },
+  "execution_controls": {
+    "policy_version": 1,
+    "platform": "win32",
+    "status": "restored",
+    "priority_name": "ABOVE_NORMAL_PRIORITY_CLASS",
+    "priority_class": 32768,
+    "scope": "measurement parent and its children",
+    "children": [
+      {
+        "pid": 16316,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2824,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8092,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15432,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5388,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12260,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24016,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10652,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24928,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16564,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17700,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14620,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19448,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14612,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3180,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25012,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10404,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9872,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18888,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5112,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23032,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11248,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16660,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11076,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14256,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25668,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5148,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25356,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15224,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26100,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14940,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24500,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9464,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18792,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13772,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12920,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7176,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3328,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9752,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22020,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24764,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2740,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25064,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13168,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11812,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15012,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4120,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5268,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2712,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9728,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3924,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3764,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16016,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7160,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 472,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3108,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25348,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3260,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13988,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5088,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11448,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22700,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11500,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19004,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19124,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9380,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16228,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6448,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8560,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14508,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24756,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24064,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25520,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15044,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4224,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15428,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12352,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17124,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12260,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4420,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5540,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1208,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23656,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3080,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24840,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13644,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12812,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18996,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13600,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9964,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26384,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23984,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15532,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11456,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5024,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13868,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6872,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18744,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8172,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5200,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13772,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12920,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14560,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3596,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2712,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10576,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26416,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11196,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24992,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5620,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14368,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9532,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25080,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 360,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10664,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16460,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8856,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12284,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24368,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21712,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12260,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5612,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1208,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19416,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 21784,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7364,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2832,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19032,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23784,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1800,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12024,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25532,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25104,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12684,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4580,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24500,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6728,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13032,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13172,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9484,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2524,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2924,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26188,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7912,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 360,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26288,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24756,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15044,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16020,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22020,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4092,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26448,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25376,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26164,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25404,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7364,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16512,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14832,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1800,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8624,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25668,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25656,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11064,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26100,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24500,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23548,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11508,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6708,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      }
+    ],
+    "errors": [],
+    "original_parent_mask": 65535,
+    "allowed_mask": 65535,
+    "system_mask": 65535,
+    "selected_cpu": 14,
+    "selected_mask": 16384,
+    "parent_effective_mask": 16384,
+    "restored_parent_mask": 65535
+  },
+  "cases": [
+    {
+      "name": "recursion_controls",
+      "module": "calls_frames",
+      "description": "递归控制负载：线性链与二叉树、小整数与大整数两组对照，每轮固定 9 次用户调用",
+      "scripts": {
+        "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb",
+        "python": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+      },
+      "status": "passed",
+      "reasons": [],
+      "correctness": {
+        "startup": {
+          "label": "",
+          "ok": true,
+          "myb": {
+            "exit": 0,
+            "stdout_hex": "31300a",
+            "expected_hex": "31300a",
+            "stderr_hex": "",
+            "seconds": 0.01744419999886304,
+            "error": null
+          },
+          "python": {
+            "exit": 0,
+            "stdout_hex": "31300a",
+            "expected_hex": "31300a",
+            "stderr_hex": "",
+            "seconds": 0.03721850000147242,
+            "error": null
+          }
+        },
+        "inputs": [
+          {
+            "label": "loop_10m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "31303030303030300a",
+              "expected_hex": "31303030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.1564425000033225,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "31303030303030300a",
+              "expected_hex": "31303030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.613075100001879,
+              "error": null
+            }
+          },
+          {
+            "label": "chain_small_5m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "34303030303030300a",
+              "expected_hex": "34303030303030300a",
+              "stderr_hex": "",
+              "seconds": 3.276075800000399,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "34303030303030300a",
+              "expected_hex": "34303030303030300a",
+              "stderr_hex": "",
+              "seconds": 1.312509700001101,
+              "error": null
+            }
+          },
+          {
+            "label": "chain_large_5m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "343030303030303030303030303030303030300a",
+              "expected_hex": "343030303030303030303030303030303030300a",
+              "stderr_hex": "",
+              "seconds": 3.3578670999995666,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "343030303030303030303030303030303030300a",
+              "expected_hex": "343030303030303030303030303030303030300a",
+              "stderr_hex": "",
+              "seconds": 2.1955467999941902,
+              "error": null
+            }
+          },
+          {
+            "label": "tree_small_5m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "35303030303030300a",
+              "expected_hex": "35303030303030300a",
+              "stderr_hex": "",
+              "seconds": 3.3053392000001622,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "35303030303030300a",
+              "expected_hex": "35303030303030300a",
+              "stderr_hex": "",
+              "seconds": 1.6652657000013278,
+              "error": null
+            }
+          },
+          {
+            "label": "tree_large_5m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "323030303030303030303033303030303030300a",
+              "expected_hex": "323030303030303030303033303030303030300a",
+              "stderr_hex": "",
+              "seconds": 3.3112945999964722,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "323030303030303030303033303030303030300a",
+              "expected_hex": "323030303030303030303033303030303030300a",
+              "stderr_hex": "",
+              "seconds": 2.9532490000055986,
+              "error": null
+            }
+          }
+        ],
+        "boundary": [
+          {
+            "label": "loop_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.02804939999623457,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.028311399997619446,
+              "error": null
+            }
+          },
+          {
+            "label": "chain_small_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.013136499997926876,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.02834400000574533,
+              "error": null
+            }
+          },
+          {
+            "label": "chain_large_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.013359899996430613,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.029018100001849234,
+              "error": null
+            }
+          },
+          {
+            "label": "tree_small_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.0131450999979279,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.028118100002757274,
+              "error": null
+            }
+          },
+          {
+            "label": "tree_large_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.013255199999548495,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.035057000000961125,
+              "error": null
+            }
+          },
+          {
+            "label": "chain_small_1",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "380a",
+              "expected_hex": "380a",
+              "stderr_hex": "",
+              "seconds": 0.013393100001849234,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "380a",
+              "expected_hex": "380a",
+              "stderr_hex": "",
+              "seconds": 0.02835140000388492,
+              "error": null
+            }
+          },
+          {
+            "label": "chain_large_1",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "3830303030303030303030300a",
+              "expected_hex": "3830303030303030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.013437599998724181,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "3830303030303030303030300a",
+              "expected_hex": "3830303030303030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.028473499995016027,
+              "error": null
+            }
+          },
+          {
+            "label": "tree_small_1",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "31300a",
+              "expected_hex": "31300a",
+              "stderr_hex": "",
+              "seconds": 0.01589340000646189,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "31300a",
+              "expected_hex": "31300a",
+              "stderr_hex": "",
+              "seconds": 0.028294699994148687,
+              "error": null
+            }
+          },
+          {
+            "label": "tree_large_1",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "3430303030303030303030360a",
+              "expected_hex": "3430303030303030303030360a",
+              "stderr_hex": "",
+              "seconds": 0.013332900001842063,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "3430303030303030303030360a",
+              "expected_hex": "3430303030303030303030360a",
+              "stderr_hex": "",
+              "seconds": 0.028497300001617987,
+              "error": null
+            }
+          }
+        ],
+        "invalid": [
+          {
+            "stdin_hex": "756e6b6e6f776e0a31300a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "6c6f6f700a2d310a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "6c6f6f700a6162630a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          }
+        ],
+        "invalid_skipped": false
+      },
+      "startup_baseline": {
+        "myb": {
+          "runs": [
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.013265199995657895,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.013713000000279862,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.01323009999759961,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.01321950000419747,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.013101999997161329,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.017210700003488455,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6414336,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.013612300004751887,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.028903400001581758,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.013881900005799253,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6418432,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+              ],
+              "seconds": 0.013522600005671848,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6414336,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            }
+          ],
+          "median_seconds": 0.013567450005211867
+        },
+        "python": {
+          "runs": [
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.028117900001234375,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.028548499998578336,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.028029399996739812,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.03315229999861913,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11591680,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.02919370000017807,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11591680,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.028594499999599066,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.03125,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.02864180000324268,
+              "exit": 0,
+              "cpu_user_seconds": 0.03125,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.02845040000102017,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.028033700000378303,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+              ],
+              "seconds": 0.028524000001198146,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11587584,
+              "stdout_hex": "31300a",
+              "stderr_hex": "",
+              "error": null
+            }
+          ],
+          "median_seconds": 0.02853624999988824
+        }
+      },
+      "measurements": [
+        {
+          "label": "loop_10m",
+          "work": null,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.1552570999992895,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6426624,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.15530490000674035,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.109375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.16660569999658037,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.140625,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.15094020000105957,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.109375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.15205380000406876,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6422528,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.15457890000107,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6426624,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.15276480000466108,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.15891459999693325,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.140625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.1544447999986005,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6422528,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 0.152674199998728,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.109375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.15451184999983525,
+              "min_seconds": 0.15094020000105957,
+              "max_seconds": 0.16660569999658037,
+              "variation": 0.10138704568961868,
+              "median_cpu_seconds": 0.140625,
+              "median_peak_working_set_bytes": 6418432.0,
+              "throughput": null
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.6082478000025731,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.6091881000029389,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.546875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11583488,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.603772200003732,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.515625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.6070163999975193,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.6093962000013562,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.59375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.6071759000042221,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11591680,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.5988424999959534,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.6090129000003799,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.578125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.5985418999989633,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 0.6019477999943774,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11591680,
+                  "stdout_hex": "31303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.6070961500008707,
+              "min_seconds": 0.5985418999989633,
+              "max_seconds": 0.6093962000013562,
+              "variation": 0.01787904601664379,
+              "median_cpu_seconds": 0.59375,
+              "median_peak_working_set_bytes": 11587584.0,
+              "throughput": null
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                ],
+                "seconds": 0.15781129999959376,
+                "exit": 0,
+                "cpu_user_seconds": 0.140625,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6418432,
+                "stdout_hex": "31303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                ],
+                "seconds": 0.59876549999899,
+                "exit": 0,
+                "cpu_user_seconds": 0.5625,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 11587584,
+                "stdout_hex": "31303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 0.25450968516208455,
+            "myb_minus_startup_seconds": 0.14094439999462338,
+            "python_minus_startup_seconds": 0.5785599000009825,
+            "startup_adjusted": 0.24361245913238033
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "chain_small_5m",
+          "work": null,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.282724299999245,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.234375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.240263200001209,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.203125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.2328762999968603,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.171875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6438912,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.267512099999294,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.265625,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.2249201999948127,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.203125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6430720,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.2618383999943035,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.21875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.2648985000050743,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.21875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6422528,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.229030900001817,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.234375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6422528,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.218245099997148,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.1875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.291028899999219,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.25,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 3.2510507999977563,
+              "min_seconds": 3.218245099997148,
+              "max_seconds": 3.291028899999219,
+              "variation": 0.022387776900355205,
+              "median_cpu_seconds": 3.2421875,
+              "median_peak_working_set_bytes": 6418432.0,
+              "throughput": null
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.3066505000024335,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.28125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.3109861999982968,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.28125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.2906048000004375,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.265625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.315215000002354,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.28125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.307591600001615,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.265625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.3136730999976862,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.234375,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.3763516000035452,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.359375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.326002999994671,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.296875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.3114526999997906,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.28125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11583488,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.3219843999977456,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.265625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "34303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 1.3125628999987384,
+              "min_seconds": 1.2906048000004375,
+              "max_seconds": 1.3763516000035452,
+              "variation": 0.06532776448518395,
+              "median_cpu_seconds": 1.296875,
+              "median_peak_working_set_bytes": 11587584.0,
+              "throughput": null
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                ],
+                "seconds": 3.2365766000002623,
+                "exit": 0,
+                "cpu_user_seconds": 3.203125,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6414336,
+                "stdout_hex": "34303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                ],
+                "seconds": 1.3549654000016744,
+                "exit": 0,
+                "cpu_user_seconds": 1.3125,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 11587584,
+                "stdout_hex": "34303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 2.476872384554585,
+            "myb_minus_startup_seconds": 3.2374833499925444,
+            "python_minus_startup_seconds": 1.2840266499988502,
+            "startup_adjusted": 2.521352146386871
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "chain_large_5m",
+          "work": null,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.412017199996626,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.34375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.40984010000102,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6426624,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.299919500001124,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.25,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6426624,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.2674664000005578,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.25,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6426624,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.41451909999887,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.3423790000015288,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.3125,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.2953364999993937,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.234375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.409398100004182,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.390625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.2532124999997905,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.1875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.367378999995708,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.328125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 3.3548789999986184,
+              "min_seconds": 3.2532124999997905,
+              "max_seconds": 3.41451909999887,
+              "variation": 0.04808119756305545,
+              "median_cpu_seconds": 3.3359375,
+              "median_peak_working_set_bytes": 6416384.0,
+              "throughput": null
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.2095894000012777,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.171875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11612160,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.176589000002423,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.146491200001037,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.109375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11583488,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.1858926999993855,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.140625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.226673600001959,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.1875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11612160,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.1920486000017263,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.171875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.188278100002208,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.1658613000035984,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.1726608000026317,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.109375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.1754634999961127,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.140625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "343030303030303030303030303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 2.181240850000904,
+              "min_seconds": 2.146491200001037,
+              "max_seconds": 2.226673600001959,
+              "variation": 0.03675999374433533,
+              "median_cpu_seconds": 2.171875,
+              "median_peak_working_set_bytes": 11587584.0,
+              "throughput": null
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                ],
+                "seconds": 3.456595700001344,
+                "exit": 0,
+                "cpu_user_seconds": 3.421875,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6418432,
+                "stdout_hex": "343030303030303030303030303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                ],
+                "seconds": 2.1550894000029075,
+                "exit": 0,
+                "cpu_user_seconds": 2.140625,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 11587584,
+                "stdout_hex": "343030303030303030303030303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 1.5380598616595813,
+            "myb_minus_startup_seconds": 3.3413115499934065,
+            "python_minus_startup_seconds": 2.152704600001016,
+            "startup_adjusted": 1.552145868035879
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "tree_small_5m",
+          "work": null,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.4103109999996377,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.390625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.568841699998302,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.484375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.4085688999984995,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.4206764999980805,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.359375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.399629499996081,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.497745400003623,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.421875,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.525216999994882,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.453125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.448641700000735,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.40625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.642565800000739,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.59375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6434816,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.53954839999642,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.484375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 3.473193550002179,
+              "min_seconds": 3.399629499996081,
+              "max_seconds": 3.642565800000739,
+              "variation": 0.06994608751490553,
+              "median_cpu_seconds": 3.4609375,
+              "median_peak_working_set_bytes": 6414336.0,
+              "throughput": null
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.6788564000016777,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.671875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.6131089000045904,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.59375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.592459500003315,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.546875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.6261045999999624,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.59375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.766944599999988,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.734375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.680337600002531,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.65625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.6120082999987062,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.546875,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.6149436000050628,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.5625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.8050872999956482,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.703125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 1.606185299999197,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.546875,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "35303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 1.6205241000025126,
+              "min_seconds": 1.592459500003315,
+              "max_seconds": 1.8050872999956482,
+              "variation": 0.1312092797583223,
+              "median_cpu_seconds": 1.609375,
+              "median_peak_working_set_bytes": 11587584.0,
+              "throughput": null
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                ],
+                "seconds": 3.4196117999963462,
+                "exit": 0,
+                "cpu_user_seconds": 3.390625,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6414336,
+                "stdout_hex": "35303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                ],
+                "seconds": 1.5912543999947957,
+                "exit": 0,
+                "cpu_user_seconds": 1.546875,
+                "cpu_kernel_seconds": 0.046875,
+                "peak_working_set_bytes": 11587584,
+                "stdout_hex": "35303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 2.1432532536830484,
+            "myb_minus_startup_seconds": 3.4596260999969672,
+            "python_minus_startup_seconds": 1.5919878500026243,
+            "startup_adjusted": 2.1731485576295473
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "tree_large_5m",
+          "work": null,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.406080299995665,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.34375,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.4908780999976443,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.46875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.5060617000053753,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.484375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.4205752999987453,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6426624,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.8932237999979407,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6414336,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.704498799997964,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.65625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.659714099994744,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.5306114999984857,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.5,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.4535080999994534,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.390625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6430720,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                  ],
+                  "seconds": 3.4480095999970217,
+                  "exit": 0,
+                  "cpu_user_seconds": 3.421875,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6418432,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 3.49846990000151,
+              "min_seconds": 3.406080299995665,
+              "max_seconds": 3.8932237999979407,
+              "variation": 0.13924473096140272,
+              "median_cpu_seconds": 3.4921875,
+              "median_peak_working_set_bytes": 6418432.0,
+              "throughput": null
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.8633130000016536,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.859375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 11591680,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.8686837000059313,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.8125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.9314832000018214,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.890625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.75967220000166,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.734375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.8468552000049385,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.78125,
+                  "cpu_kernel_seconds": 0.0625,
+                  "peak_working_set_bytes": 11591680,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.9242064999998547,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.875,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.8854891000009957,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.859375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11608064,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.8792826999997487,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.859375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.914064699994924,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11591680,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                  ],
+                  "seconds": 2.8629160999989836,
+                  "exit": 0,
+                  "cpu_user_seconds": 2.8125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11587584,
+                  "stdout_hex": "323030303030303030303033303030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 2.87398320000284,
+              "min_seconds": 2.75967220000166,
+              "max_seconds": 2.9314832000018214,
+              "variation": 0.059781490719915065,
+              "median_cpu_seconds": 2.8671875,
+              "median_peak_working_set_bytes": 11587584.0,
+              "throughput": null
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.myb"
+                ],
+                "seconds": 3.595099400001345,
+                "exit": 0,
+                "cpu_user_seconds": 3.53125,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6414336,
+                "stdout_hex": "323030303030303030303033303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\recursion_controls\\recursion_controls.py"
+                ],
+                "seconds": 2.893468100002792,
+                "exit": 0,
+                "cpu_user_seconds": 2.84375,
+                "cpu_kernel_seconds": 0.046875,
+                "peak_working_set_bytes": 11587584,
+                "stdout_hex": "323030303030303030303033303030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 1.2172896139400025,
+            "myb_minus_startup_seconds": 3.484902449996298,
+            "python_minus_startup_seconds": 2.845446950002952,
+            "startup_adjusted": 1.2247293698421202
+          },
+          "status": "passed",
+          "reasons": []
+        }
+      ]
+    }
+  ],
+  "arguments": {
+    "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+    "python": "D:\\msys64\\ucrt64\\bin\\python.exe",
+    "cases": [
+      "recursion_controls"
+    ],
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "only_correctness": false,
+    "skip_stress": false
+  }
+}

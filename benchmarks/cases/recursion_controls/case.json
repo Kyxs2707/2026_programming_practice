@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "name": "recursion_controls",
+  "module": "calls_frames",
+  "description": "递归控制负载：线性链与二叉树、小整数与大整数两组对照，每轮固定 9 次用户调用",
+  "myb_script": "recursion_controls.myb",
+  "python_script": "recursion_controls.py",
+  "timeout_seconds": 120,
+  "startup": {
+    "stdin": "loop\n10\n",
+    "expect_stdout": "10\n"
+  },
+  "inputs": [
+    {
+      "label": "loop_10m",
+      "stdin": "loop\n10000000\n",
+      "expect_stdout": "10000000\n"
+    },
+    {
+      "label": "chain_small_5m",
+      "stdin": "chain_small\n5000000\n",
+      "expect_stdout": "40000000\n"
+    },
+    {
+      "label": "chain_large_5m",
+      "stdin": "chain_large\n5000000\n",
+      "expect_stdout": "4000000000000000000\n"
+    },
+    {
+      "label": "tree_small_5m",
+      "stdin": "tree_small\n5000000\n",
+      "expect_stdout": "50000000\n"
+    },
+    {
+      "label": "tree_large_5m",
+      "stdin": "tree_large\n5000000\n",
+      "expect_stdout": "2000000000030000000\n"
+    }
+  ],
+  "boundary_inputs": [
+    {
+      "label": "loop_0",
+      "stdin": "loop\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "chain_small_0",
+      "stdin": "chain_small\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "chain_large_0",
+      "stdin": "chain_large\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "tree_small_0",
+      "stdin": "tree_small\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "tree_large_0",
+      "stdin": "tree_large\n0\n",
+      "expect_stdout": "0\n"
+    },
+    {
+      "label": "chain_small_1",
+      "stdin": "chain_small\n1\n",
+      "expect_stdout": "8\n"
+    },
+    {
+      "label": "chain_large_1",
+      "stdin": "chain_large\n1\n",
+      "expect_stdout": "800000000000\n"
+    },
+    {
+      "label": "tree_small_1",
+      "stdin": "tree_small\n1\n",
+      "expect_stdout": "10\n"
+    },
+    {
+      "label": "tree_large_1",
+      "stdin": "tree_large\n1\n",
+      "expect_stdout": "400000000006\n"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "stdin": "unknown\n10\n"
+    },
+    {
+      "stdin": "loop\n-1\n"
+    },
+    {
+      "stdin": "loop\nabc\n"
+    },
+    {
+      "stdin": ""
+    }
+  ]
+}

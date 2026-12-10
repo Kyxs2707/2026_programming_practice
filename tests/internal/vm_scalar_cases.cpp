@@ -32,6 +32,46 @@ MYB_TEST(vm_scalar) {
     REQUIRE(r.exit_code == 1 && r.stdout_bytes == "R" && r.failure->reason == ReasonCode::Name);
 }
 
+MYB_TEST(vm_condition_paths) {
+    VmFixture f;
+    // if 的 && 两侧、while 与 do-while 条件都走比较跳转；真实路径顺序落入循环体。
+    auto r = f.run("let a=1;let b=2;let c=3;let d=4;if(a<b&&c<d){print(1);}"
+                   "while(a<b){a+=1;}do{c+=1;}while(c<d);print(a);print(c);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n2\n4\n");
+    // 左侧为假时右侧不求值，短路副作用不出现。
+    r = f.run("let calls=0;fn right(){calls+=1;return true;}"
+              "if(false&&right()){print(1);}print(calls);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "0\n");
+    // 非 Bool 操作数仍在 && 运算符位置报告 Type。
+    r = f.run("if(1&&true){print(1);}");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 比较的操作数类型错误在比较运算符位置报告。
+    r = f.run("let a=[];while(a<1){}");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 非比较条件仍由条件跳转严格检查 Bool。
+    r = f.run("while(1){}");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 两个操作数都是已初始化局部时，槽位比较与通用路径给出同一结果。
+    r = f.run("fn f(a,b){if(a<=b){return 1;}return 0;}"
+              "print(f(1,2));print(f(2,1));print(f(2,2));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n1\n");
+    r = f.run("fn f(a,b){if(a<b){return 1;}return 0;}print(f(1.5,2.5));print(f(2.5,1.5));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n");
+    r = f.run("fn f(a,b){if(a<b){return 1;}return 0;}print(f(\"a\",\"b\"));print(f(\"b\",\"a\"));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n");
+    r = f.run("fn f(a,b,c,d){if(a<b&&c<d){return 1;}return 0;}"
+              "print(f(1,2,3,4));print(f(1,2,4,3));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "1\n0\n");
+    r = f.run("fn f(n){let i=0;do{i+=1;}while(i<n);return i;}print(f(3));");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "3\n");
+    // 槽位读取不会失败；比较本身仍按运算符位置报告类型错误。
+    r = f.run("fn f(a,b){if(a<b){return 1;}return 0;}print(f(true,false));");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Type);
+    // 未初始化局部不登记站点，错误分类保持 Uninitialized。
+    r = f.run("fn f(){let a=1;let b;if(a<b){return 1;}return 0;}f();");
+    REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Uninitialized);
+}
+
 MYB_TEST(vm_growth_failure) {
     for (auto point : {FaultPoint::VmValues, FaultPoint::VmStates, FaultPoint::VmFrames}) {
         VmFixture f;
@@ -117,6 +157,9 @@ MYB_TEST(vm_compound_assignment) {
     REQUIRE(r.exit_code == 1 && r.stdout_bytes.empty() && r.failure->reason == ReasonCode::Name);
     r = f.run("missing += 1;");
     REQUIRE(r.exit_code == 1 && r.failure->reason == ReasonCode::Name);
+    // 局部 +=1 / -=1 走融合指令；Float64 目标仍按 Int64 常量提升，结果保持 Float64。
+    r = f.run("let i=1;i+=1;print(i);i-=1;print(i);let f=1.5;f+=1;print(f);f-=1;print(f);");
+    REQUIRE(r.exit_code == 0 && r.stdout_bytes == "2\n1\n2.5\n1.5\n");
     // 非法目标与链式赋值在加载阶段拒绝。
     r = f.run("1 += 2;");
     REQUIRE(r.exit_code == 1 && r.failure->domain == FailureDomain::Structure &&

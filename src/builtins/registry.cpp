@@ -14,7 +14,14 @@ constexpr BuiltinDescriptor descriptors[] = {
     {"try_float", 1, builtin_try_float}, {"assert", 2, builtin_assert},
     {"read_text", 1, builtin_read_text}, {"write_text", 2, builtin_write_text},
     {"split", 2, builtin_split}, {"join", 2, builtin_join}, {"trim", 1, builtin_trim},
-    {"split_lines", 1, builtin_split_lines}, {"range", 1, builtin_range, 3}};
+    {"split_lines", 1, builtin_split_lines}, {"range", 1, builtin_range, 3},
+    {"sqrt", 1, builtin_sqrt}, {"rand_int", 2, builtin_rand_int}, {"seed", 1, builtin_seed},
+    {"read_key", 0, builtin_read_key}, {"screen_begin", 0, builtin_screen_begin},
+    {"screen_end", 0, builtin_screen_end}, {"screen_clear", 0, builtin_screen_clear},
+    {"screen_size", 0, builtin_screen_size}, {"screen_draw", 5, builtin_screen_draw},
+    {"screen_flush", 0, builtin_screen_flush}, {"poll_key", 0, builtin_poll_key},
+    {"key_down", 1, builtin_key_down}, {"now_ms", 0, builtin_now_ms},
+    {"sleep_ms", 1, builtin_sleep_ms}, {"text_width", 1, builtin_text_width}};
 }
 std::span<const BuiltinDescriptor> builtin_descriptors() noexcept {
     return descriptors;

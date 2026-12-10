@@ -1,0 +1,70 @@
+# 递归控制负载：线性链与二叉树、small 与 big 两组整数对照，每轮固定 9 次调用。
+let small = 1;
+let big = 100000000000;
+
+fn rec_small(k) {
+    if (k <= 0) {
+        return 0;
+    }
+    return small + rec_small(k - 1);
+}
+
+fn rec_large(k) {
+    if (k <= 0) {
+        return 0;
+    }
+    return big + rec_large(k - 1);
+}
+
+fn walk_small(i, n) {
+    if (i >= n) {
+        return 0;
+    }
+    return small + i + walk_small(2 * i + 1, n) + walk_small(2 * i + 2, n);
+}
+
+fn walk_large(i, n) {
+    if (i >= n) {
+        return 0;
+    }
+    return big + i + walk_large(2 * i + 1, n) + walk_large(2 * i + 2, n);
+}
+
+fn run(mode, n) {
+    let s = 0;
+    let i = 0;
+    if (mode == "loop") {
+        while (i < n) {
+            s += 1;
+            i += 1;
+        }
+    } else if (mode == "chain_small") {
+        while (i < n) {
+            s += rec_small(8);
+            i += 1;
+        }
+    } else if (mode == "chain_large") {
+        while (i < n) {
+            s += rec_large(8);
+            i += 1;
+        }
+    } else if (mode == "tree_small") {
+        while (i < n) {
+            s += walk_small(0, 4);
+            i += 1;
+        }
+    } else if (mode == "tree_large") {
+        while (i < n) {
+            s += walk_large(0, 4);
+            i += 1;
+        }
+    } else {
+        assert(false, "unknown mode");
+    }
+    return s;
+}
+
+let mode = read_line();
+let n = int(read_line());
+assert(n >= 0, "n must be non-negative");
+print(run(mode, n));

@@ -867,6 +867,14 @@
       "expect_stderr_file": "calls/expected/empty.bin"
     },
     {
+      "id": "calls-binding-state-reuse",
+      "script": "calls/cases/binding-state-reuse.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "calls/expected/binding-state-reuse.stdout",
+      "expect_stderr_file": "calls/expected/empty.bin"
+    },
+    {
       "id": "calls-main-explicit-only",
       "script": "calls/cases/main-explicit-only.myb",
       "mode": "run",
@@ -4240,6 +4248,738 @@
       "expect_exit": 1,
       "expect_stdout_file": "import/expected/empty.bin",
       "expect_stderr_regex": "$SCRIPT:1:8: frontend error \\[Syntax\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-sqrt",
+      "script": "builtins/cases/sqrt.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "builtins/expected/sqrt.stdout",
+      "expect_stderr_file": "builtins/expected/empty.bin"
+    },
+    {
+      "id": "builtins-sqrt-negative",
+      "script": "builtins/cases/sqrt-negative.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-sqrt-type",
+      "script": "builtins/cases/sqrt-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-rand-int",
+      "script": "builtins/cases/rand-int.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "builtins/expected/rand-int.stdout",
+      "expect_stderr_file": "builtins/expected/empty.bin"
+    },
+    {
+      "id": "builtins-rand-int-range",
+      "script": "builtins/cases/rand-int-range.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-rand-int-type",
+      "script": "builtins/cases/rand-int-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "builtins-seed-determinism",
+      "script": "builtins/cases/seed-determinism.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "builtins/expected/seed-determinism.stdout",
+      "expect_stderr_file": "builtins/expected/empty.bin"
+    },
+    {
+      "id": "builtins-seed-type",
+      "script": "builtins/cases/seed-type.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "builtins/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "library-sort-ints",
+      "script": "library/cases/sort-ints.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-ints.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-floats",
+      "script": "library/cases/sort-floats.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-floats.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-strings",
+      "script": "library/cases/sort-strings.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-strings.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-empty",
+      "script": "library/cases/sort-empty.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-empty.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-repeat",
+      "script": "library/cases/sort-repeat.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-repeat.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "library-sort-large",
+      "script": "library/cases/sort-large.myb",
+      "mode": "run",
+      "expect_exit": 0,
+      "expect_stdout_file": "library/expected/sort-large.stdout",
+      "expect_stderr_file": "library/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../stdlib/sort.myb",
+          "to": "lib/sort.myb"
+        }
+      ]
+    },
+    {
+      "id": "acceptance-sqrt-few",
+      "script": "acceptance/cases/arity-sqrt-few.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-sqrt-many",
+      "script": "acceptance/cases/arity-sqrt-many.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-rand_int-few",
+      "script": "acceptance/cases/arity-rand_int-few.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-rand_int-many",
+      "script": "acceptance/cases/arity-rand_int-many.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-seed-few",
+      "script": "acceptance/cases/arity-seed-few.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "acceptance-seed-many",
+      "script": "acceptance/cases/arity-seed-many.myb",
+      "mode": "run",
+      "expect_exit": 1,
+      "expect_stdout_file": "acceptance/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-read-key-pipe",
+      "script": "console/cases/read-key-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/read-key-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/wasd.stdin"
+    },
+    {
+      "id": "console-read-key-eof",
+      "script": "console/cases/read-key-eof.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/read-key-eof.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-read-line-then-key",
+      "script": "console/cases/read-line-then-key.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/read-line-then-key.stdout",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/menu-then-wasd.stdin"
+    },
+    {
+      "id": "console-screen-noop-pipe",
+      "script": "console/cases/screen-noop-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/screen-noop-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-screen-color-range",
+      "script": "console/cases/screen-color-range.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-screen-control-char",
+      "script": "console/cases/screen-control-char.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-check-console",
+      "script": "console/cases/check-console.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/invalid.stdin"
+    },
+    {
+      "id": "console-screen-empty-text",
+      "script": "console/cases/screen-empty-text.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-screen-flush-arity",
+      "script": "console/cases/screen-flush-arity.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-screen-flush-noop-pipe",
+      "script": "console/cases/screen-flush-noop-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/screen-flush-noop-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-screen-flush-outside-page",
+      "script": "console/cases/screen-flush-outside-page.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/screen-flush-outside-page.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-poll-key-pipe",
+      "script": "console/cases/poll-key-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/poll-key-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/wa.stdin"
+    },
+    {
+      "id": "console-poll-key-nonblocking",
+      "script": "console/cases/poll-key-nonblocking.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/poll-key-nonblocking.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-poll-key-eof",
+      "script": "console/cases/poll-key-eof.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/poll-key-eof.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-poll-key-invalid-utf8",
+      "script": "console/cases/poll-key-invalid-utf8.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Encoding\\]: [^\\n]*\\n",
+      "stdin_file": "console/fixtures/invalid.stdin"
+    },
+    {
+      "id": "console-key-down-pipe",
+      "script": "console/cases/key-down-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/key-down-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-now-sleep-pipe",
+      "script": "console/cases/now-sleep-pipe.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/now-sleep-pipe.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-sleep-negative",
+      "script": "console/cases/sleep-negative.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-text-width",
+      "script": "console/cases/text-width.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/text-width.stdout",
+      "expect_stderr_file": "console/expected/empty.bin"
+    },
+    {
+      "id": "console-text-width-control",
+      "script": "console/cases/text-width-control.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Range\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-realtime-arity",
+      "script": "console/cases/realtime-arity.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-realtime-type",
+      "script": "console/cases/realtime-type.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Type\\]: [^\\n]*\\n"
+    },
+    {
+      "id": "console-check-realtime",
+      "script": "console/cases/check-realtime.myb",
+      "mode": "check",
+      "expect_exit": 0,
+      "expect_stdout_file": "console/expected/empty.bin",
+      "expect_stderr_file": "console/expected/empty.bin",
+      "stdin_file": "console/fixtures/invalid.stdin"
+    },
+    {
+      "id": "frames-ascii-single",
+      "script": "frames/cases/ascii-single.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/ascii-single.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-cjk-width",
+      "script": "frames/cases/cjk-width.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/cjk-width.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/cjk-width.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-wide-clip",
+      "script": "frames/cases/wide-clip.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "10x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/wide-clip.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-combining",
+      "script": "frames/cases/combining.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/combining.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/combining.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-multi-frame",
+      "script": "frames/cases/multi-frame.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/multi-frame.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-blank-frame",
+      "script": "frames/cases/blank-frame.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/blank-frame.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-unpublished-discard",
+      "script": "frames/cases/unpublished-discard.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/unpublished-discard.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-outside-page",
+      "script": "frames/cases/outside-page.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/outside-page.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-runtime-error",
+      "script": "frames/cases/runtime-error.myb",
+      "expect_exit": 1,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_regex": "$SCRIPT:\\d+:\\d+: runtime error \\[Arithmetic\\]: [^\\n]*\\n",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "stdin_file": "frames/fixtures/a.stdin",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/runtime-error.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-virtual-clock",
+      "script": "frames/cases/virtual-clock.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/virtual-clock.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/virtual-clock.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-stdin-poll",
+      "script": "frames/cases/stdin-poll.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/empty.bin",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x3",
+      "stdin_file": "frames/fixtures/a.stdin",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/stdin-poll.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-size-80x25",
+      "script": "frames/cases/size-80x25.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/size-80x25.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/size-80x25.frames"
+        }
+      ]
+    },
+    {
+      "id": "frames-size-120x30",
+      "script": "frames/cases/size-120x30.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "frames/expected/size-120x30.stdout",
+      "expect_stderr_file": "frames/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "120x30",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "frames/expected/size-120x30.frames"
+        }
+      ]
+    },
+    {
+      "id": "animation-hold",
+      "script": "animation/cases/hold.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "hold.input",
+      "files": [
+        {
+          "from": "animation/fixtures/hold.input",
+          "to": "hold.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/hold.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/hold.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-tap",
+      "script": "animation/cases/tap.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "tap.input",
+      "files": [
+        {
+          "from": "animation/fixtures/tap.input",
+          "to": "tap.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/tap.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/tap.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-menu",
+      "script": "animation/cases/menu.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "menu.input",
+      "files": [
+        {
+          "from": "animation/fixtures/menu.input",
+          "to": "menu.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/menu.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/menu.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-same-time",
+      "script": "animation/cases/same-time.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/same-time.stdout",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "same-time.input",
+      "files": [
+        {
+          "from": "animation/fixtures/same-time.input",
+          "to": "same-time.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/same-time.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/same-time.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-no-input",
+      "script": "animation/cases/no-input.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/no-input.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/no-input.times"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "animation-times",
+      "script": "animation/cases/times.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/times.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/times.times"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "animation-invalid",
+      "script": "animation/cases/invalid.myb",
+      "expect_exit": 2,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_regex": "myb: usage error: input script .*invalid\\.input:3: events must be ordered by non-decreasing time\\n",
+      "frames_file": "frames.txt",
+      "input_script": "invalid.input",
+      "files": [
+        {
+          "from": "animation/fixtures/invalid.input",
+          "to": "invalid.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "absent": true
+        }
+      ]
     }
   ]
 }

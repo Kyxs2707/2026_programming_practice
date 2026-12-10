@@ -1,3 +1,6 @@
 # Vendored snapshot hashes describe the exact upstream bytes on every checkout.
 third_party/** -text
+benchmarks/cases/*/data/** -text
 tests/blackbox/** -text whitespace=cr-at-eol
+# 帧记录的最后一帧以固定行数结尾，末行可以为空；末尾空行属于帧格式，不是空白错误。
+tests/blackbox/**/expected/*.frames -whitespace

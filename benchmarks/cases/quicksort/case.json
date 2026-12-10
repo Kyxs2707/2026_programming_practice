@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "name": "quicksort",
+  "module": "calls_frames",
+  "description": "递归三路快速排序：用户函数递归调用与帧建立，数组比较、交换与写回",
+  "myb_script": "quicksort.myb",
+  "python_script": "quicksort.py",
+  "timeout_seconds": 600,
+  "startup": {
+    "stdin_file": "data/sample01.in",
+    "expect_stdout_file": "data/sample01.out"
+  },
+  "inputs": [
+    {
+      "label": "n_200k",
+      "stdin_file": "data/n_200k.in",
+      "expect_stdout_file": "data/n_200k.out",
+      "work": 200000
+    },
+    {
+      "label": "n_500k",
+      "stdin_file": "data/n_500k.in",
+      "expect_stdout_file": "data/n_500k.out",
+      "work": 500000
+    },
+    {
+      "label": "n_1m",
+      "stdin_file": "data/n_1m.in",
+      "expect_stdout_file": "data/n_1m.out",
+      "work": 1000000
+    }
+  ],
+  "boundary_inputs": [
+    {
+      "label": "n_0",
+      "stdin": "0\n\n",
+      "expect_stdout": "\n"
+    },
+    {
+      "label": "n_1",
+      "stdin": "1\n7\n",
+      "expect_stdout": "7\n"
+    },
+    {
+      "label": "n_2_reverse",
+      "stdin": "2\n2 1\n",
+      "expect_stdout": "1 2\n"
+    },
+    {
+      "label": "equal_5",
+      "stdin": "5\n7 7 7 7 7\n",
+      "expect_stdout": "7 7 7 7 7\n"
+    },
+    {
+      "label": "sorted_6",
+      "stdin": "6\n1 2 3 4 5 6\n",
+      "expect_stdout": "1 2 3 4 5 6\n"
+    },
+    {
+      "label": "reverse_6",
+      "stdin": "6\n6 5 4 3 2 1\n",
+      "expect_stdout": "1 2 3 4 5 6\n"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "stdin": ""
+    },
+    {
+      "stdin": "abc\n"
+    },
+    {
+      "stdin": "1.5\n"
+    },
+    {
+      "stdin": "3\n1 2 x\n"
+    }
+  ]
+}

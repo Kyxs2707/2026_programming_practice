@@ -18,9 +18,10 @@ class VM final {
     /**
      * @brief 登记根并借用服务；可选trace接收错误时的真实函数链。
      * trace由调用方拥有，须覆盖execute调用；链记录可能因内存不足而省略。
+     * runtime保存会话级可变状态，须覆盖execute调用。
      */
     VM(Heap &, RootRegistry &, HostIO &, EmergencyFailure &, const BuiltinRegistry &,
-       std::vector<CallTraceEntry> *trace = nullptr) noexcept;
+       RuntimeServices &, std::vector<CallTraceEntry> *trace = nullptr) noexcept;
     VM(const VM &) = delete;
     VM &operator=(const VM &) = delete;
     /**
@@ -48,6 +49,10 @@ class VM final {
     void push(Value);
     /** @brief 检查本单元索引，借用只读调用记录。 */
     const CallSite &call_site(const CodeUnit &, std::uint32_t);
+    /** @brief 检查本单元索引，借用只读条件比较站点。 */
+    const LocalCompare &local_compare(const CodeUnit &, std::uint32_t);
+    /** @brief 检查本单元索引，借用只读交换站点。 */
+    const SwapSite &swap_site(const CodeUnit &, std::uint32_t);
     /**
      * @brief 查找构造方案的具名结构定义，未知类型与不可构造名称分别报告名称或类型错误。
      * @return 借用执行程序中地址稳定的 Schema，其寿命覆盖 VM 执行；不分配或触发 GC。
@@ -66,8 +71,8 @@ class VM final {
      * 所有可能分配的操作在提交前完成，提交后清父实参不分配或回收。
      */
     void prepare_call(std::uint32_t call_site_id, ErrorSite);
-    /** @brief 经结果根清理子帧并恢复父预留结果槽，不分配或回收。 */
-    void return_to_caller(RootedValue &);
+    /** @brief 把子帧局部槽恢复为 Dormant 并恢复父预留结果槽，不分配或回收；结果在交接期间保持有效。 */
+    void return_to_caller(const Value &);
     /** @brief 按至少16项和1.5倍策略准备帧容量，失败不发布新帧。 */
     void ensure_frames(std::size_t required, ErrorSite);
     /**
@@ -106,6 +111,7 @@ class VM final {
     HostIO &io_;
     EmergencyFailure &first_;
     const BuiltinRegistry &builtins_;
+    RuntimeServices &runtime_;
     ExecutionIndex execution_index_;
     ValueStore store_;
     Globals globals_;

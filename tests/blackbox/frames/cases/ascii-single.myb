@@ -1,0 +1,4 @@
+screen_begin();
+screen_draw(1, 2, "HELLO", 15, 0);
+screen_flush();
+screen_end();

@@ -1,0 +1,4 @@
+screen_begin();
+print(read_key());
+screen_draw(0, 0, "x", 0, 0);
+screen_end();
