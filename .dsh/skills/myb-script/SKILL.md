@@ -30,7 +30,7 @@ MYB 是本仓库自带的小型解释型通用脚本语言：UTF-8 源码、支�
 "第一行`n第二行" | & .\build\debug\myb.exe .\tmp\script.myb
 ```
 
-- 脚本内 `read_text`/`write_text` 等内置的相对文件路径按启动时工作目录解析，从仓库根目录运行；`import` 的相对路径按当前源文件所在目录解析（见 3.2 节）。参数只接受一个入口文件；MYB 程序没有命令行参数，参数通过 stdin 或文件传入。
+- 脚本内 `read_text`/`write_text` 等内置的相对文件路径按启动时工作目录解析，从仓库根目录运行；`import` 的相对路径按当前源文件所在目录解析（见 3.2 节）。源码入口只接受一个文件；`--frames`、`--frame-times`、`--input-script` 等宿主选项另计。MYB 程序没有 argv，参数通过 stdin 或文件传入。
 - 缺少 `build/debug/myb.exe` 时重新构建：`pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64`。该命令会重建并跑全量测试，只在必要时使用；已有 `build/release/myb.exe` 时优先用它。
 
 脚本放在哪里：
@@ -297,11 +297,13 @@ point.x = 7;
 | `sleep_ms(ms)` | 至少等待指定毫秒，返回 `null`；负数报 `[Range]` |
 | `text_width(text)` | 按终端显示列宽返回 Int64；CJK 等 2 列、组合符 0 列 |
 
+表中的“非控制台”行为均指未启用 `--frames` 的默认宿主；`--frames` 的虚拟屏幕、配置尺寸与输入脚本见 3.12、3.13 节。
+
 显示要点：`print` 输出 `str(value)` 加换行；根 String 原样输出，数组/结构内部的 String 带双引号并转义；Float64 正零 `0.0`、负零 `-0.0`，`-4 <= e < 16` 用定点形式，否则用 `1e+16`、`1e-5` 形式；结构按声明顺序显示；Range 显示为 `range(start, end, step)`；对象图循环显示 `<cycle>`。
 
 ### 3.11 控制台交互与实时循环（D87、D88、D89）
 
-七个控制台内置扩展全局 prelude，不改变文法与值类型。它们在真实 Windows 控制台提供完整效果；stdin 或 stdout 不是控制台时按非控制台规则降级，游戏逻辑仍可自动测试。
+七个控制台内置扩展全局 prelude，不改变文法与值类型。它们在真实 Windows 控制台提供完整效果；默认宿主下 stdin 或 stdout 不是控制台时按非控制台规则降级，游戏逻辑仍可自动测试。`--frames` 选择的是帧记录宿主，屏幕方法写入虚拟屏幕而不是空操作，见 3.12 节。
 
 | 键名 | 来源 |
 |---|---|
@@ -348,13 +350,13 @@ while (running) {
 screen_end();
 ```
 
-- `screen_begin()` 进入独立页面，隐藏光标、清屏并设置 UTF-8 输出代码页；`screen_end()` 恢复进入前的页面、光标、模式、属性和代码页。同一会话只支持一层页面；重复调用或未进入页面时为空操作，非控制台为空操作。
+- `screen_begin()` 进入独立页面，隐藏光标、清屏并设置 UTF-8 输出代码页；`screen_end()` 恢复进入前的页面、光标、模式、属性和代码页。同一会话只支持一层页面；重复调用或未进入页面时为空操作，默认宿主下非控制台为空操作。
 - `screen_clear()` 用默认颜色清空可见区，光标回到左上；`screen_size()` 用 `[宽, 高]` 两个 Int64 报告可见区，每次调用重新查询，均至少为 1。
 - 页面内 `screen_clear()` 与 `screen_draw()` 只修改后台缓冲；必须调用 `screen_flush()` 才把完整画面一次发布到可见页面。两次发布之间可见画面不变，`read_key()` 不会隐式发布，`screen_end()` 丢弃未发布的画面。
 - `screen_draw(row, col, text, fg, bg)` 的 `row`、`col` 从 0 开始，`fg`、`bg` 取 0–15。它只画一行，不解析 `\n`、`\t` 等转义；安全区为列 `0..width-2`、行 `0..height-2`，最后一列和最后一行保持空白。越界按显示宽度裁剪，不换行、不滚动、不拆分宽字符，放不下的宽字符整体不绘制；文本含 U+0000–U+001F 或 U+007F 报 `[Range]`，颜色越界报 `[Range]`。
 - 颜色 0–15 依次为黑、深蓝、深绿、深青、深红、深紫、深黄、浅灰、深灰、蓝、绿、青、红、紫、黄、白。
 - 显示宽度：CJK、假名、谚文和全角形式占 2 列；组合符占 0 列；其他字符（含 emoji 与未知码点）占 1 列。中文每个格子占两列时，列坐标为 `格子列 * 2`。
-- 非控制台：`read_key` 从 stdin 读一个 UTF-8 码点，EOF 返回 `null`；`screen_begin`、`screen_end`、`screen_clear`、`screen_flush` 为空操作；`screen_size` 返回 `[80, 25]`；`screen_draw` 完成参数检查后为空操作。
+- 默认宿主下非控制台：`read_key` 从 stdin 读一个 UTF-8 码点，EOF 返回 `null`；`screen_begin`、`screen_end`、`screen_clear`、`screen_flush` 为空操作；`screen_size` 返回 `[80, 25]`；`screen_draw` 完成参数检查后为空操作。`--frames` 的帧记录宿主例外，见 3.12 节。
 - Ctrl+C 不作为 `read_key` 的返回值，按现有控制台中断语义退出并恢复页面。错误类别：参数类型 `[Type]`，颜色或文本字符 `[Range]`，控制台模式、读取、绘制、尺寸查询或发布失败 `[IO]`，管道非法 UTF-8 `[Encoding]`，分配失败为资源错误（退出码 3）。
 - 完整接口、边界与管道测试示例见 `references/内置函数.md` 第 11 节。
 
@@ -400,7 +402,7 @@ screen_end();
 - 不用 `print`/`write` 画页面；安全区仍是最后一列和最后一行不画。页面内默认整帧重绘，增量绘制要先擦除旧位置；`screen_flush` 只发布脏行，可见结果不变。
 - 动画时长按墙钟毫秒（采样例默认 180 ms、远距离上限 250 ms）；动画期间输入用长度为 1 的队列暂存，结束后处理。按住连续移动用 `key_down`，不要依赖自动重复次数。
 - 逐字剧情按 `text_width` 与 40 ms/字符推进；任意键跳过。冷却/倒计时按 `now_ms` 计算，不按帧数。
-- 非控制台：`poll_key` 读 stdin 当前可读的一个码点，无数据返回 `null`；`key_down` 恒为 `false`；`now_ms`/`sleep_ms` 正常可用；`text_width` 同一规则。测试宿主可注入虚拟时钟，内部测试不等待真实时间。
+- 默认宿主下（未启用 `--frames`），非控制台：`poll_key` 读 stdin 当前可读的一个码点，无数据返回 `null`；`key_down` 恒为 `false`；`now_ms`/`sleep_ms` 正常可用；`text_width` 同一规则。测试宿主可注入虚拟时钟，内部测试不等待真实时间。`--frames` 使用帧记录宿主，屏幕与 `read_key`/`poll_key`/`key_down` 的输入来源另见 3.12、3.13 节。
 - 错误：参数类型 `[Type]`；负数等待与 `text_width` 控制字符 `[Range]`；控制台读取、计时或等待失败 `[IO]`；管道非法 UTF-8 `[Encoding]`。页面退出、错误与 Ctrl+C 都恢复输入模式、计时精度与按键状态。
 - 完整样例见 `examples/console_realtime.myb`；它会写出 `console_realtime_frames.txt` 与摘要，供帧间隔验收。
 
@@ -446,7 +448,7 @@ HI
 
 - 时间为非负十进制 Int64；文件必须按时间不减，同一时间按文件顺序投递。
 - 动作：`down` 进入按住状态并交出一个按键；`up` 只退出按住状态；`tap` 只交出一个按键，不保持按住。
-- 键名与 `read_key` 一致：ASCII 字母用小写；命名键为 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`；其他键写单个可打印字符。
+- 键名与 `read_key` 相同：ASCII 字母用小写；命名键为 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`；其他键写单个可打印字符。`read_key` 可能返回的 `unknown` 不能作为输入脚本键名，需要该返回值时用管道或真实控制台构造。
 - `#` 开头的行与空行忽略；未知键名、未知动作、非法时间、顺序错误与读取失败都以用法错误 2 退出，并在诊断中给出脚本路径与行号。
 - 启用后，`read_key` 在没有待交出按键时把虚拟时间推进到下一个事件；`poll_key` 只投递当前到期事件、不推进时间；`key_down` 只更新按住状态、不消耗待交出按键。未启用时三个接口行为不变。
 - 脚本若从不推进虚拟时间（不调用 `now_ms`、`sleep_ms`，也不调用会推进时间的 `read_key`），只有 `at == 0` 的事件生效。
@@ -522,11 +524,11 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 - 文件组织：小脚本可用单文件；需要拆分时把可复用的函数与结构放进被导入文件，入口文件先写 `import` 再写入口语句。被导入文件与入口语法相同，导入位置决定其顶层代码的执行位置；需要“主函数”时写 `fn main() { ... } main();`。
 - 源码库：仓库提供用 MYB 自身编写的标准库，当前为 `stdlib/sort.myb`，提供 `sort(values)`（原地升序、稳定）。按相对路径导入，例如从仓库根运行的脚本写 `import "stdlib/sort.myb";`。库文件只含声明，导入不产生输出。
 - 数据分层：结构表示一条记录，Array 表示记录集合；配置用顶层 `let`（可重新绑定，没有常量语法）。
-- 输入循环：`while (true)` 内 `read_line()`，`null` 表示 EOF，`trim` 后按命令分发；非法输入打印提示后继续。回合制单键游戏用 `read_key()`：每帧 `screen_clear()`、`screen_draw()`，再调用 `screen_flush()` 发布整帧，读到 `null` 或退出键（如 `q`、`esc`）时退出，最后调用 `screen_end()`。实时动画用 `poll_key()`/`key_down()`/`now_ms()`/`sleep_ms()` 按固定截止时间推进，不用 `read_key()` 阻塞等待；参考 `examples/console_realtime.myb`。
+- 输入循环：`while (true)` 内 `read_line()`，`null` 表示 EOF，`trim` 后按命令分发；非法输入打印提示后继续。回合制单键游戏用 `read_key()`：每帧 `screen_clear()`、`screen_draw()`，再调用 `screen_flush()` 发布整帧，读到 `null` 或退出键（如 `q`、`esc`）时退出，最后调用 `screen_end()`。实时动画用 `poll_key()`/`key_down()`/`now_ms()`/`sleep_ms()` 按固定截止时间推进，不用 `read_key()` 阻塞等待；参考 `examples/console_realtime.myb` 与 `references/控制台游戏配方.md`。
 - 计数循环：已知次数用 `for (let i in range(n))`；至少执行一次用 `do { ... } while (cond);`；计数更新可用 `i += 1;` 或 `i++;`。不需要索引数组时不要先构造 `[0, 1, ...]`，Range 是 O(1) 存储的惰性值。
 - 持久化：`read_text` 取全文 → `split_lines` 分行 → `split` 分字段 → `try_int`/`try_float` 解析；保存时 `join` 拼行 → `write_text` 写回。字段分隔符选不会出现在内容里的字符，并在说明中写明。首版没有文件存在性检查：数据文件缺失时 `read_text` 直接以 `[IO]` 终止程序，把数据文件当作必需输入，或把“保存”设计为首轮必做步骤。
 - 排序、去重、过滤、查找没有内置函数，用 `while` 或 `for` 自行实现（见 `references/应用示例.md` 的配方）。排序时只交换已有元素，不改变数组长度。
-- 输出表格时用 `str()` 转换数值，按固定宽度对齐；中文按码点计宽，不按显示宽度。
+- 输出表格时用 `str()` 转换数值；对齐必须按**显示列**计算，用 `text_width` 累加单元格宽度。中文等 CJK 字符通常占 2 列，不能按码点数或字节数对齐。
 - 交互程序要能在 stdin 为空时正常退出，便于自动验证；把可复用的逻辑放进函数，用 `assert` 或独立测试脚本检查。
 - 课程应用交付要求：源码不少于 200 行且功能完整，提供运行说明、示例输入和 Agent 开发记录；记录中保存每轮命令、输出、发现的问题和修复。
 
@@ -544,7 +546,7 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 8. 关键结果有 `assert` 或独立测试脚本覆盖。
 9. `read_text`/`write_text` 的文件路径相对于启动工作目录正确，导入路径相对于当前源文件目录正确；失败时能看到 `[IO]` 诊断，而不是静默失败。
 10. stderr 无意外诊断；stdout 没有调试残留。
-11. 含画面的程序先用 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；需要自动验证时把帧文件登记到 `expect_files`。
+11. 含画面的程序先用 `--frames` 与 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；需要自动验证时把帧文件登记到 `expect_files`。
 12. 按住或定时输入的动画用 `--input-script` 与 `--frame-times` 录制，再用 `tools/frames.py list`/`diff --track` 确认开始、每帧移动格数与停止；需要自动验证时同时比较帧文件与时间旁文件。
 13. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
 14. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
@@ -559,6 +561,7 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 | `references/内置函数.md` | 37 个内置函数的完整约定、边界与错误、文本/文件/输入输出、控制台交互与实时循环配方；内置始终全局可用 |
 | `references/诊断与限制.md` | 诊断格式、错误类别与准确消息、执行前后错误分界、导入诊断、资源限制、控制台边界、未实现特性、已知缺陷 |
 | `references/应用示例.md` | 经过运行验证的完整程序：数据处理、文件读写、多文件拆分、交互菜单应用、自测脚本、性能脚本 |
+| `references/控制台游戏配方.md` | 控制台游戏类型选择、页面与棋盘几何、输入队列、回合制与实时骨架、2048/贪吃蛇结构、存档与输入脚本回归 |
 
 仓库内权威文档：
 
