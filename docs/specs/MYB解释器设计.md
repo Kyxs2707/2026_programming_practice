@@ -33,7 +33,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 
 本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导；现行实现与验收记录见[需求覆盖表](../reports/需求覆盖表.md)。
 
-首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；D90 的帧记录宿主与虚拟时钟已纳入，见[帧记录宿主](#帧记录宿主)。计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
+首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；D90 的帧记录宿主与虚拟时钟、D91 的定时输入与帧时间旁文件已纳入，见[帧记录宿主](#帧记录宿主)。计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
 
 ## 模块、依赖与完整执行链
 
@@ -1102,25 +1102,35 @@ stderr 的诊断桥接与 stdout 独立；未知/无效标准流不伪装成控�
 
 ### 帧记录宿主
 
-D90 的帧记录入口由 CLI 选择，不改变 VM、字节码、编译器、内置或 `NativeContext`。平台层新增 `src/platform/frame_contract.hpp`、`frame_screen.*` 与 `frame_host_io.*`；代码入口在 `src/main.cpp` 与 `src/cli/options.cpp`。
+D90 与 D91 的帧记录入口由 CLI 选择，不改变 VM、字节码、编译器、内置或 `NativeContext`。平台层新增 `src/platform/frame_contract.hpp`、`frame_screen.*`、`frame_input.*` 与 `frame_host_io.*`；代码入口在 `src/main.cpp` 与 `src/cli/options.cpp`。
 
 `FrameScreen` 保存可见/后台单元网格，构造时固定尺寸并校验宽高 1–1000、总单元不超过 100000。`begin` 重置两个画面并标脏；`draw` 复用 `console::clip_line`，超出安全区与宽字符裁剪规则与正式宿主一致；`flush` 把后台提交到可见；`render_frame` 按语言规范第 9.6 节生成帧头与固定行。单元只保存文本与宽字符占位，颜色由内置校验后丢弃，v1 帧记录不保存颜色。
 
-`FrameHostIO` 继承 `HostIO` 包装正式宿主：屏幕方法与 `now_ms`/`sleep_ms` 被替换，其余方法全部转交。虚拟时钟从 0 开始，`sleep_ms` 饱和推进、不真实等待；`screen_size` 返回配置尺寸；`screen_begin`、`screen_end`、`screen_clear`、`screen_draw`、`screen_flush` 只操作虚拟屏幕，不触碰真实控制台。`screen_flush` 在后台有修改时提交并追加一帧，无修改或页面外为空操作。
+`FrameHostIO` 继承 `HostIO` 包装正式宿主：屏幕方法、`now_ms`/`sleep_ms` 与可选的按键输入被替换，其余方法全部转交。虚拟时钟从 0 开始，`sleep_ms` 饱和推进、不真实等待；`screen_size` 返回配置尺寸；`screen_begin`、`screen_end`、`screen_clear`、`screen_draw`、`screen_flush` 只操作虚拟屏幕，不触碰真实控制台。`screen_flush` 在后台有修改时提交并追加一帧与一条虚拟时间，无修改或页面外为空操作。
 
-`main.cpp` 在 `--frames` 时先构造 `WindowsHostIO`，再构造包装它的 `FrameHostIO`，`Session` 只看到 `HostIO&`。命令结束后调用 `write_frames`，通过 `write_text` 写原始 UTF-8 字节；程序成功时写入失败输出固定宿主诊断并返回 3，程序已失败时保留首错与退出码。帧文本以 `myb-frames 1\n` 开始，追加前检查 64 MiB 上限；超出抛 `std::length_error`，由统一边界映射为 Resource/Capacity 3。
+#### 输入脚本与按键调度
 
-CLI 增加 `--frames <file>` 与 `--frames-size <WxH>`：选项顺序不限；`--check` 与 `--frames` 冲突、`--frames-size` 缺少 `--frames`、重复选项、尺寸格式或范围无效均为用法错误 2。默认 80×25；宽高 1–1000，总单元不超过 100000。`--frames` 总是进入无头模式，不依赖 stdout 是否为控制台。
+`src/platform/frame_input.*` 定义 `FrameInputEvent{at, action, key}`、`FrameInputAction::Down/Up/Tap`、`FrameInputError{line, kind}` 与 `parse_frame_input`。解析接受 UTF-8 文本，每行 `时间 键名 动作`；时间是非负十进制 Int64，文件按时间不减，同一时间保持文件顺序；空行与首个非空白字符为 `#` 的行忽略。键名与 `read_key`/`poll_key` 一致：ASCII 字母规范化为小写，命名键为 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`，其他键必须是单个可打印码点。字段数量、时间、键名、动作与时间顺序错误返回首个错误的 1 基行号与分类，由 `main.cpp` 输出 `myb: usage error: input script <路径>:<行>: <原因>` 并退出 2。
 
-默认非控制台行为、D87–D89 的页面与输入语义、37 个内置与受保护名称不变；帧记录只在选项存在时启用。内部测试覆盖虚拟屏幕渲染、发布、时钟、宿主转交与上限；黑盒分组 `tests/blackbox/frames/` 使用新增的 `frames_file`/`frames_size` 字段与 `expect_files` 逐字节比较，驱动把差异定位到字节、行、帧与行号。
+启用输入脚本时，`FrameHostIO` 保存事件游标、待交出按键队列与按住键列表。`poll_key`、`read_key`、`key_down` 与 `sleep_ms` 在到达某一虚拟时刻时先投递所有 `at <= 当前虚拟时间` 的事件：`Down` 交出按键并加入按住列表，`Up` 清除该键的全部按住记录，`Tap` 只交出按键。`poll_key` 每次最多交出一个且不推进时间；`key_down` 不消耗待交出按键；`read_key` 在没有待交出按键时把虚拟时间推进到下一事件并继续寻找可交出按键，没有更多事件时返回输入结束。未启用输入脚本时三个接口完全转交被包装宿主，`read_line` 始终读 stdin。
+
+#### 帧时间旁文件
+
+`FrameHostIO` 在每帧成功追加到帧文本后，追加一行 `frame <序号> <clock_>` 到 `myb-frame-times 1` 文本；帧号与帧文本共用 `next_frame_`。`write_frame_times` 先检查时间记录条数等于帧数，不相等抛 `std::logic_error`，由统一边界映射为内部故障 3；零帧只写文件头。`main.cpp` 在命令结束后先写帧文件，再写时间文件：程序成功时任一写入失败输出固定诊断并返回 3；程序已失败时保留首错与退出码，帧文件失败后不再尝试时间文件。
+
+`main.cpp` 在启用输入脚本时先通过正式宿主 `read_text` 读取 UTF-8 文件并解析，全部成功后才构造 `FrameHostIO`，因此格式与读取错误都不会执行 MYB 程序。构造时把事件表移动进宿主；未启用时使用原构造路径。帧文本仍以 `myb-frames 1\n` 开始，追加前检查 64 MiB 上限；超出抛 `std::length_error`，由统一边界映射为 Resource/Capacity 3。
+
+CLI 增加 `--frames <file>`、`--frames-size <WxH>`、`--frame-times <file>` 与 `--input-script <file>`：选项顺序不限；`--check` 与 `--frames` 冲突，`--frames-size`、`--frame-times`、`--input-script` 缺少 `--frames`、重复选项、路径为空、尺寸格式或范围无效均为用法错误 2。默认 80×25；宽高 1–1000，总单元不超过 100000。`--frames` 总是进入无头模式，不依赖 stdout 是否为控制台。
+
+默认非控制台行为、D87–D89 的页面与输入语义、37 个内置与受保护名称不变；帧记录只在选项存在时启用。内部测试覆盖虚拟屏幕渲染、发布、时钟、输入解析与调度、帧时间记录、宿主转交与上限；黑盒分组 `tests/blackbox/frames/` 与 `tests/blackbox/animation/` 使用 `frames_file`/`frames_size`/`frame_times_file`/`input_script` 字段与 `expect_files` 逐字节比较，驱动把差异定位到字节、行、帧与行号。`tools/frames.py` 是离线查看器，不参与解释器执行。
 
 ## CLI、诊断与统一边界
 
 ### 命令行具体规则
 
-本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --frames <file> --frames-size <WxH> <file>`、`myb --help`、`myb --version`；选项顺序不限，`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。`--check` 不重复；`--check` 与 `--frames` 冲突；`--frames-size` 依赖 `--frames`；help/version 单独使用，不能与文件或其他模式混合。未知选项、重复选项、尺寸无效、多文件、无文件和其他多余参数为用法故障 2。语言 0.6 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。
+本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --frames <file> --frames-size <WxH> --frame-times <file> --input-script <file> <file>`、`myb --help`、`myb --version`；选项顺序不限，`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。`--check` 不重复；`--check` 与 `--frames` 冲突；`--frames-size`、`--frame-times` 与 `--input-script` 依赖 `--frames`；help/version 单独使用，不能与文件或其他模式混合。未知选项、重复选项、尺寸无效、多文件、无文件和其他多余参数为用法故障 2。语言 0.7 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。输入脚本内容错误在运行前按用法错误 2 拒绝，诊断包含脚本路径、1 基行号与固定原因。
 
-版本显示 `myb 0.8.0 (language 0.6)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入、控制台交互（单键阻塞/非阻塞、按下状态、页面、双缓冲与脏行发布、颜色）、实时循环接口（时钟、等待、显示宽度）与帧记录模式。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
+版本显示 `myb 0.9.0 (language 0.7)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入、控制台交互（单键阻塞/非阻塞、按下状态、页面、双缓冲与脏行发布、颜色）、实时循环接口（时钟、等待、显示宽度）与帧记录模式及其帧时间、输入脚本选项。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
 
 | 退出状态 | 分类 |
 |---|---|

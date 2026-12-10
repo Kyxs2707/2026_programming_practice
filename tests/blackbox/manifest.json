@@ -4809,6 +4809,177 @@
           "content_file": "frames/expected/size-120x30.frames"
         }
       ]
+    },
+    {
+      "id": "animation-hold",
+      "script": "animation/cases/hold.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "hold.input",
+      "files": [
+        {
+          "from": "animation/fixtures/hold.input",
+          "to": "hold.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/hold.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/hold.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-tap",
+      "script": "animation/cases/tap.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "tap.input",
+      "files": [
+        {
+          "from": "animation/fixtures/tap.input",
+          "to": "tap.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/tap.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/tap.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-menu",
+      "script": "animation/cases/menu.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "menu.input",
+      "files": [
+        {
+          "from": "animation/fixtures/menu.input",
+          "to": "menu.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/menu.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/menu.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-same-time",
+      "script": "animation/cases/same-time.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/same-time.stdout",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "input_script": "same-time.input",
+      "files": [
+        {
+          "from": "animation/fixtures/same-time.input",
+          "to": "same-time.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/same-time.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/same-time.times"
+        }
+      ]
+    },
+    {
+      "id": "animation-no-input",
+      "script": "animation/cases/no-input.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/no-input.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/no-input.times"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "animation-times",
+      "script": "animation/cases/times.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_file": "animation/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "12x4",
+      "frame_times_file": "times.txt",
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "content_file": "animation/expected/times.frames"
+        },
+        {
+          "path": "times.txt",
+          "content_file": "animation/expected/times.times"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "animation-invalid",
+      "script": "animation/cases/invalid.myb",
+      "expect_exit": 2,
+      "expect_stdout_file": "animation/expected/empty.bin",
+      "expect_stderr_regex": "myb: usage error: input script .*invalid\\.input:3: events must be ordered by non-decreasing time\\n",
+      "frames_file": "frames.txt",
+      "input_script": "invalid.input",
+      "files": [
+        {
+          "from": "animation/fixtures/invalid.input",
+          "to": "invalid.input"
+        }
+      ],
+      "expect_files": [
+        {
+          "path": "frames.txt",
+          "absent": true
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,13 @@
+sleep_ms(100);
+if (key_down("w")) {
+    print("held");
+} else {
+    print("released");
+}
+let key = poll_key();
+print(key);
+if (key_down("w")) {
+    print("held");
+} else {
+    print("released");
+}
