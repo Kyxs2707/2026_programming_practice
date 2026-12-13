@@ -1,0 +1,172 @@
+import "art.myb";
+
+# 绘制一枚棋子。常驻小字完全静止；只有合成爆闪时才会换字并高亮。
+# variant 决定这枚棋子内部十天干的排列顺序，移动时不变。
+# born_at 为 -1 表示已完全出现；否则按已过时间逐格显现。
+fn draw_tile(level, variant, base_row, base_col, now, born_at, flash) {
+    let phase = now // 90;
+    let total_on = 0;
+    for (let row in range(MASK_ROWS)) {
+        for (let column in range(MASK_COLS)) {
+            if (is_on(level, row, column)) {
+                total_on += 1;
+            }
+        }
+    }
+    let shown_on = total_on;
+    if (born_at >= 0) {
+        let elapsed = now - born_at;
+        if (elapsed < BORN_MS) {
+            shown_on = elapsed * total_on // BORN_MS;
+            if (shown_on < 1) {
+                shown_on = 1;
+            }
+        }
+    }
+    for (let row in range(MASK_ROWS)) {
+        for (let column in range(MASK_COLS)) {
+            let cell = row * MASK_COLS + column;
+            let target_row = base_row + row;
+            let target_column = base_col + column * 2;
+            if (is_on(level, row, column)) {
+                if (shown_on > 0) {
+                    let glyph = tile_glyph(level, variant, row, column);
+                    let fg = tile_fg(level, phase, cell);
+                    let bg = tile_bg(level, phase, cell);
+                    if (flash) {
+                        glyph = burst_glyph(now // 25 + cell);
+                        fg = 15;
+                        bg = 6;
+                    }
+                    screen_draw(target_row, target_column, glyph, fg, bg);
+                    shown_on -= 1;
+                }
+            } else if (flash) {
+                let is_corner = (row == 0 || row == MASK_ROWS - 1) &&
+                    (column == 0 || column == MASK_COLS - 1);
+                if (is_corner) {
+                    screen_draw(target_row, target_column, SPARK + " ", 14, 0);
+                }
+            }
+        }
+    }
+}
+
+# 空槽只画四角暗点和一个缓慢移动的中心点，作为轻微的动态背景。
+fn draw_empty_slot(base_row, base_col, now) {
+    screen_draw(base_row, base_col, TRAIL + " ", 8, 0);
+    screen_draw(base_row, base_col + 18, TRAIL + " ", 8, 0);
+    screen_draw(base_row + MASK_ROWS - 1, base_col, TRAIL + " ", 8, 0);
+    screen_draw(base_row + MASK_ROWS - 1, base_col + 18, TRAIL + " ", 8, 0);
+    let phase = (now // 500 + base_row * 3 + base_col * 5) % 4;
+    let center_row = 4;
+    let center_column = 9;
+    if (phase == 1) {
+        center_column = 10;
+    } else if (phase == 2) {
+        center_row = 5;
+        center_column = 10;
+    } else if (phase == 3) {
+        center_row = 5;
+    }
+    screen_draw(base_row + center_row, base_col + center_column, TRAIL, 7, 0);
+}
+
+fn right_col(width, text) {
+    let column = width - 1 - text_width(text);
+    if (column < 0) {
+        column = 0;
+    }
+    return column;
+}
+
+fn draw_right(width, row, text, fg, bg) {
+    screen_draw(row, right_col(width, text), text, fg, bg);
+}
+
+fn draw_centered(width, row, text, fg, bg) {
+    let column = (width - 1 - text_width(text)) // 2;
+    if (column < 0) {
+        column = 0;
+    }
+    screen_draw(row, column, text, fg, bg);
+}
+
+fn spaces(count) {
+    let out = "";
+    for (let index in range(count)) {
+        out += " ";
+    }
+    return out;
+}
+
+fn pad_right(text, width) {
+    let out = text;
+    while (text_width(out) < width) {
+        out += " ";
+    }
+    return out;
+}
+
+fn fit_text(text, max_width) {
+    let out = "";
+    let used = 0;
+    for (let index in range(len(text))) {
+        let ch = text[index:index + 1];
+        let ch_width = text_width(ch);
+        if (used + ch_width > max_width) {
+            break;
+        }
+        out += ch;
+        used += ch_width;
+    }
+    return out;
+}
+
+fn repeat_text(text, count) {
+    let out = "";
+    for (let index in range(count)) {
+        out += text;
+    }
+    return out;
+}
+
+# 把文本按显示宽度居中放入固定宽度，左右用空格补齐。
+fn center_inner(text, width) {
+    let pad = (width - text_width(text)) // 2;
+    if (pad < 0) {
+        pad = 0;
+    }
+    let out = spaces(pad) + text;
+    while (text_width(out) < width) {
+        out += " ";
+    }
+    return out;
+}
+
+fn draw_divider(column, top, bottom) {
+    for (let row in range(top, bottom + 1)) {
+        screen_draw(row, column, "│", 8, 0);
+    }
+}
+
+# 逐字彩虹文字，用于胜利横幅；空格只推进列，不绘制。
+fn draw_rainbow_text(width, row, text, phase) {
+    let total = text_width(text);
+    let column = (width - 1 - total) // 2;
+    if (column < 0) {
+        column = 0;
+    }
+    for (let index in range(len(text))) {
+        let ch = text[index:index + 1];
+        let ch_width = text_width(ch);
+        if (ch != " ") {
+            let fg = RAINBOW[(phase + index) % 6];
+            if (ch == "·" || ch == "★") {
+                fg = 14;
+            }
+            screen_draw(row, column, ch, fg, 0);
+        }
+        column += ch_width;
+    }
+}

@@ -1,0 +1,730 @@
+# 天干 · 数字 1-12
+# 4×4 棋盘，每格由 10×9 个天干小字拼成一个 1 到 12 的大数字。
+# 两个 11 合成 12；12 持续循环彩虹色。
+
+import "rules.myb";
+import "art.myb";
+import "render.myb";
+
+let APP_TITLE = "天干 · 数字 1-12";
+let FRAME_MS = 33;
+let SLIDE_MS = 170;
+let MESSAGE_MS = 1800;
+let WIN_SHOW_MS = 3200;
+let MIN_WIDTH = 87;
+let MIN_HEIGHT = 38;
+let BOARD_COLS = 83;
+let BOARD_ROWS = 36;
+let TILE_STEP_X = 21;
+let TILE_STEP_Y = 9;
+let PANEL_WIDTH = 24;
+let PANEL_BLOCK = BOARD_COLS + 2 + PANEL_WIDTH;
+
+struct SlideAnim {
+    start: Int64;
+    slides: Array;
+    merges: Array;
+}
+
+struct Effect {
+    kind: String;
+    row: Int64;
+    col: Int64;
+    start: Int64;
+    duration: Int64;
+    level: Int64;
+    value: Int64;
+}
+
+struct FrameLayout {
+    width: Int64;
+    height: Int64;
+    header_top: Int64;
+    header_rows: Int64;
+    board_top: Int64;
+    board_left: Int64;
+    panel_left: Int64;
+    wide: Bool;
+    too_small: Bool;
+}
+
+let running = true;
+let board = [];
+# 与棋盘等大的 variant 棋盘：每枚棋子一个 0–999999 的编号，决定小字排列。
+let variant_board = [];
+let variant_counter = 0;
+let variant_seed = 0;
+let score = 0;
+let moves_made = 0;
+let won = false;
+let won_at = -1;
+let game_over = false;
+let anim = null;
+let effects = [];
+let message = "";
+let message_until = 0;
+let queued_key = null;
+let pressed = [];
+let bump_until = 0;
+let too_small_now = false;
+
+fn set_message(text, now, duration) {
+    message = text;
+    message_until = now + duration;
+}
+
+fn message_active(now) {
+    return now < message_until && message != "";
+}
+
+fn direction_of(key) {
+    if (key == "w" || key == "up") {
+        return "up";
+    }
+    if (key == "s" || key == "down") {
+        return "down";
+    }
+    if (key == "a" || key == "left") {
+        return "left";
+    }
+    if (key == "d" || key == "right") {
+        return "right";
+    }
+    return null;
+}
+
+fn pressed_has(key) {
+    for (let entry in pressed) {
+        if (entry == key) {
+            return true;
+        }
+    }
+    return false;
+}
+
+fn pressed_add(key) {
+    if (!pressed_has(key)) {
+        append(pressed, key);
+    }
+}
+
+# 只保留仍然按下的键，系统自动重复就不会触发多次移动。
+fn prune_pressed() {
+    let keep = [];
+    for (let key in pressed) {
+        if (key_down(key)) {
+            append(keep, key);
+        }
+    }
+    pressed = keep;
+}
+
+fn compute_layout() {
+    let size = screen_size();
+    let width = size[0];
+    let height = size[1];
+    let too_small = width < MIN_WIDTH || height < MIN_HEIGHT;
+    # 页脚不再占用底部行；棋盘只占 header 加 36 行，最后一行始终留空。
+    let header_rows = 1;
+    let header_top = 0;
+    let board_top = header_top + header_rows;
+    let wide = width >= PANEL_BLOCK + 3;
+    let board_left = 1;
+    if (wide) {
+        # 右侧预留 8 列，避免窗口实际宽度比 screen_size 小时裁掉侧栏。
+        let left = (width - 1 - PANEL_BLOCK - 8) // 2;
+        if (left < 1) {
+            left = 1;
+        }
+        board_left = left;
+    } else {
+        let left = (width - 1 - BOARD_COLS - 4) // 2;
+        if (left < 1) {
+            left = 1;
+        }
+        board_left = left;
+    }
+    let panel_left = 0;
+    if (wide) {
+        panel_left = board_left + BOARD_COLS + 2;
+    }
+    return FrameLayout {
+        width: width,
+        height: height,
+        header_top: header_top,
+        header_rows: header_rows,
+        board_top: board_top,
+        board_left: board_left,
+        panel_left: panel_left,
+        wide: wide,
+        too_small: too_small
+    };
+}
+
+fn reset_game() {
+    board = empty_board();
+    variant_board = empty_board();
+    variant_counter = 0;
+    variant_seed = rand_int(0, 999999);
+    score = 0;
+    moves_made = 0;
+    won = false;
+    won_at = -1;
+    game_over = false;
+    anim = null;
+    effects = [];
+    message = "";
+    message_until = 0;
+    queued_key = null;
+    bump_until = 0;
+    let first = spawn_tile(board);
+    if (first != null) {
+        variant_board[first[0]][first[1]] = new_variant();
+    }
+    let second = spawn_tile(board);
+    if (second != null) {
+        variant_board[second[0]][second[1]] = new_variant();
+    }
+}
+
+# variant_counter 在 0–999999 上走满一圈前不重复，尽量让每枚新棋子都有不同排列。
+fn new_variant() {
+    variant_counter += 1;
+    return (variant_seed + variant_counter * 137) % 1000000;
+}
+
+# 把旧棋子的 variant 搬到新位置；合并产生的新棋子取新的 variant。
+# 返回给动画使用的 slides 副本，末尾多带一个 variant。
+fn update_variants(result) {
+    let next = empty_board();
+    let animated = [];
+    for (let slide in result.slides) {
+        let from_row = slide[0];
+        let from_column = slide[1];
+        let to_row = slide[2];
+        let to_column = slide[3];
+        let variant = variant_board[from_row][from_column];
+        next[to_row][to_column] = variant;
+        append(animated, [from_row, from_column, to_row, to_column, slide[4], slide[5], variant]);
+    }
+    for (let merge in result.merges) {
+        next[merge[0]][merge[1]] = new_variant();
+    }
+    variant_board = next;
+    return animated;
+}
+
+fn start_move(direction, now) {
+    if (game_over || anim != null) {
+        return;
+    }
+    let result = move_board(board, direction);
+    if (!result.moved) {
+        bump_until = now + 180;
+        set_message("方向受阻 · 换一边试试", now, 900);
+        return;
+    }
+    let animated_slides = update_variants(result);
+    board = result.board;
+    score += result.gain;
+    moves_made += 1;
+    effects = [];
+    let text = "滑动";
+    if (len(result.merges) > 0) {
+        let best = result.merges[0];
+        for (let merge in result.merges) {
+            if (merge[2] > best[2]) {
+                best = merge;
+            }
+        }
+        text = "合成 " + value_text(best[2]) + " +" + str(result.gain);
+    }
+    set_message(text, now, MESSAGE_MS);
+    anim = SlideAnim { start: now, slides: animated_slides, merges: result.merges };
+}
+
+fn apply_queued(now) {
+    if (!running || queued_key == null || anim != null || game_over || too_small_now) {
+        return;
+    }
+    let key = queued_key;
+    queued_key = null;
+    let direction = direction_of(key);
+    if (direction != null) {
+        start_move(direction, now);
+    }
+}
+
+fn handle_key(key, now) {
+    if (key == "q" || key == "esc") {
+        running = false;
+        return;
+    }
+    if (key == "f5") {
+        if (pressed_has("f5")) {
+            return;
+        }
+        pressed_add("f5");
+        # 重新创建控制台页面，让它按当前窗口/字号重新取可见区尺寸。
+        screen_end();
+        screen_begin();
+        set_message("窗口已重新适配", now, MESSAGE_MS);
+        return;
+    }
+    if (key == "r") {
+        if (pressed_has("r")) {
+            return;
+        }
+        pressed_add("r");
+        reset_game();
+        set_message("新的一局 · 从 1 开始", now, MESSAGE_MS);
+        return;
+    }
+    let direction = direction_of(key);
+    if (direction == null || too_small_now) {
+        return;
+    }
+    if (pressed_has(key)) {
+        return;
+    }
+    pressed_add(key);
+    if (game_over) {
+        return;
+    }
+    if (anim != null) {
+        queued_key = key;
+        return;
+    }
+    start_move(direction, now);
+}
+
+fn drain_keys(now) {
+    let key = poll_key();
+    while (key != null) {
+        handle_key(key, now);
+        if (!running) {
+            break;
+        }
+        key = poll_key();
+    }
+    prune_pressed();
+    apply_queued(now);
+}
+
+fn check_win(now) {
+    if (won) {
+        return;
+    }
+    let place = find_level(board, RAINBOW_LEVEL);
+    if (place != null) {
+        won = true;
+        won_at = now;
+        set_message("12 达成 · 天干轮回", now, WIN_SHOW_MS);
+    }
+}
+
+fn check_game_over(now) {
+    if (!can_move(board)) {
+        game_over = true;
+        if (won) {
+            set_message("轮回已成 · R 重开", now, 100000);
+        } else {
+            set_message("无路可走 · R 重开", now, 100000);
+        }
+    }
+}
+
+fn update_animation(now) {
+    if (anim == null) {
+        return;
+    }
+    if (now - anim.start < SLIDE_MS) {
+        return;
+    }
+    let merged = anim.merges;
+    for (let merge in merged) {
+        append(effects, Effect {
+            kind: "merge",
+            row: merge[0],
+            col: merge[1],
+            start: now,
+            duration: FLASH_MS,
+            level: merge[2],
+            value: merge[3]
+        });
+    }
+    let spawned = spawn_tile(board);
+    if (spawned != null) {
+        variant_board[spawned[0]][spawned[1]] = new_variant();
+        append(effects, Effect {
+            kind: "born",
+            row: spawned[0],
+            col: spawned[1],
+            start: now,
+            duration: BORN_MS,
+            level: spawned[2],
+            value: 0
+        });
+    }
+    anim = null;
+    check_win(now);
+    check_game_over(now);
+}
+
+fn prune_effects(now) {
+    let keep = [];
+    for (let effect in effects) {
+        if (now - effect.start < effect.duration) {
+            append(keep, effect);
+        }
+    }
+    effects = keep;
+}
+
+# 返回指定效果在目标格的开始时间；没有活动效果时返回 -1。
+fn effect_start(kind, row, column, now) {
+    let best = -1;
+    for (let effect in effects) {
+        if (effect.kind == kind && effect.row == row && effect.col == column) {
+            let age = now - effect.start;
+            if (age >= 0 && age < effect.duration) {
+                if (effect.start > best) {
+                    best = effect.start;
+                }
+            }
+        }
+    }
+    return best;
+}
+
+fn status_text(now) {
+    if (game_over) {
+        if (won) {
+            return "轮回已成";
+        }
+        return "无路可走";
+    }
+    if (won) {
+        return "轮回达成";
+    }
+    if (message_active(now)) {
+        return fit_text(message, 16);
+    }
+    return "滑动合成";
+}
+
+fn draw_header(now, layout) {
+    let row = layout.header_top;
+    if (won && now - won_at < WIN_SHOW_MS) {
+        draw_rainbow_text(layout.width, row, "★ 12 达成 · 天干轮回 ★", now // 90);
+        return;
+    }
+    let highest = highest_level(board);
+    let highest_value = "无";
+    if (highest > 0) {
+        highest_value = value_text(highest);
+    }
+    if (layout.wide) {
+        let column = layout.board_left;
+        screen_draw(row, column, "天干", 14, 0);
+        screen_draw(row, column + 4, " · ", 8, 0);
+        screen_draw(row, column + 7, "数字 1-12", 11, 0);
+        draw_right(layout.width, row, status_text(now), 8, 0);
+    } else {
+        screen_draw(row, 2, "天干 1-12", 14, 0);
+        let stats = "分 " + format_score(score) + " · 步 " + str(moves_made) +
+            " · 最高 " + highest_value;
+        let max_stats = layout.width - 4 - 9;
+        stats = fit_text(stats, max_stats);
+        draw_right(layout.width, row, stats, 7, 0);
+    }
+}
+
+fn level_color(level, now) {
+    let fg = LEVEL_FG[level][0];
+    if (level == RAINBOW_LEVEL) {
+        fg = 13;
+        if (won) {
+            fg = rainbow_fg(now // 90, 0);
+        }
+    }
+    return fg;
+}
+
+fn draw_value_ladder(now, row, layout) {
+    let column = layout.panel_left;
+    for (let level in range(1, 7)) {
+        let text = VALUE_TEXTS[level];
+        screen_draw(row, column, text, level_color(level, now), 0);
+        column += text_width(text) + 1;
+    }
+    column = layout.panel_left;
+    for (let level in range(7, 13)) {
+        let text = VALUE_TEXTS[level];
+        screen_draw(row + 1, column, text, level_color(level, now), 0);
+        column += text_width(text) + 1;
+    }
+}
+
+fn draw_stem_row(now, row, layout) {
+    let column = layout.panel_left;
+    for (let level in range(1, 11)) {
+        screen_draw(row, column + (level - 1) * 2, STEM_NAMES[level], STEM_FG[level], 0);
+    }
+}
+
+fn draw_panel(now, layout) {
+    let top = layout.board_top;
+    let left = layout.panel_left;
+    draw_divider(layout.board_left + BOARD_COLS + 1, top, top + BOARD_ROWS - 1);
+    screen_draw(top, left, "◆ 分数", 8, 0);
+    screen_draw(top + 1, left, format_score(score), 14, 0);
+    screen_draw(top + 2, left, "◆ 步数 " + str(moves_made), 7, 0);
+    screen_draw(top + 4, left, "◆ 最高", 8, 0);
+    let highest = highest_level(board);
+    if (highest > 0) {
+        let value = value_text(highest);
+        let fg = level_color(highest, now);
+        screen_draw(top + 5, left, value, fg, 0);
+    } else {
+        screen_draw(top + 5, left, "无", 8, 0);
+    }
+    screen_draw(top + 7, left, "◆ 数字链", 8, 0);
+    draw_value_ladder(now, top + 8, layout);
+    screen_draw(top + 11, left, "◆ 天干", 8, 0);
+    draw_stem_row(now, top + 12, layout);
+    screen_draw(top + 14, left, "★", 14, 0);
+    let goal_text = "12";
+    if (won) {
+        let phase = now // 90;
+        for (let index in range(2)) {
+            screen_draw(top + 14, left + 2 + index, goal_text[index:index + 1],
+                RAINBOW[(phase + index) % 6], 0);
+        }
+    } else {
+        screen_draw(top + 14, left + 2, goal_text, 13, 0);
+    }
+    screen_draw(top + 14, left + 5, "轮回", 7, 0);
+    screen_draw(top + 20, left, "◆ 操作", 8, 0);
+    screen_draw(top + 21, left, "WASD / 方向键", 7, 0);
+    screen_draw(top + 22, left, "Q 退出 · R 重开", 7, 0);
+    screen_draw(top + 23, left, "F5 适配窗口", 7, 0);
+    screen_draw(top + 24, left, "◆ 提示", 8, 0);
+    let hint = "两个 11 合成 12";
+    let hint_fg = 11;
+    if (message_active(now)) {
+        hint = message;
+        hint_fg = 15;
+        if (now < bump_until) {
+            hint_fg = 12;
+        }
+    } else if (won) {
+        hint = "轮回已成 · 继续合成";
+        hint_fg = 14;
+    }
+    screen_draw(top + 25, left, fit_text(hint, 22), hint_fg, 0);
+    if (!game_over && !won) {
+        screen_draw(top + 26, left, "合并得分 = 新数字", 8, 0);
+    }
+}
+
+fn draw_too_small(layout) {
+    let top = (layout.height - 5) // 2;
+    if (top < 0) {
+        top = 0;
+    }
+    draw_centered(layout.width, top, "窗口太小", 14, 0);
+    draw_centered(layout.width, top + 1, "需要至少 87×38", 15, 0);
+    draw_centered(layout.width, top + 2, "当前 " + str(layout.width) + "×" + str(layout.height), 12, 0);
+    draw_centered(layout.width, top + 3, "调整窗口尺寸后按 F5 适配", 8, 0);
+    draw_centered(layout.width, top + 4, "Q 退出 · R 重开", 8, 0);
+}
+
+fn draw_game_over(layout) {
+    let box_width = 28;
+    let inner_width = 26;
+    let left = layout.board_left + (BOARD_COLS - box_width) // 2;
+    let top = layout.board_top + (BOARD_ROWS - 5) // 2;
+    let border_fg = 15;
+    let background = 4;
+    if (won) {
+        border_fg = 13;
+        background = 5;
+    }
+    let line = "+" + repeat_text("-", inner_width) + "+";
+    screen_draw(top, left - 1, " " + line + " ", border_fg, background);
+    let title = "无路可走";
+    if (won) {
+        title = "轮回已成";
+    }
+    screen_draw(top + 1, left - 1, " " + "|" + center_inner(title, inner_width) + "|" + " ", 15, background);
+    screen_draw(top + 2, left - 1, " " + "|" + center_inner("分数 " + format_score(score), inner_width) + "|" + " ", 14, background);
+    screen_draw(top + 3, left - 1, " " + "|" + center_inner("R 重开 · Q 退出", inner_width) + "|" + " ", 15, background);
+    screen_draw(top + 4, left - 1, " " + line + " ", border_fg, background);
+}
+
+fn draw_slides(now, layout) {
+    let elapsed = now - anim.start;
+    if (elapsed < 0) {
+        elapsed = 0;
+    }
+    if (elapsed > SLIDE_MS) {
+        elapsed = SLIDE_MS;
+    }
+    for (let slide in anim.slides) {
+        let from_row = slide[0];
+        let from_column = slide[1];
+        let to_row = slide[2];
+        let to_column = slide[3];
+        let level = slide[4];
+        let variant = slide[6];
+        let from_y = layout.board_top + from_row * TILE_STEP_Y;
+        let to_y = layout.board_top + to_row * TILE_STEP_Y;
+        let from_x = layout.board_left + from_column * TILE_STEP_X;
+        let to_x = layout.board_left + to_column * TILE_STEP_X;
+        let current_y = from_y + (to_y - from_y) * elapsed // SLIDE_MS;
+        let current_x = from_x + (to_x - from_x) * elapsed // SLIDE_MS;
+        if (from_column != to_column) {
+            if (to_column > from_column) {
+                let trail_x = current_x - 4;
+                if (trail_x >= layout.board_left && trail_x < layout.board_left + BOARD_COLS) {
+                    screen_draw(current_y + 4, trail_x, TRAIL, 8, 0);
+                }
+                trail_x = current_x - 8;
+                if (trail_x >= layout.board_left && trail_x < layout.board_left + BOARD_COLS) {
+                    screen_draw(current_y + 4, trail_x, TRAIL, 8, 0);
+                }
+            } else {
+                let trail_x = current_x + 20;
+                if (trail_x >= layout.board_left && trail_x < layout.board_left + BOARD_COLS) {
+                    screen_draw(current_y + 4, trail_x, TRAIL, 8, 0);
+                }
+                trail_x = current_x + 24;
+                if (trail_x >= layout.board_left && trail_x < layout.board_left + BOARD_COLS) {
+                    screen_draw(current_y + 4, trail_x, TRAIL, 8, 0);
+                }
+            }
+        } else if (from_row != to_row) {
+            if (to_row > from_row) {
+                let trail_y = current_y - 2;
+                if (trail_y >= layout.board_top && trail_y < layout.board_top + BOARD_ROWS) {
+                    screen_draw(trail_y, current_x + 10, TRAIL, 8, 0);
+                }
+                trail_y = current_y - 4;
+                if (trail_y >= layout.board_top && trail_y < layout.board_top + BOARD_ROWS) {
+                    screen_draw(trail_y, current_x + 10, TRAIL, 8, 0);
+                }
+            } else {
+                let trail_y = current_y + 11;
+                if (trail_y >= layout.board_top && trail_y < layout.board_top + BOARD_ROWS) {
+                    screen_draw(trail_y, current_x + 10, TRAIL, 8, 0);
+                }
+                trail_y = current_y + 13;
+                if (trail_y >= layout.board_top && trail_y < layout.board_top + BOARD_ROWS) {
+                    screen_draw(trail_y, current_x + 10, TRAIL, 8, 0);
+                }
+            }
+        }
+        for (let row in range(MASK_ROWS)) {
+            screen_draw(current_y + row, current_x, "                    ", 0, 0);
+        }
+        draw_tile(level, variant, current_y, current_x, now, -1, false);
+    }
+}
+
+fn draw_board(now, layout) {
+    if (anim != null) {
+        for (let row_index in range(4)) {
+            for (let column_index in range(4)) {
+                draw_empty_slot(
+                    layout.board_top + row_index * TILE_STEP_Y,
+                    layout.board_left + column_index * TILE_STEP_X,
+                    now
+                );
+            }
+        }
+        draw_slides(now, layout);
+        return;
+    }
+    for (let row_index in range(4)) {
+        for (let column_index in range(4)) {
+            let level = board[row_index][column_index];
+            let top = layout.board_top + row_index * TILE_STEP_Y;
+            let left = layout.board_left + column_index * TILE_STEP_X;
+            if (level == 0) {
+                draw_empty_slot(top, left, now);
+            } else {
+                let born = effect_start("born", row_index, column_index, now);
+                let flash = effect_start("merge", row_index, column_index, now) >= 0;
+                let variant = variant_board[row_index][column_index];
+                draw_tile(level, variant, top, left, now, born, flash);
+            }
+        }
+    }
+}
+
+fn draw_frame(now, layout) {
+    screen_clear();
+    if (layout.too_small) {
+        draw_too_small(layout);
+        return;
+    }
+    draw_header(now, layout);
+    draw_board(now, layout);
+    if (layout.wide) {
+        draw_panel(now, layout);
+    }
+    if (game_over) {
+        draw_game_over(layout);
+    }
+}
+
+fn print_summary() {
+    let result = "主动退出";
+    if (won) {
+        result = "轮回达成";
+    }
+    if (game_over) {
+        if (won) {
+            result = "轮回达成";
+        } else {
+            result = "无路可走";
+        }
+    }
+    print(APP_TITLE);
+    print("结果：" + result);
+    print("分数：" + str(score));
+    print("步数：" + str(moves_made));
+}
+
+fn main() {
+    screen_begin();
+    seed(now_ms());
+    reset_game();
+    let next_frame = now_ms();
+    while (running) {
+        let now = now_ms();
+        let layout = compute_layout();
+        too_small_now = layout.too_small;
+        drain_keys(now);
+        if (running) {
+            if (!layout.too_small) {
+                update_animation(now);
+                prune_effects(now);
+            }
+            draw_frame(now, layout);
+            screen_flush();
+        }
+        next_frame += FRAME_MS;
+        let after = now_ms();
+        if (after < next_frame) {
+            sleep_ms(next_frame - after);
+        } else {
+            next_frame = after + FRAME_MS;
+        }
+    }
+    screen_end();
+    print_summary();
+}
+
+main();

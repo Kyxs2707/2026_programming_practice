@@ -1,0 +1,161 @@
+# 天干数字 1-12 的外观数据：数字图案、天干小字、分级配色和彩虹循环。
+# 索引 0 为占位；1..12 为数字 1..12；12 为彩虹。
+
+let MASK_COLS = 10;
+let MASK_ROWS = 9;
+let RAINBOW_LEVEL = 12;
+let BORN_MS = 180;
+let FLASH_MS = 320;
+
+# 每格的小字从十天干中循环选取，位置固定，不随时间变化。
+let STEM_NAMES = ["", "甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+
+# 每个等级的大数字。
+let VALUE_TEXTS = ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+
+# 5×8 数字图案，用于一位数 1–9。
+let DIGITS_LARGE = [
+    ["#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#####"],
+    ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+    ["#####", "....#", "....#", "#####", "#....", "#....", "#....", "#####"],
+    ["#####", "....#", "....#", ".####", "....#", "....#", "....#", "#####"],
+    ["#...#", "#...#", "#...#", "#####", "....#", "....#", "....#", "....#"],
+    ["#####", "#....", "#....", "####.", "....#", "....#", "....#", "#####"],
+    ["#####", "#....", "#....", "#####", "#...#", "#...#", "#...#", "#####"],
+    ["#####", "....#", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+    ["#####", "#...#", "#...#", "#####", "#...#", "#...#", "#...#", "#####"],
+    ["#####", "#...#", "#...#", "#####", "....#", "....#", "....#", "#####"]
+];
+
+# 4×6 数字图案，用于两位数 10、11、12。
+let DIGITS_MEDIUM = [
+    ["####", "#..#", "#..#", "#..#", "#..#", "####"],
+    ["...#", "..##", "...#", "...#", "...#", "...#"],
+    ["####", "...#", "####", "#...", "#...", "####"],
+    ["####", "...#", "####", "...#", "...#", "####"],
+    ["#..#", "#..#", "####", "...#", "...#", "...#"],
+    ["####", "#...", "####", "...#", "...#", "####"],
+    ["####", "#...", "####", "#..#", "#..#", "####"],
+    ["####", "...#", "...#", "...#", "...#", "...#"],
+    ["####", "#..#", "####", "#..#", "#..#", "####"],
+    ["####", "#..#", "####", "...#", "...#", "####"]
+];
+
+# 每级的数字颜色；12 级为彩虹。
+let LEVEL_FG = [
+    [15, 15],
+    [10, 15],
+    [10, 14],
+    [12, 15],
+    [12, 14],
+    [14, 15],
+    [14, 12],
+    [15, 7],
+    [7, 15],
+    [11, 15],
+    [11, 9],
+    [14, 10],
+    [15, 15]
+];
+let LEVEL_BG = [0, 2, 2, 4, 4, 6, 6, 8, 8, 1, 1, 2, 0];
+
+# 天干小字在侧栏中的颜色。
+let STEM_FG = [15, 10, 10, 12, 12, 14, 14, 15, 15, 11, 9];
+
+let RAINBOW = [12, 14, 10, 11, 9, 13];
+let DARK_RAINBOW = [4, 6, 2, 3, 1, 5];
+let BURST_POOL = ["合", "聚", "耀", "光", "生", "辉", "成", "闪"];
+let SPARK = "✦";
+let TRAIL = "·";
+
+fn value_text(level) {
+    return VALUE_TEXTS[level];
+}
+
+fn digit_mask_on(mask, row, column) {
+    if (row < 0 || row >= len(mask)) {
+        return false;
+    }
+    if (column < 0 || column >= len(mask[0])) {
+        return false;
+    }
+    return mask[row][column] == "#";
+}
+
+# 判断某格是否属于当前等级的大数字图案。
+# 一位数用 5×8 大字；两位数用 4×6 并排，整体在 10×9 格子里居中。
+fn is_on(level, row, column) {
+    let text = VALUE_TEXTS[level];
+    if (len(text) == 1) {
+        return digit_mask_on(DIGITS_LARGE[int(text)], row, column - 2);
+    }
+    let local_row = row - 1;
+    if (digit_mask_on(DIGITS_MEDIUM[int(text[0:1])], local_row, column)) {
+        return true;
+    }
+    return digit_mask_on(DIGITS_MEDIUM[int(text[1:2])], local_row, column - 5);
+}
+
+fn rainbow_fg(phase, cell) {
+    return RAINBOW[(phase + cell * 5) % 6];
+}
+
+fn rainbow_bg(phase, cell) {
+    return DARK_RAINBOW[(phase + cell * 5) % 6];
+}
+
+# 同一时刻一个数字里的十天干按棋子自身的 variant 混排，位置固定；
+# 不同棋子即使数字相同，variant 不同，排列顺序也不同。
+fn tile_glyph(level, variant, row, column) {
+    let cell = row * MASK_COLS + column;
+    let raw = variant * 97 + cell * 31 + level * 13 + 1;
+    let mixed = (raw * 1103515245 + 12345) % 2147483647;
+    let index = (mixed // 65536) % 10;
+    return STEM_NAMES[1 + index];
+}
+
+# 普通棋子固定双色；12 按时间循环彩虹色。
+fn tile_fg(level, phase, cell) {
+    if (level == RAINBOW_LEVEL) {
+        return rainbow_fg(phase, cell);
+    }
+    let pair = LEVEL_FG[level];
+    let row = cell // MASK_COLS;
+    let column = cell % MASK_COLS;
+    if ((row + column) % 2 == 0) {
+        return pair[0];
+    }
+    return pair[1];
+}
+
+fn tile_bg(level, phase, cell) {
+    if (level == RAINBOW_LEVEL) {
+        return rainbow_bg(phase, cell);
+    }
+    return LEVEL_BG[level];
+}
+
+# 合成爆闪时整格换用同一个高亮字；这是唯一会改变棋子文字的时刻。
+fn burst_glyph(phase) {
+    return BURST_POOL[phase % len(BURST_POOL)];
+}
+
+# 把非负整数按三位分组，显示为 1,234,567。
+fn format_score(value) {
+    let text = str(value);
+    if (len(text) <= 3) {
+        return text;
+    }
+    let out = "";
+    let count = 0;
+    let index = len(text) - 1;
+    while (index >= 0) {
+        if (count > 0 && count % 3 == 0) {
+            out = "," + out;
+        }
+        out = text[index:index + 1] + out;
+        count += 1;
+        index -= 1;
+    }
+    return out;
+}

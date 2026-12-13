@@ -1,0 +1,233 @@
+# 天干数字 1-12 的纯棋盘规则。
+# 本文件不调用屏幕或输入接口，便于自测和复用。
+
+# 等级 12 是最终数字，不再参与合并。
+let MAX_LEVEL = 12;
+
+# 一行向左压缩合并后的结果。
+# values 为 4 个槽位的等级；sources 记录旧棋子到新位置的映射；
+# merges 记录合并位置、新等级和得分；moved 表示这一行是否发生变化。
+struct LinePlan {
+    values: Array;
+    gain: Int64;
+    sources: Array;
+    merges: Array;
+    moved: Bool;
+}
+
+# 一次完整移动的结果。
+# board 是新棋盘，不修改入参；slides 供滑动动画使用；
+# merges 供合成高亮与得分提示使用。
+struct MovePlan {
+    board: Array;
+    gain: Int64;
+    slides: Array;
+    merges: Array;
+    moved: Bool;
+}
+
+# 构造 4×4 空棋盘，0 表示空格。
+fn empty_board() {
+    let board = [];
+    for (let row_index in range(4)) {
+        let row = [];
+        for (let column_index in range(4)) {
+            append(row, 0);
+        }
+        append(board, row);
+    }
+    return board;
+}
+
+# 合并到指定等级时的得分：分数就是新数字本身。
+fn level_points(level) {
+    return level;
+}
+
+# 把一维行向左压缩并合并。等级 12 是最终形态，不再参与合并。
+fn merge_line(line) {
+    let items = [];
+    for (let index in range(len(line))) {
+        if (line[index] != 0) {
+            append(items, [line[index], index]);
+        }
+    }
+    let values = [];
+    let sources = [];
+    let merges = [];
+    let gain = 0;
+    let cursor = 0;
+    while (cursor < len(items)) {
+        let level = items[cursor][0];
+        let source = items[cursor][1];
+        if (cursor + 1 < len(items) && items[cursor + 1][0] == level && level < MAX_LEVEL) {
+            let second_source = items[cursor + 1][1];
+            let destination = len(values);
+            let new_level = level + 1;
+            let points = level_points(new_level);
+            append(values, new_level);
+            append(sources, [source, destination, level, true]);
+            append(sources, [second_source, destination, level, true]);
+            append(merges, [destination, new_level, points]);
+            gain += points;
+            cursor += 2;
+        } else {
+            let destination = len(values);
+            append(values, level);
+            append(sources, [source, destination, level, false]);
+            cursor += 1;
+        }
+    }
+    while (len(values) < 4) {
+        append(values, 0);
+    }
+    let moved = false;
+    for (let entry in sources) {
+        if (entry[0] != entry[1]) {
+            moved = true;
+        }
+    }
+    if (len(merges) > 0) {
+        moved = true;
+    }
+    return LinePlan { values: values, gain: gain, sources: sources, merges: merges, moved: moved };
+}
+
+# 按移动方向返回 0..3 的实际读取顺序。左/上正序，右/下逆序。
+fn ordered_indices(direction) {
+    if (direction == "right" || direction == "down") {
+        return [3, 2, 1, 0];
+    }
+    return [0, 1, 2, 3];
+}
+
+# 在棋盘上执行一次移动，返回新棋盘和动画所需的映射。
+fn move_board(board, direction) {
+    let result = empty_board();
+    let slides = [];
+    let merges = [];
+    let gain = 0;
+    let moved = false;
+    let order = ordered_indices(direction);
+    if (direction == "left" || direction == "right") {
+        for (let row_index in range(4)) {
+            let line = [];
+            for (let offset in range(4)) {
+                append(line, board[row_index][order[offset]]);
+            }
+            let plan = merge_line(line);
+            gain += plan.gain;
+            if (plan.moved) {
+                moved = true;
+            }
+            for (let slot in range(4)) {
+                result[row_index][order[slot]] = plan.values[slot];
+            }
+            for (let entry in plan.sources) {
+                let from_column = order[entry[0]];
+                let to_column = order[entry[1]];
+                append(slides, [row_index, from_column, row_index, to_column, entry[2], entry[3]]);
+            }
+            for (let merge in plan.merges) {
+                append(merges, [row_index, order[merge[0]], merge[1], merge[2]]);
+            }
+        }
+    } else {
+        for (let column_index in range(4)) {
+            let line = [];
+            for (let offset in range(4)) {
+                append(line, board[order[offset]][column_index]);
+            }
+            let plan = merge_line(line);
+            gain += plan.gain;
+            if (plan.moved) {
+                moved = true;
+            }
+            for (let slot in range(4)) {
+                result[order[slot]][column_index] = plan.values[slot];
+            }
+            for (let entry in plan.sources) {
+                let from_row = order[entry[0]];
+                let to_row = order[entry[1]];
+                append(slides, [from_row, column_index, to_row, column_index, entry[2], entry[3]]);
+            }
+            for (let merge in plan.merges) {
+                append(merges, [order[merge[0]], column_index, merge[1], merge[2]]);
+            }
+        }
+    }
+    return MovePlan { board: result, gain: gain, slides: slides, merges: merges, moved: moved };
+}
+
+# 是否还有空格；或相邻两格等级相同且都可继续合并。
+fn can_move(board) {
+    for (let row_index in range(4)) {
+        for (let column_index in range(4)) {
+            if (board[row_index][column_index] == 0) {
+                return true;
+            }
+        }
+    }
+    for (let row_index in range(4)) {
+        for (let column_index in range(4)) {
+            let level = board[row_index][column_index];
+            if (level < MAX_LEVEL) {
+                if (column_index + 1 < 4 && board[row_index][column_index + 1] == level) {
+                    return true;
+                }
+                if (row_index + 1 < 4 && board[row_index + 1][column_index] == level) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+# 在随机空格生成一个新棋子：80% 为 1，20% 为 2。
+# 没有空格时返回 null，不写棋盘。
+fn spawn_tile(board) {
+    let empties = [];
+    for (let row_index in range(4)) {
+        for (let column_index in range(4)) {
+            if (board[row_index][column_index] == 0) {
+                append(empties, [row_index, column_index]);
+            }
+        }
+    }
+    if (len(empties) == 0) {
+        return null;
+    }
+    let place = empties[rand_int(0, len(empties) - 1)];
+    let level = 1;
+    if (rand_int(1, 5) == 1) {
+        level = 2;
+    }
+    board[place[0]][place[1]] = level;
+    return [place[0], place[1], level];
+}
+
+# 棋盘上的最高等级，空棋盘返回 0。
+fn highest_level(board) {
+    let best = 0;
+    for (let row in board) {
+        for (let value in row) {
+            if (value > best) {
+                best = value;
+            }
+        }
+    }
+    return best;
+}
+
+# 查找指定等级的第一个位置，没有时返回 null。
+fn find_level(board, target) {
+    for (let row_index in range(4)) {
+        for (let column_index in range(4)) {
+            if (board[row_index][column_index] == target) {
+                return [row_index, column_index];
+            }
+        }
+    }
+    return null;
+}
