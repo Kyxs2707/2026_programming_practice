@@ -4980,6 +4980,51 @@
           "absent": true
         }
       ]
+    },
+    {
+      "id": "app-stems12-selftest",
+      "script": "../../apps/stems12/self_test.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "apps/expected/stems12-selftest.stdout",
+      "expect_stderr_file": "apps/expected/empty.bin",
+      "files": [
+        {
+          "from": "../../apps/stems12/rules.myb",
+          "to": "rules.myb"
+        },
+        {
+          "from": "../../apps/stems12/art.myb",
+          "to": "art.myb"
+        }
+      ]
+    },
+    {
+      "id": "app-stems12-startup",
+      "script": "../../apps/stems12/stems12.myb",
+      "expect_exit": 0,
+      "expect_stdout_file": "apps/expected/stems12-startup.stdout",
+      "expect_stderr_file": "apps/expected/empty.bin",
+      "frames_file": "frames.txt",
+      "frames_size": "120x40",
+      "input_script": "quit.input",
+      "files": [
+        {
+          "from": "../../apps/stems12/rules.myb",
+          "to": "rules.myb"
+        },
+        {
+          "from": "../../apps/stems12/art.myb",
+          "to": "art.myb"
+        },
+        {
+          "from": "../../apps/stems12/render.myb",
+          "to": "render.myb"
+        },
+        {
+          "from": "apps/fixtures/quit.input",
+          "to": "quit.input"
+        }
+      ]
     }
   ]
 }
