@@ -1,24 +1,85 @@
 ---
 name: myb-script
-description: 编写、修改、运行和验证 MYB 语言脚本时使用；包含 MYB 语法与语义、内置函数、运行命令、常见错误与自测流程。
-whenToUse: 当任务要求新建或修改 .myb 源文件、把逻辑翻译成 MYB、或用 MYB 编写应用、测试、性能脚本时。
+description: 编写、修改、运行和验证 MYB 语言脚本时使用；同时覆盖仓库环境与只拿到发布包 myb.exe 的外部环境。
+whenToUse: 当任务要求新建或修改 .myb 源文件、把逻辑翻译成 MYB、或用 MYB 编写应用、测试、性能脚本时；也适用于只拿到 myb.exe 与 SKILL.md 的发布环境。
 ---
 
 # 编写 MYB 脚本
 
-MYB 是本仓库自带的小型解释型通用脚本语言：UTF-8 源码、支持多文件，普通变量动态绑定、结构字段显式类型，面向数据处理与终端交互应用。解释器为手写前端加字节码 VM，本仓库已有构建产物 `build/debug/myb.exe`。
+MYB 是小型解释型通用脚本语言：UTF-8 源码、支持多文件，普通变量动态绑定、结构字段显式类型，面向数据处理与终端交互应用。解释器为手写前端加字节码 VM。
 
-本 skill 提供从零写出可运行、可验证 MYB 脚本所需的完整规则。先读完本页；细节按需加载 `references/` 下的文件，权威定义见 `docs/specs/MYB语言规范.md`。
+本 skill 同时覆盖两种环境：
+
+- **仓库环境**：有 `tools/`、`tests/`、`benchmarks/` 和构建产物；可做批量回归、隐藏控制台检查和性能归因。
+- **发布环境**：只拿到 `myb.exe` 与运行库；没有 `tools/`、`tests/`，也不要求 Python。语言用法相同，验证用 `--check`、`--frames`、`fc /b`、`Get-Content -Encoding UTF8`、`assert`。
+
+本 skill 与 `references/` 自成一套；仓库 `docs/` 是权威补充。只拿发布包时，跳过所有仓库路径，按第 1.3 节验证。
 
 ## 1. 运行环境与命令
 
-在仓库根目录执行：
+下文用 `myb` 表示当前环境可用的解释器：仓库环境可用 `build\debug\myb.exe` 或 `build\release\myb.exe`；发布环境用同目录的 `myb.exe`。
+
+### 1.1 先判断环境
 
 ```powershell
-& .\build\debug\myb.exe .\tmp\hello.myb          # 运行脚本
-& .\build\debug\myb.exe --check .\tmp\hello.myb  # 加载阶段检查，不执行
-& .\build\debug\myb.exe --version                # myb 0.9.0 (language 0.7)
-& .\build\debug\myb.exe --help
+myb --version
+myb --help
+Get-Command myb
+Test-Path .\myb.exe
+Test-Path .\build\release\myb.exe
+Test-Path .\tools\frames.py
+Test-Path .\tests\blackbox\manifest.json
+```
+
+- 找到 `tools/`、`tests/`、`benchmarks/`：按仓库环境使用，工具命令可用。
+- 只有 `myb.exe` 与运行库：按发布环境使用，不执行 `tools/` 下的命令。
+- 下文未特别说明时，`myb` 可由实际路径替换。
+
+### 1.2 两种环境的能力
+
+| 能力 | 仓库环境 | 发布环境 |
+|---|---|---|
+| 运行脚本、`--check`、`--frames`、`--frame-times`、`--input-script` | 有 | 有 |
+| `frames.py list/show/diff` | 有 | 无；用 `Get-Content -Encoding UTF8`、`fc /b` |
+| `run_blackbox.py` 批量回归 | 有 | 无；用 `assert`、期望文件、`fc` |
+| `verify_console.py` 隐藏控制台 | 有 | 无；用真实终端手工验证 |
+| `benchmark.py`、`opcode_stats.py` | 有 | 无；只做简单计时，不做仓库级归因 |
+| `ci.ps1`、`verify_build.ps1` | 有 | 不适用 |
+
+### 1.3 发布包最小集
+
+发布包包含：
+
+- `myb.exe`；
+- 三个 GCC 运行库 DLL；
+- `SKILL.md` 与 `references/`（5 个文件）；
+- 可选：示例脚本、语言规范副本。
+
+发布包不包含 `tools/`、`tests/`、`benchmarks/`。使用时不需要 Python、PowerShell 7 或 MSYS2；Windows 的 `fc /b` 与 PowerShell 的 `Get-Content -Encoding UTF8` 足够做逐字节比较。
+
+只拿发布包时的验证配方：
+
+```powershell
+myb --check .\script.myb
+cmd /c "myb .\script.myb > .\actual.txt"
+# 按规范手写 expected.txt
+fc /b .\actual.txt .\expected.txt
+
+myb --frames .\out.frames --frames-size 80x25 .\script.myb
+Get-Content -Encoding UTF8 .\out.frames
+```
+
+PowerShell 的 `>` 可能改变编码；需要逐字节比较时用 `cmd /c` 重定向，再用 `fc /b`。帧文件是 UTF-8，用 `Get-Content -Encoding UTF8` 读取。
+
+### 1.4 常用命令
+
+在脚本所在目录执行：
+
+```powershell
+myb .\hello.myb          # 运行脚本
+myb --check .\hello.myb  # 加载阶段检查，不执行
+myb --version            # myb 0.9.0 (language 0.7)
+myb --help
 ```
 
 - `--check` 完成入口文件与全部导入文件的词法、语法、全文件结构检查、字节码生成与核验；成功无输出、不读 stdin、不执行模块顶层代码。名称、类型、范围、算术与 I/O 错误只在执行路径出现，`--check` 通过不等于能运行成功。
@@ -27,21 +88,21 @@ MYB 是本仓库自带的小型解释型通用脚本语言：UTF-8 源码、支�
 - stdin 默认按行读取 UTF-8；控制台交互用 `read_key()` 一次读取一个按键，不需要回车。用管道提供输入：
 
 ```powershell
-"第一行`n第二行" | & .\build\debug\myb.exe .\tmp\script.myb
+"第一行`n第二行" | myb .\script.myb
 ```
 
-- 脚本内 `read_text`/`write_text` 等内置的相对文件路径按启动时工作目录解析，从仓库根目录运行；`import` 的相对路径按当前源文件所在目录解析（见 3.2 节）。源码入口只接受一个文件；`--frames`、`--frame-times`、`--input-script` 等宿主选项另计。MYB 程序没有 argv，参数通过 stdin 或文件传入。
-- 缺少 `build/debug/myb.exe` 时重新构建：`pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64`。该命令会重建并跑全量测试，只在必要时使用；已有 `build/release/myb.exe` 时优先用它。
+- 脚本内 `read_text`/`write_text` 等内置的相对文件路径按启动时工作目录解析；`import` 的相对路径按当前源文件所在目录解析（见 3.2 节）。源码入口只接受一个文件；`--frames`、`--frame-times`、`--input-script` 等宿主选项另计。MYB 程序没有 argv，参数通过 stdin 或文件传入。
+- 仓库环境缺少 `build/debug/myb.exe` 时重新构建：`pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64`。该命令会重建并跑全量测试，只在必要时使用；已有 `build/release/myb.exe` 时优先用它。发布环境不需要这一步。
 
 脚本放在哪里：
 
 | 用途 | 位置 |
 |---|---|
-| 临时试验、调试、验证 | `tmp/`（不提交，可随时删除） |
-| 教学示例 | `examples/` |
-| Agent 应用（课程要求不少于 200 行） | `apps/<应用名>/`，另配运行说明 |
-| 黑盒测试用例 | `tests/blackbox/<分组>/cases/<名称>.myb`，并在同组 `manifest.json` 登记 |
-| 性能对比用例 | `benchmarks/cases/<名称>/`，格式见 `docs/guides/性能测试指南.md` |
+| 临时试验、调试、验证 | 仓库用 `tmp/`；发布环境用任意工作目录 |
+| 教学示例 | 仓库用 `examples/`；发布包可附 `examples/` |
+| Agent 应用（课程要求不少于 200 行） | 仓库用 `apps/<应用名>/`；发布环境放任意目录并附运行说明 |
+| 黑盒测试用例 | 仅仓库：`tests/blackbox/<分组>/cases/<名称>.myb`，并在同组 `manifest.json` 登记 |
+| 性能对比用例 | 仅仓库：`benchmarks/cases/<名称>/`，格式见 `docs/guides/性能测试指南.md` |
 
 ## 2. 编写流程
 
@@ -411,8 +472,8 @@ screen_end();
 `--frames <file>` 与 `--frames-size <WxH>` 让解释器进入无头帧记录模式，把每次实际改变可见画面的 `screen_flush` 写成文本，用于逐字节比较和提交前查看画面。它不改变脚本语法；`--frames` 总是无头，即使 stdout 是控制台。
 
 ```powershell
-& .\build\debug\myb.exe --frames-size 24x6 --frames .\tmp\frames.txt .\tmp\game.myb
-Get-Content .\tmp\frames.txt
+myb --frames-size 24x6 --frames .\tmp\frames.txt .\tmp\game.myb
+Get-Content -Encoding UTF8 .\tmp\frames.txt
 ```
 
 - 默认尺寸 80×25；宽高 1–1000，总单元不超过 100000。`--frames` 与 `--check` 不能同时使用；`--frames-size` 必须与 `--frames` 一起使用；尺寸写小写 `x`。
@@ -432,6 +493,8 @@ HI
 ```
 
 写测试时先按规范手写期望帧，再用 `expect_files` 比较；不要运行解释器生成期望文件。黑盒 manifest 用 `frames_file` 与可选 `frames_size`，失败会报告首个不同字节、行、帧序号与行号。
+
+`tools/frames.py` 是仓库工具；发布环境没有它时，直接用 `Get-Content -Encoding UTF8` 读帧文本，用 `fc /b` 比较帧文件。帧文本本身是规范化的可读文本，不依赖工具。
 
 ### 3.13 定时输入与动画回看（D91）
 
@@ -467,7 +530,7 @@ frame 2 33
 录制与回看：
 
 ```powershell
-& .\build\debug\myb.exe --frames .\tmp\walk.frames --frames-size 80x25 `
+myb --frames .\tmp\walk.frames --frames-size 80x25 `
     --frame-times .\tmp\walk.times --input-script .\tmp\walk.input .\tmp\walk.myb
 python tools\frames.py list .\tmp\walk.frames --times .\tmp\walk.times
 python tools\frames.py show .\tmp\walk.frames --times .\tmp\walk.times --frame 12
@@ -476,6 +539,7 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 
 - `list` 给出帧号、尺寸、虚拟毫秒与非空行数；`show` 给出行号与显示列号；`diff` 报告相邻帧变化的行、显示列与文本，`--track` 额外给出指定字符的位置与逐帧变化。
 - 显示列按语言规范第 9.4.4 节计算，与 `text_width` 一致；工具只读文件，不运行解释器。
+- 发布环境没有 `frames.py` 时，用 `Get-Content -Encoding UTF8` 看帧文本与帧时间，用 `fc /b` 比较两个文件；`--frames`、`--frame-times`、`--input-script` 都在 `myb.exe` 内。
 - Agent 工作流：先写输入时间线，再录帧，用 `list` 看帧数与时长，用 `diff --track` 看何时开始移动、每帧几格、何时停止，必要时用 `show` 看单帧。完整样例见 `examples/animation_walk.myb` 与 `examples/animation_walk.input`。
 - 黑盒 manifest 用 `input_script` 指定隔离目录内的输入脚本目标（内容用 `files` 从 fixtures 复制），用 `frame_times_file` 指定输出目标；两个文件都用 `expect_files` 逐字节比较。
 - 真实时间记录与 `replay` 属于第二阶段，不在默认 CI 中。
@@ -519,24 +583,42 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 | 名称含兼容汉字码位（如 U+F900） | 加载阶段 `frontend error [Syntax]: U+F900 is a CJK compatibility ideograph, not a unified ideograph in Unicode; use U+8C48 instead` | 改用对应的统一汉字码位 |
 | 名称含变体选择符/连接符（如 `中` 后跟 U+FE0F） | 加载阶段 `frontend error [Syntax]: U+FE0F is an invisible variation selector; it cannot be used in identifiers` | 删除不可见字符，只保留基础汉字 |
 
+### 4.1 诊断工具路由
+
+先判断环境。仓库环境优先用 `tools/`；发布环境没有 `tools/`，用右列替代。
+
+| 症状 | 仓库环境 | 发布环境 |
+|---|---|---|
+| 加载、语法、导入错误 | `myb --check <入口>` | `myb --check <入口>` |
+| stdout、退出码、文件不对 | `python tools/run_blackbox.py --interpreter build/debug/myb.exe` | 手写 `expected.txt`；`cmd /c "myb ... > actual.txt"`，再用 `fc /b actual.txt expected.txt` |
+| 画面、动画、位置不对 | `--frames`、`--frame-times`、`--input-script`，再跑 `python tools/frames.py list/show/diff --track` | `--frames` 录帧；`Get-Content -Encoding UTF8` 看文本，`fc /b` 比较帧文件与帧时间文件 |
+| 按键、页面、恢复异常 | `python tools/verify_console.py --interpreter ... --output ...` | 在真实 Windows 终端手工检查；没有隐藏控制台工具 |
+| 性能回退 | `python tools/benchmark.py`、`python tools/check_performance.py`、`python tools/opcode_stats.py` | 用 `Measure-Command` 做粗测；不做仓库级归因 |
+| 构建、CI 失败 | `pwsh -File ./tools/ci.ps1`、`tools/verify_build.ps1` | 不适用；只检查 `myb --version` 与运行结果 |
+| 多文件导入问题 | `myb --check <入口>` | `myb --check <入口>` |
+
+路由原则：先 `--check` 排除加载错误，再用最小输入跑一次，最后才做帧录制或批量回归。发布环境不要求 Python；`fc /b`、`Get-Content -Encoding UTF8`、`assert` 足够完成验证。
+
 ## 5. 应用开发建议
 
+以下路径为仓库环境；发布环境没有 `examples/`、`stdlib/` 时，用 `references/应用示例.md` 与 `references/控制台游戏配方.md` 中的完整程序，文件可放任意目录。
+
 - 文件组织：小脚本可用单文件；需要拆分时把可复用的函数与结构放进被导入文件，入口文件先写 `import` 再写入口语句。被导入文件与入口语法相同，导入位置决定其顶层代码的执行位置；需要“主函数”时写 `fn main() { ... } main();`。
-- 源码库：仓库提供用 MYB 自身编写的标准库，当前为 `stdlib/sort.myb`，提供 `sort(values)`（原地升序、稳定）。按相对路径导入，例如从仓库根运行的脚本写 `import "stdlib/sort.myb";`。库文件只含声明，导入不产生输出。
+- 源码库：仓库提供用 MYB 自身编写的标准库，当前为 `stdlib/sort.myb`，提供 `sort(values)`（原地升序、稳定）。按相对路径导入，例如从仓库根运行的脚本写 `import "stdlib/sort.myb";`。库文件只含声明，导入不产生输出。发布包不包含该库时，按 `references/应用示例.md` 的排序配方自行实现。
 - 数据分层：结构表示一条记录，Array 表示记录集合；配置用顶层 `let`（可重新绑定，没有常量语法）。
-- 输入循环：`while (true)` 内 `read_line()`，`null` 表示 EOF，`trim` 后按命令分发；非法输入打印提示后继续。回合制单键游戏用 `read_key()`：每帧 `screen_clear()`、`screen_draw()`，再调用 `screen_flush()` 发布整帧，读到 `null` 或退出键（如 `q`、`esc`）时退出，最后调用 `screen_end()`。实时动画用 `poll_key()`/`key_down()`/`now_ms()`/`sleep_ms()` 按固定截止时间推进，不用 `read_key()` 阻塞等待；参考 `examples/console_realtime.myb` 与 `references/控制台游戏配方.md`。
+- 输入循环：`while (true)` 内 `read_line()`，`null` 表示 EOF，`trim` 后按命令分发；非法输入打印提示后继续。回合制单键游戏用 `read_key()`：每帧 `screen_clear()`、`screen_draw()`，再调用 `screen_flush()` 发布整帧，读到 `null` 或退出键（如 `q`、`esc`）时退出，最后调用 `screen_end()`。实时动画用 `poll_key()`/`key_down()`/`now_ms()`/`sleep_ms()` 按固定截止时间推进，不用 `read_key()` 阻塞等待；仓库样例见 `examples/console_realtime.myb`，发布环境看 `references/控制台游戏配方.md`。
 - 计数循环：已知次数用 `for (let i in range(n))`；至少执行一次用 `do { ... } while (cond);`；计数更新可用 `i += 1;` 或 `i++;`。不需要索引数组时不要先构造 `[0, 1, ...]`，Range 是 O(1) 存储的惰性值。
 - 持久化：`read_text` 取全文 → `split_lines` 分行 → `split` 分字段 → `try_int`/`try_float` 解析；保存时 `join` 拼行 → `write_text` 写回。字段分隔符选不会出现在内容里的字符，并在说明中写明。首版没有文件存在性检查：数据文件缺失时 `read_text` 直接以 `[IO]` 终止程序，把数据文件当作必需输入，或把“保存”设计为首轮必做步骤。
 - 排序、去重、过滤、查找没有内置函数，用 `while` 或 `for` 自行实现（见 `references/应用示例.md` 的配方）。排序时只交换已有元素，不改变数组长度。
 - 输出表格时用 `str()` 转换数值；对齐必须按**显示列**计算，用 `text_width` 累加单元格宽度。中文等 CJK 字符通常占 2 列，不能按码点数或字节数对齐。
 - 交互程序要能在 stdin 为空时正常退出，便于自动验证；把可复用的逻辑放进函数，用 `assert` 或独立测试脚本检查。
-- 课程应用交付要求：源码不少于 200 行且功能完整，提供运行说明、示例输入和 Agent 开发记录；记录中保存每轮命令、输出、发现的问题和修复。
+- 课程场景的应用交付要求：源码不少于 200 行且功能完整，提供运行说明、示例输入和 Agent 开发记录；记录中保存每轮命令、输出、发现的问题和修复。发布环境没有课程要求时，可省略开发记录。
 
 ## 6. 验证清单
 
 交付 MYB 脚本前逐项确认：
 
-1. `& .\build\debug\myb.exe --check <脚本>` 退出码为 0。
+1. `myb --check <脚本>` 退出码为 0。
 2. 多文件项目对入口文件执行 `--check`，确认整个导入闭包通过；导入路径相对当前源文件所在目录解析，入口路径相对启动目录，模块文件与入口一起交付。
 3. 用代表性输入运行脚本，输出与预期一致，退出码为 0；导入文件的顶层代码只在首次导入处执行一次。
 4. 空输入、非法输入、边界值各有一次运行记录；交互程序在 stdin 为空时正常结束。
@@ -546,12 +628,15 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 8. 关键结果有 `assert` 或独立测试脚本覆盖。
 9. `read_text`/`write_text` 的文件路径相对于启动工作目录正确，导入路径相对于当前源文件目录正确；失败时能看到 `[IO]` 诊断，而不是静默失败。
 10. stderr 无意外诊断；stdout 没有调试残留。
-11. 含画面的程序先用 `--frames` 与 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；需要自动验证时把帧文件登记到 `expect_files`。
-12. 按住或定时输入的动画用 `--input-script` 与 `--frame-times` 录制，再用 `tools/frames.py list`/`diff --track` 确认开始、每帧移动格数与停止；需要自动验证时同时比较帧文件与时间旁文件。
+11. 含画面的程序先用 `--frames` 与 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；仓库环境可把帧文件登记到 `expect_files`，发布环境用 `Get-Content -Encoding UTF8` 与 `fc /b` 比较。
+12. 按住或定时输入的动画用 `--input-script` 与 `--frame-times` 录制；仓库环境再用 `tools/frames.py list`/`diff --track` 确认开始、每帧移动格数与停止，发布环境用 `Get-Content -Encoding UTF8` 与 `fc /b` 比较帧文件与帧时间文件。
 13. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
 14. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
+15. 发布环境只用 `myb.exe` 与 `SKILL.md`、`references/` 验证：不执行 `tools/` 命令，不要求 Python、PowerShell 7 或 MSYS2。
 
 ## 7. 参考资源
+
+本 skill 与 `references/` 自成一套：只拿发布包 `myb.exe` 时，读完本页与相关 references 就能写代码；仓库 `docs/` 是可选的权威补充。
 
 本 skill 目录内的资源按需加载：
 
@@ -563,7 +648,7 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 | `references/应用示例.md` | 经过运行验证的完整程序：数据处理、文件读写、多文件拆分、交互菜单应用、自测脚本、性能脚本 |
 | `references/控制台游戏配方.md` | 控制台游戏类型选择、页面与棋盘几何、输入队列、回合制与实时骨架、2048/贪吃蛇结构、存档与输入脚本回归 |
 
-仓库内权威文档：
+仓库内权威文档（发布环境可跳过）：
 
 - `docs/specs/MYB语言规范.md`：语言行为以它为准。
 - `docs/specs/MYB解释器设计.md`：解释器实现与资源限制。
