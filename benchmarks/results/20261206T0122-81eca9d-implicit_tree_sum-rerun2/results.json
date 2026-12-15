@@ -1,0 +1,2811 @@
+{
+  "schema_version": 1,
+  "tool": "tools/benchmark.py",
+  "started_at": "2026-12-06T01:22:56.359115+00:00",
+  "finished_at": "2026-12-06T01:23:51.532169+00:00",
+  "status": "inconclusive",
+  "settings": {
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "min_median_seconds": 0.1,
+    "max_variation": 0.2,
+    "cases": [
+      "implicit_tree_sum"
+    ]
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "os_version": "10.0.26300",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpus": 16,
+    "memory_total_bytes": 33599320064,
+    "python": {
+      "path": "D:\\msys64\\ucrt64\\bin\\python.exe",
+      "version": "3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 16:37:03) [MSC v.1929 64 bit (AMD64)]",
+      "version_info": [
+        3,
+        13,
+        5
+      ]
+    },
+    "myb": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+      "sha256": "7141a79ddf83da12aae7595fc91dac1b00206f8c809e69827e10dd5aabae3966",
+      "build_config": {
+        "status": "release",
+        "cache": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\CMakeCache.txt",
+        "value": "Release"
+      },
+      "dlls": [
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libgcc_s_seh-1.dll",
+          "sha256": "a955ab07e75e8773d20821fb94774267f2f5a8773641646c809024b2e298ef31"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libstdc++-6.dll",
+          "sha256": "81836382ea9c84175fbec2a67dcace716bf3db30706a604c7a7f55ee58cb5b4a"
+        },
+        {
+          "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\libwinpthread-1.dll",
+          "sha256": "6372a2613b3ac725e24e8a08ac7b081886d53c01728e732f56cefc6551c8409f"
+        }
+      ]
+    },
+    "driver": {
+      "path": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\tools\\benchmark.py",
+      "sha256": "0adc1d58c14c6e2f884c295518ad9b7d487aab5bd203de6d50162c7ab4b5d10d"
+    },
+    "commit": "81eca9d4651fb9e76df98d50d72aa473f3c48653",
+    "clock": {
+      "name": "perf_counter",
+      "resolution": 1e-07
+    }
+  },
+  "execution_controls": {
+    "policy_version": 1,
+    "platform": "win32",
+    "status": "restored",
+    "priority_name": "ABOVE_NORMAL_PRIORITY_CLASS",
+    "priority_class": 32768,
+    "scope": "measurement parent and its children",
+    "children": [
+      {
+        "pid": 19360,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6508,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9752,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18808,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8336,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12688,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16224,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13436,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23528,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16004,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24308,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22108,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26128,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9640,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10796,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16504,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19788,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26200,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8312,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17960,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1572,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11488,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12020,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2612,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 6428,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5156,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10936,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13892,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4244,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14552,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10176,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26308,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12344,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7488,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26064,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25396,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26544,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15216,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12692,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15136,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17792,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19328,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 12628,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16256,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25104,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3088,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7624,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9728,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9308,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26580,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2464,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23216,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2608,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25972,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9268,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11164,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22716,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9396,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 13716,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17052,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15884,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 1812,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2448,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11072,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 448,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3872,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18708,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26540,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25512,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3424,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23452,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 3168,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16396,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 17236,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24196,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10956,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15724,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2144,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24380,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 11576,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 15352,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24892,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22284,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 19440,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10352,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25616,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26468,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 20020,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24688,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 16252,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 7244,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 18940,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22176,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8656,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9952,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9832,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 5076,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 24716,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10812,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 14668,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2116,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 2420,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 4376,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 22928,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10280,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 25360,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10024,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 10968,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 23036,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 26528,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 9544,
+        "command": [
+          "D:\\msys64\\ucrt64\\bin\\python.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      },
+      {
+        "pid": 8592,
+        "command": [
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+          "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+        ],
+        "affinity_mask": 16384,
+        "system_mask": 65535,
+        "priority_class": 32768
+      }
+    ],
+    "errors": [],
+    "original_parent_mask": 65535,
+    "allowed_mask": 65535,
+    "system_mask": 65535,
+    "selected_cpu": 14,
+    "selected_mask": 16384,
+    "parent_effective_mask": 16384,
+    "restored_parent_mask": 65535
+  },
+  "cases": [
+    {
+      "name": "implicit_tree_sum",
+      "module": "calls_frames",
+      "description": "隐式完全二叉树递归求和：每个节点两次递归调用，调用/返回之外只有比较、乘加与整数加法",
+      "scripts": {
+        "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb",
+        "python": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+      },
+      "status": "inconclusive",
+      "reasons": [
+        "n_2m: python variation 26.7% exceeds 20%"
+      ],
+      "correctness": {
+        "startup": {
+          "label": "",
+          "ok": true,
+          "myb": {
+            "exit": 0,
+            "stdout_hex": "300a",
+            "expected_hex": "300a",
+            "stderr_hex": "",
+            "seconds": 0.014114300000073854,
+            "error": null
+          },
+          "python": {
+            "exit": 0,
+            "stdout_hex": "300a",
+            "expected_hex": "300a",
+            "stderr_hex": "",
+            "seconds": 0.02593920000072103,
+            "error": null
+          }
+        },
+        "inputs": [
+          {
+            "label": "n_2m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "313939393939393030303030300a",
+              "expected_hex": "313939393939393030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.27944850000494625,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "313939393939393030303030300a",
+              "expected_hex": "313939393939393030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.3754504000025918,
+              "error": null
+            }
+          },
+          {
+            "label": "n_4m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "373939393939383030303030300a",
+              "expected_hex": "373939393939383030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.5426625000036438,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "373939393939383030303030300a",
+              "expected_hex": "373939393939383030303030300a",
+              "stderr_hex": "",
+              "seconds": 0.743550300001516,
+              "error": null
+            }
+          },
+          {
+            "label": "n_8m",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "33313939393939363030303030300a",
+              "expected_hex": "33313939393939363030303030300a",
+              "stderr_hex": "",
+              "seconds": 1.093629899994994,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "33313939393939363030303030300a",
+              "expected_hex": "33313939393939363030303030300a",
+              "stderr_hex": "",
+              "seconds": 1.397019200005161,
+              "error": null
+            }
+          }
+        ],
+        "boundary": [
+          {
+            "label": "n_0",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.015593199997965712,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.025979300000471994,
+              "error": null
+            }
+          },
+          {
+            "label": "n_1",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.013745500000368338,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "300a",
+              "expected_hex": "300a",
+              "stderr_hex": "",
+              "seconds": 0.026986199998646043,
+              "error": null
+            }
+          },
+          {
+            "label": "n_2",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "310a",
+              "expected_hex": "310a",
+              "stderr_hex": "",
+              "seconds": 0.014593299994885456,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "310a",
+              "expected_hex": "310a",
+              "stderr_hex": "",
+              "seconds": 0.025947599999199156,
+              "error": null
+            }
+          },
+          {
+            "label": "n_3",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "330a",
+              "expected_hex": "330a",
+              "stderr_hex": "",
+              "seconds": 0.014703699998790398,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "330a",
+              "expected_hex": "330a",
+              "stderr_hex": "",
+              "seconds": 0.026074100002006162,
+              "error": null
+            }
+          },
+          {
+            "label": "n_7",
+            "ok": true,
+            "myb": {
+              "exit": 0,
+              "stdout_hex": "32310a",
+              "expected_hex": "32310a",
+              "stderr_hex": "",
+              "seconds": 0.01458190000266768,
+              "error": null
+            },
+            "python": {
+              "exit": 0,
+              "stdout_hex": "32310a",
+              "expected_hex": "32310a",
+              "stderr_hex": "",
+              "seconds": 0.025597100000595674,
+              "error": null
+            }
+          }
+        ],
+        "invalid": [
+          {
+            "stdin_hex": "",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "6162630a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "312e350a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          },
+          {
+            "stdin_hex": "2d310a",
+            "ok": true,
+            "myb": {
+              "exit": 1,
+              "error": null
+            },
+            "python": {
+              "exit": 1,
+              "error": null
+            }
+          }
+        ],
+        "invalid_skipped": false
+      },
+      "startup_baseline": {
+        "myb": {
+          "runs": [
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.014196299998729955,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6361088,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.01808809999783989,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6356992,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.019172500004060566,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6361088,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.014260600000852719,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 6356992,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.01432829999976093,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6365184,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.013766199997917283,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6361088,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.013801200002490077,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6365184,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.014891099999658763,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6361088,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.013984299999719951,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6356992,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+              ],
+              "seconds": 0.013913299997511785,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 6361088,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            }
+          ],
+          "median_seconds": 0.014228449999791337
+        },
+        "python": {
+          "runs": [
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.02687309999600984,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.027542600000742823,
+              "exit": 0,
+              "cpu_user_seconds": 0.03125,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.02942780000012135,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.028485399998317007,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.025679400001536123,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.026615700000547804,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.025735499999427702,
+              "exit": 0,
+              "cpu_user_seconds": 0.03125,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.026317000003473368,
+              "exit": 0,
+              "cpu_user_seconds": 0.0,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.0263695000030566,
+              "exit": 0,
+              "cpu_user_seconds": 0.03125,
+              "cpu_kernel_seconds": 0.0,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            },
+            {
+              "command": [
+                "D:\\msys64\\ucrt64\\bin\\python.exe",
+                "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+              ],
+              "seconds": 0.025905199996486772,
+              "exit": 0,
+              "cpu_user_seconds": 0.015625,
+              "cpu_kernel_seconds": 0.015625,
+              "peak_working_set_bytes": 11440128,
+              "stdout_hex": "300a",
+              "stderr_hex": "",
+              "error": null
+            }
+          ],
+          "median_seconds": 0.026492600001802202
+        }
+      },
+      "measurements": [
+        {
+          "label": "n_2m",
+          "work": 2000000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.2859217000004719,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.265625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.2805246999996598,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.25,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.2869031000009272,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.265625,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.2846946999998181,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.234375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.27933849999681115,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.265625,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.2855878999980632,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.234375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.283945399998629,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.25,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.2799767000033171,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.25,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6361088,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.28428449999773875,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.25,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.30823899999813875,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.28125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.28448959999877843,
+              "min_seconds": 0.27933849999681115,
+              "max_seconds": 0.30823899999813875,
+              "variation": 0.1015871933506592,
+              "median_cpu_seconds": 0.28125,
+              "median_peak_working_set_bytes": 6369280.0,
+              "throughput": 7030133.966263047
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.37501780000457074,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.34375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.3759887000051094,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.34375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11436032,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.3761625999977696,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 11472896,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.4754093000010471,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.4375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.37631250000413274,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.3747966999944765,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.328125,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11444224,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.3884756999977981,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.40857279999909224,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.37653449999925215,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11476992,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.37609730000258423,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.359375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "313939393939393030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.37623755000095116,
+              "min_seconds": 0.3747966999944765,
+              "max_seconds": 0.4754093000010471,
+              "variation": 0.2674177524447419,
+              "median_cpu_seconds": 0.375,
+              "median_peak_working_set_bytes": 11440128.0,
+              "throughput": 5315790.515845492
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                ],
+                "seconds": 0.27987820000271313,
+                "exit": 0,
+                "cpu_user_seconds": 0.234375,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 6369280,
+                "stdout_hex": "313939393939393030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                ],
+                "seconds": 0.37944019999849843,
+                "exit": 0,
+                "cpu_user_seconds": 0.34375,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 11440128,
+                "stdout_hex": "313939393939393030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 0.756143558765092,
+            "myb_minus_startup_seconds": 0.2702611499989871,
+            "python_minus_startup_seconds": 0.34974494999914896,
+            "startup_adjusted": 0.7727378193727878
+          },
+          "status": "inconclusive",
+          "reasons": [
+            "python variation 26.7% exceeds 20%"
+          ]
+        },
+        {
+          "label": "n_4m",
+          "work": 4000000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5566027000022586,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.515625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5479313000032562,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.515625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5540423999991617,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5611397999964538,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.515625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5547644999969634,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.515625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5409495000058087,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.5,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5534086000043317,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.53125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5530515999998897,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.515625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.5501647999990382,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.53125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 0.554854099995282,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.515625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.5537255000017467,
+              "min_seconds": 0.5409495000058087,
+              "max_seconds": 0.5611397999964538,
+              "variation": 0.03646265160369435,
+              "median_cpu_seconds": 0.546875,
+              "median_peak_working_set_bytes": 6369280.0,
+              "throughput": 7223795.9060714785
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.7248957000047085,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.703125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.703576100000646,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.671875,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11472896,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.7405231000011554,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.703125,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.7259272999945097,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.65625,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.7302829000036581,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.703125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.7273180999982287,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.6875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11436032,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.725569499998528,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.671875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.7303988999992725,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.671875,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.7522489999973914,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.734375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 0.72422390000429,
+                  "exit": 0,
+                  "cpu_user_seconds": 0.703125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "373939393939383030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 0.7266226999963692,
+              "min_seconds": 0.703576100000646,
+              "max_seconds": 0.7522489999973914,
+              "variation": 0.06698510794802943,
+              "median_cpu_seconds": 0.71875,
+              "median_peak_working_set_bytes": 11440128.0,
+              "throughput": 5504920.228916585
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                ],
+                "seconds": 1.1675243999998202,
+                "exit": 0,
+                "cpu_user_seconds": 1.140625,
+                "cpu_kernel_seconds": 0.015625,
+                "peak_working_set_bytes": 6369280,
+                "stdout_hex": "373939393939383030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                ],
+                "seconds": 0.7230538000003435,
+                "exit": 0,
+                "cpu_user_seconds": 0.671875,
+                "cpu_kernel_seconds": 0.046875,
+                "peak_working_set_bytes": 11440128,
+                "stdout_hex": "373939393939383030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 0.7620536765566415,
+            "myb_minus_startup_seconds": 0.5394970500019554,
+            "python_minus_startup_seconds": 0.700130099994567,
+            "startup_adjusted": 0.7705668560830935
+          },
+          "status": "passed",
+          "reasons": []
+        },
+        {
+          "label": "n_8m",
+          "work": 8000000,
+          "languages": {
+            "myb": {
+              "runs": [
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.0934368999951403,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.0625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.0955219000024954,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.078125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.098973300002399,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.09375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.0971112999977777,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.078125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6373376,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.10499990000244,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.078125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.0999202999955742,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.046875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6365184,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.0759966999976314,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.046875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.0954178999963915,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.078125,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.0757167000047048,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.0625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 6385664,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                  ],
+                  "seconds": 1.096293800001149,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.046875,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 6369280,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 1.0959078500018222,
+              "min_seconds": 1.0757167000047048,
+              "max_seconds": 1.10499990000244,
+              "variation": 0.02672049479131527,
+              "median_cpu_seconds": 1.09375,
+              "median_peak_working_set_bytes": 6369280.0,
+              "throughput": 7299883.836023894
+            },
+            "python": {
+              "runs": [
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.4300058000007994,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.390625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.4273873999991338,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.390625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.4294454000046244,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.4389740000042366,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.40625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.422778100000869,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.375,
+                  "cpu_kernel_seconds": 0.046875,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.420947200000228,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.390625,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.4337506000010762,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.4375,
+                  "cpu_kernel_seconds": 0.0,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.454436199994234,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.4375,
+                  "cpu_kernel_seconds": 0.015625,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.4141550999993342,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.375,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11444224,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                },
+                {
+                  "command": [
+                    "D:\\msys64\\ucrt64\\bin\\python.exe",
+                    "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                  ],
+                  "seconds": 1.4215316999980132,
+                  "exit": 0,
+                  "cpu_user_seconds": 1.390625,
+                  "cpu_kernel_seconds": 0.03125,
+                  "peak_working_set_bytes": 11440128,
+                  "stdout_hex": "33313939393939363030303030300a",
+                  "stderr_hex": "",
+                  "error": null
+                }
+              ],
+              "median_seconds": 1.428416400001879,
+              "min_seconds": 1.4141550999993342,
+              "max_seconds": 1.454436199994234,
+              "variation": 0.02819983024197056,
+              "median_cpu_seconds": 1.421875,
+              "median_peak_working_set_bytes": 11440128.0,
+              "throughput": 5600607.777948696
+            }
+          },
+          "warmup": {
+            "myb": [
+              {
+                "command": [
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.myb"
+                ],
+                "seconds": 1.0875797999979113,
+                "exit": 0,
+                "cpu_user_seconds": 1.03125,
+                "cpu_kernel_seconds": 0.046875,
+                "peak_working_set_bytes": 6369280,
+                "stdout_hex": "33313939393939363030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ],
+            "python": [
+              {
+                "command": [
+                  "D:\\msys64\\ucrt64\\bin\\python.exe",
+                  "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\benchmarks\\cases\\implicit_tree_sum\\implicit_tree_sum.py"
+                ],
+                "seconds": 1.4235541000016383,
+                "exit": 0,
+                "cpu_user_seconds": 1.390625,
+                "cpu_kernel_seconds": 0.03125,
+                "peak_working_set_bytes": 11440128,
+                "stdout_hex": "33313939393939363030303030300a",
+                "stderr_hex": "",
+                "error": null
+              }
+            ]
+          },
+          "ratio": {
+            "wall": 0.7672187535794048,
+            "myb_minus_startup_seconds": 1.0816794000020309,
+            "python_minus_startup_seconds": 1.4019238000000769,
+            "startup_adjusted": 0.7715678983422434
+          },
+          "status": "passed",
+          "reasons": []
+        }
+      ]
+    }
+  ],
+  "arguments": {
+    "myb": "E:\\ProgramData\\Project\\202609_BUPT_programming_practice\\build\\release\\myb.exe",
+    "python": "D:\\msys64\\ucrt64\\bin\\python.exe",
+    "cases": [
+      "implicit_tree_sum"
+    ],
+    "rounds": 10,
+    "timeout_seconds": 120.0,
+    "only_correctness": false,
+    "skip_stress": false
+  }
+}
