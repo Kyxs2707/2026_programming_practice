@@ -47,7 +47,7 @@ python tools/benchmark.py --myb build/release/myb.exe --python D:/msys64/ucrt64/
 
 同次运行还有英文命名用例 `mergesort`，用于中文/英文命名对照；其状态与对照数据见[测试报告](../../../docs/reports/中文标识符归并排序测试报告.md)。
 
-首次整组运行（[结果摘要](../../results/20261206T022405-81eca9d-mergesort-zh/results.summary.json)）因 Python 侧波动超限判为 `inconclusive`，轮次未删除；本记录使用第二次运行的数据。
+首次整组运行（结果摘要未纳入版本库）因 Python 侧波动超限判为 `inconclusive`，轮次未删除；本记录使用第二次运行的数据。
 
 ## 5. 实测结果
 

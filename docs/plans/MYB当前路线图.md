@@ -34,8 +34,8 @@
 | R4 性能测试报告 | 已交付 | [性能测试报告](../reports/性能测试报告.md)、8 个用例（[integer_dispatch](../../benchmarks/cases/integer_dispatch/GUIDE.md)、[mergesort](../../benchmarks/cases/mergesort/GUIDE.md)、[mergesort_zh](../../benchmarks/cases/mergesort_zh/GUIDE.md)、[merge_ops](../../benchmarks/cases/merge_ops/GUIDE.md)、[quicksort](../../benchmarks/cases/quicksort/GUIDE.md)、[quicksort_ops](../../benchmarks/cases/quicksort_ops/GUIDE.md)、[implicit_tree_sum](../../benchmarks/cases/implicit_tree_sum/GUIDE.md)、[recursion_controls](../../benchmarks/cases/recursion_controls/GUIDE.md)） | 报告汇总现有 8 个用例；已覆盖 3 个模块，其余模块为可选扩展，见 D5 |
 | R5 开发指南与 AI 使用文档 | 已交付，持续维护 | [解释器开发指南](../guides/解释器开发指南.md)、[性能测试指南](../guides/性能测试指南.md)、[构建与测试](../guides/构建与测试.md)、[myb-script skill](../../.dsh/skills/myb-script/SKILL.md) | 2026-12-15 已同步已知不一致并增加[文档检查工具](../../tools/check_docs.py)；后续随语言与工具变化持续维护 |
 | R6 不少于 200 行的应用与真实开发记录 | 已交付 | [天干数字 1-12](../../apps/stems12/README.md)、[应用开发记录](<../reports/天干数字1-12应用开发记录.md>)、[stems12.myb](../../apps/stems12/stems12.myb) | 开发记录载明主程序 4 个源文件共 1296 行（非空非注释 1163 行）；开发记录已随本轮提交纳入版本控制 |
-| R7 全部工作的 Git 历史 | 已交付 | 当前 Git 历史 | 性能测试报告、应用开发记录、答辩材料、原始测量结果与文档检查工具均已随本轮提交纳入版本控制；超大的本地临时结果继续按报告说明留在仓库外 |
-| 第 8 项 系统介绍 PPT | 已交付 | [20261215_程序设计实践答辩.pptx](../reports/20261215_程序设计实践答辩.pptx) | 答辩演示及配套图片附件已随本轮提交纳入版本控制 |
+| R7 全部工作的 Git 历史 | 已交付 | 当前 Git 历史 | 性能测试报告、应用开发记录与文档检查工具已随本轮提交纳入版本控制；答辩 PPT、配图与部分原始测量结果摘要保留在本地交付目录，未纳入版本库 |
+| 第 8 项 系统介绍 PPT | 已交付 | `20261215_程序设计实践答辩.pptx`（本地文件） | 答辩演示及配套图片保留在本地交付目录，未纳入版本库 |
 
 ## 3. 未完成事项与完成记录
 
@@ -54,7 +54,7 @@
 - 2026-12-15：完成计划归档与入口收敛，[MYB 解释器实施计划](MYB解释器实施计划.md) 与 [MYB 项目实施步骤](<../superpowers/plans/2026-10-11-myb-implementation.md>) 已冻结为历史归档；本文件成为现行状态入口。
 - 2026-12-15：完成 D1–D4。[CI 与合并规则](../rules/CI与合并规则.md) 已分出现行规则与 2026-10-23 历史验收，写明 B01/B02、`-SkipPerformance` 与 CodeQL；技能参考和操作指南的已知不一致已修正，标准库导入与 WASD 边界示例已用解释器复验；[需求覆盖表](../reports/需求覆盖表.md) 已明确角色并移除 21 个漂移源码行号锚点；新增 [tools/check_docs.py](../../tools/check_docs.py) 与驱动自测并接入 `tools/ci.ps1` 的两配置流程。检查工具覆盖 Markdown 链接与标题锚点、项目文本及文件名词表、行尾空白；现行文档禁止可变的源码行号锚点，只允许四份已归档报告按文件行数范围保留。
 - 2026-12-15：处理原审查报告剩余低优先级项：[README](../../README.md) 区分默认宿主与 `--frames` 下的 `screen_size`；[解释器设计](../specs/MYB解释器设计.md) 的 `--help` 说明改为与实际输出一致；[语言设计讨论记录](../specs/discussions/MYB语言设计讨论记录.md) 的有效决定索引补入 D90；[语言规范](../specs/MYB语言规范.md) 第 12.4、12.6 节阅读示例改为已按当前解释器运行核对并链接对应黑盒分组。
-- 2026-12-15：完成 D6 交付归档与最终验收。[性能测试报告](../reports/性能测试报告.md)、[应用开发记录](<../reports/天干数字1-12应用开发记录.md>)、[答辩 PPT](../reports/20261215_程序设计实践答辩.pptx)及附件、文档检查工具与测试、首次运行结果摘要等未跟踪交付物已随本轮提交纳入版本控制。Debug、Release 与文档检查的最终结果见第 1 节；超大的本地临时结果继续按报告说明留在仓库外。
+- 2026-12-15：完成 D6 交付归档与最终验收。[性能测试报告](../reports/性能测试报告.md)、[应用开发记录](<../reports/天干数字1-12应用开发记录.md>)、文档检查工具与测试等已随本轮提交纳入版本控制；答辩 PPT、配图与首次运行结果摘要保留在本地交付目录，未纳入版本库。Debug、Release 与文档检查的最终结果见第 1 节；超大的本地临时结果继续按报告说明留在仓库外。
 
 ## 4. 维护约定
 
