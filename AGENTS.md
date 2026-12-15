@@ -6,7 +6,7 @@ MYB 是面向数据处理和终端应用的小型通用脚本语言，直接运�
 
 ## 项目环境
 
-C++20、UCRT64 GCC、手写词法/递归下降前端、CMake/Ninja、Python 3.10+、PowerShell 7+。本机 MSYS2 位于 `D:\msys64`；工具路径、版本与初始化见构建文档。
+C++20、UCRT64 GCC、手写词法/递归下降前端、CMake/Ninja、Python 3.10+、PowerShell 7+。本机 MSYS2 位于 `D:\msys64`；工具路径、版本与初始化见构建文档。Unicode 标识符表生成器另需带 Unicode 15.1.0 的 CPython 3.13+，见构建文档与解释器开发指南 4.6 节。
 
 ## 必读文件
 
@@ -16,29 +16,32 @@ C++20、UCRT64 GCC、手写词法/递归下降前端、CMake/Ninja、Python 3.10
 |---|---|
 | 文档与用词 | [文档规则](docs/rules/文档构建原则.md)、[禁用词表](docs/forbidden_terms.yaml) |
 | 功能与语义 | [原始需求](docs/requirements/原始需求文档.md)、[语言规范](docs/specs/MYB语言规范.md) |
+| 编写/运行 MYB 脚本 | [myb-script skill](.dsh/skills/myb-script/SKILL.md)、[标准库](stdlib/README.md) |
 | 解释器实现 | [解释器开发指南](docs/guides/解释器开发指南.md)、[解释器设计](docs/specs/MYB解释器设计.md) |
-| 任务与进度 | [实施计划](docs/plans/MYB解释器实施计划.md)、[项目步骤](docs/superpowers/plans/2026-10-11-myb-implementation.md) |
-| 构建与验收 | [构建文档](docs/guides/构建与测试.md)、[M4 测试报告](docs/reports/M4测试报告.md)、[需求覆盖表](docs/reports/需求覆盖表.md)、[CI 规则](docs/rules/CI与合并规则.md) |
+| 任务与进度（现行） | [MYB 当前路线图与交付台账](docs/plans/MYB当前路线图.md) |
+| 历史计划（只作追溯） | [MYB 解释器实施计划（M1–M4 归档）](docs/plans/MYB解释器实施计划.md)、[MYB 项目实施步骤（历史归档）](docs/superpowers/plans/2026-10-11-myb-implementation.md) |
+| 构建与验收 | [构建文档](docs/guides/构建与测试.md)、[需求覆盖表](docs/reports/需求覆盖表.md)、[CI 规则](docs/rules/CI与合并规则.md) |
 | 决定追溯 | [语言讨论](docs/specs/discussions/MYB语言设计讨论记录.md)、[解释器讨论](docs/specs/discussions/MYB解释器设计讨论记录.md) |
 
 ## 执行顺序
 
-1. 按最新用户指令确定范围，核对计划依赖和状态。
+1. 先查[MYB 当前路线图与交付台账](docs/plans/MYB当前路线图.md)，再按最新用户指令确定范围；历史计划不用于判断当前任务状态。
 2. 按已确认规则实施；文档冲突先查确认记录。
 3. 并行任务明确负责文件和交付内容，由主 Agent 整合。
 4. 完成相应检查后更新记录，报告改动、验证结果和未完成项。
 
 ## 检查命令与通过标准
 
-在仓库根目录执行；代码或构建改动运行 Debug、Release，纯文档改动检查链接、用词与差异格式。
+在仓库根目录执行；代码或构建改动运行 Debug、Release，纯文档改动运行文档检查与差异格式检查。
 
 ```powershell
 pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64
 pwsh -File ./tools/ci.ps1 -Configuration Release -Msys2Root D:/msys64
+python tools/check_docs.py
 git diff --check
 ```
 
-通过标准：适用命令退出 0、测试全部通过、文档链接有效、词表零命中。PR 要求 `windows-debug`、`windows-release` 均成功；据实际结果标记任务完成。
+通过标准：适用命令退出 0、测试全部通过、文档链接有效、词表零命中。PR 要求 `windows-debug`、`windows-release` 均成功；据实际结果标记任务完成。`tools/check_docs.py` 的检查范围、历史文档例外和退出码见脚本说明与[解释器开发指南](docs/guides/解释器开发指南.md)。
 
 ## Git协作规则
 

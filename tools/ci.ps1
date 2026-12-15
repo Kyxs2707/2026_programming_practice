@@ -62,6 +62,7 @@ try {
         foreach ($tool in @($gcc, $gxx, $python, $cmake, $ninja)) {
             Invoke-CiCommand $tool @('--version')
         }
+        Invoke-CiCommand $python @('-X', 'utf8', 'tools/check_docs.py')
         # Only remove the fixed configuration's build directory, after checking
         # its resolved location and rejecting redirected build directories.
         $buildRoot = Join-Path $projectRoot 'build'
