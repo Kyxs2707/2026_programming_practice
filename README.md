@@ -18,12 +18,15 @@ MYB 是 BUPT 2025–2026 学年程序设计实践项目：一个用 C++20 实现
 
 MYB 直接运行 UTF-8 源文件，核心流程为：手写 Lexer → 递归下降 Parser/AST → 导入加载器 → 全文件结构检查 → 字节码生成与核验 → 显式帧 VM。解释器使用 C++20，首版面向 Windows。
 
+用编程 Agent 编写或修改 MYB 脚本时，先加载 [myb-script skill](.dsh/skills/myb-script/SKILL.md)；标准库接口与限制见 [stdlib/README.md](stdlib/README.md)。
+
 ## 当前状态
 
 - **版本与里程碑**：`myb 0.9.0 (language 0.7)`，已完成 M4 解释器验收；语言 0.3–0.7 的循环扩展、Unicode 标识符、多文件导入、帧记录与帧时间旁文件均已落地。
 - **实现范围**：语言核心、控制台扩展和首个源码库 `stdlib/sort.myb` 已完成。
 - **自动验收**：Windows 文件、管道和真实 Win32 控制台检查通过；120×30 隐藏控制台与真实 PowerShell 7 的 330 帧帧间隔验收通过，中位数 33 ms，95 分位 34–35 ms。
 - **历史记录**：Windows Terminal 与传统控制台的人工输入、长输出和完整显示验收保留在验收报告中。
+- **交付台账与路线**：当前版本核对、原始需求交付状态、未完成事项和下一步统一见 [MYB 当前路线图与交付台账](docs/plans/MYB当前路线图.md)。
 
 ## 快速开始
 
@@ -83,7 +86,7 @@ MYB 直接运行 UTF-8 源文件，核心流程为：手写 Lexer → 递归下�
 "wasd" | & .\build\debug\myb.exe .\examples\console_demo.myb
 ```
 
-非控制台下，`read_key` 按 UTF-8 读取一个码点，屏幕方法与 `screen_flush` 为空操作，`screen_size` 返回 `[80, 25]`。双缓冲使终端每帧只收到一次完整画面。验收结果见 [MYB 控制台交互验收](docs/reports/MYB控制台交互验收.md)。
+默认宿主下非控制台时，`read_key` 按 UTF-8 读取一个码点，屏幕方法与 `screen_flush` 为空操作，`screen_size` 返回 `[80, 25]`。启用 `--frames` 时屏幕方法写入虚拟屏幕，`screen_size` 返回 `--frames-size` 指定的尺寸（默认 80×25）。双缓冲使终端每帧只收到一次完整画面。验收结果见 [MYB 控制台交互验收](docs/reports/MYB控制台交互验收.md)。
 
 ### 30 fps 实时动画
 
@@ -140,7 +143,7 @@ python tools\frames.py diff .\build\walk.frames --times .\build\walk.times --tra
 & .\build\release\myb.exe .\apps\stems12\stems12.myb
 ```
 
-最低窗口 87×38，推荐 120×40；最后一行留空，调整字号或窗口后按 `F5` 重新适配。玩法、画面说明、自测和帧录制命令见 [应用说明](apps/stems12/README.md)。
+最低窗口 87×38，推荐 120×40；最后一行留空，调整字号或窗口后按 `F5` 重新适配。玩法、画面说明、自测和帧录制命令见 [应用说明](apps/stems12/README.md)，开发过程与验收结果见[应用开发记录](docs/reports/天干数字1-12应用开发记录.md)。
 
 ## 测试与 CI
 
@@ -157,6 +160,8 @@ pwsh -File ./tools/ci.ps1 -Configuration Debug -Msys2Root D:/msys64
 pwsh -File ./tools/ci.ps1 -Configuration Release -Msys2Root D:/msys64
 ```
 
+只改文档时，可先运行 `python tools/check_docs.py` 检查本地链接、标题与行号锚点、禁用词及行尾空白；两配置 CI 也会运行该检查。
+
 自动回归与远端合并条件见 [CI 与合并规则](docs/rules/CI与合并规则.md)。Debug 构建包含内部测试和驱动测试；Release 构建还检查发布隔离、CLI 回归和性能回归。
 
 ## 文档导航
@@ -164,14 +169,16 @@ pwsh -File ./tools/ci.ps1 -Configuration Release -Msys2Root D:/msys64
 | 目的 | 文档 |
 |---|---|
 | 首次构建与运行 | [构建与测试](docs/guides/构建与测试.md) |
+| 用 Agent 编写 MYB 脚本 | [myb-script skill](.dsh/skills/myb-script/SKILL.md)、[标准库](stdlib/README.md) |
 | 修改解释器 | [解释器开发指南](docs/guides/解释器开发指南.md) |
 | 语言规则 | [语言规范](docs/specs/MYB语言规范.md) |
 | 实现设计 | [解释器设计](docs/specs/MYB解释器设计.md) |
-| 实施安排 | [实施计划](docs/plans/MYB解释器实施计划.md) |
-| 当前验收 | [M4 测试报告](docs/reports/M4测试报告.md)、[需求覆盖表](docs/reports/需求覆盖表.md) |
-| 控制台与帧记录验收 | [MYB 控制台交互验收](docs/reports/MYB控制台交互验收.md)、[MYB 实时控制台验收](docs/reports/MYB实时控制台验收.md)、[MYB 帧记录验收](docs/reports/MYB帧记录验收.md)、[MYB 动画查看验收](docs/reports/MYB动画查看验收.md)、[Windows 终端验收](docs/reports/Windows终端验收.md) |
-| 历史报告 | [M3 测试报告](docs/reports/M3测试报告.md)、[M2 测试报告](docs/reports/M2测试报告.md)、[M1 测试报告](docs/reports/测试报告_v0.1.md) |
-| 应用与库 | [天干数字 1-12](apps/stems12/README.md)、[标准库](stdlib/README.md) |
+| 当前状态与路线 | [MYB 当前路线图与交付台账](docs/plans/MYB当前路线图.md) |
+| 验收与覆盖 | [需求覆盖表](docs/reports/需求覆盖表.md)、[MYB 实时控制台验收](docs/reports/MYB实时控制台验收.md)、[MYB 帧记录验收](docs/reports/MYB帧记录验收.md)、[MYB 动画查看验收](docs/reports/MYB动画查看验收.md) |
+| 性能测试 | [性能测试报告](docs/reports/性能测试报告.md)、[性能测试指南](docs/guides/性能测试指南.md) |
+| 界面交互验收 | [MYB 控制台交互验收](docs/reports/MYB控制台交互验收.md)、[Windows 终端验收](docs/reports/Windows终端验收.md) |
+| 历史报告与计划 | [M4 测试报告](docs/reports/M4测试报告.md)、[M3 测试报告](docs/reports/M3测试报告.md)、[M2 测试报告](docs/reports/M2测试报告.md)、[M1 测试报告](docs/reports/测试报告_v0.1.md)、[MYB解释器实施计划（M1–M4 归档）](docs/plans/MYB解释器实施计划.md)、[MYB项目实施步骤（历史归档）](docs/superpowers/plans/2026-10-11-myb-implementation.md) |
+| 应用与库 | [天干数字 1-12](apps/stems12/README.md)、[应用开发记录](docs/reports/天干数字1-12应用开发记录.md)、[标准库](stdlib/README.md) |
 | 协作与合并 | [CI 与合并规则](docs/rules/CI与合并规则.md) |
 
 ## 开发约定
