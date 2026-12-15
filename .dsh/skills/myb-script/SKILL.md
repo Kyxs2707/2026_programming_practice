@@ -402,7 +402,7 @@ while (running) {
         x -= 1;
     } else if (key == "s" && y < size[1] - 2) {
         y += 1;
-    } else if (key == "d" && x * 2 < size[0] - 2) {
+    } else if (key == "d" && (x + 1) * 2 + 2 < size[0]) {
         x += 1;
     } else if (key == "q") {
         running = false;
@@ -512,7 +512,7 @@ HI
 - 时间为非负十进制 Int64；文件必须按时间不减，同一时间按文件顺序投递。
 - 动作：`down` 进入按住状态并交出一个按键；`up` 只退出按住状态；`tap` 只交出一个按键，不保持按住。
 - 键名与 `read_key` 相同：ASCII 字母用小写；命名键为 `enter`、`space`、`tab`、`esc`、`backspace`、`delete`、`up`、`down`、`left`、`right`、`home`、`end`、`page_up`、`page_down`、`insert`、`f1`–`f12`；其他键写单个可打印字符。`read_key` 可能返回的 `unknown` 不能作为输入脚本键名，需要该返回值时用管道或真实控制台构造。
-- `#` 开头的行与空行忽略；未知键名、未知动作、非法时间、顺序错误与读取失败都以用法错误 2 退出，并在诊断中给出脚本路径与行号。
+- `#` 开头的行与空行忽略。未知键名、未知动作、非法时间、顺序错误等脚本内容错误以用法错误 2 退出，并在诊断中给出脚本路径与 1 基行号；脚本读取失败或 UTF-8 解码失败也以用法错误 2 退出，但只报告脚本路径，不附带行号。
 - 启用后，`read_key` 在没有待交出按键时把虚拟时间推进到下一个事件；`poll_key` 只投递当前到期事件、不推进时间；`key_down` 只更新按住状态、不消耗待交出按键。未启用时三个接口行为不变。
 - 脚本若从不推进虚拟时间（不调用 `now_ms`、`sleep_ms`，也不调用会推进时间的 `read_key`），只有 `at == 0` 的事件生效。
 
@@ -604,7 +604,7 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 以下路径为仓库环境；发布环境没有 `examples/`、`stdlib/` 时，用 `references/应用示例.md` 与 `references/控制台游戏配方.md` 中的完整程序，文件可放任意目录。
 
 - 文件组织：小脚本可用单文件；需要拆分时把可复用的函数与结构放进被导入文件，入口文件先写 `import` 再写入口语句。被导入文件与入口语法相同，导入位置决定其顶层代码的执行位置；需要“主函数”时写 `fn main() { ... } main();`。
-- 源码库：仓库提供用 MYB 自身编写的标准库，当前为 `stdlib/sort.myb`，提供 `sort(values)`（原地升序、稳定）。按相对路径导入，例如从仓库根运行的脚本写 `import "stdlib/sort.myb";`。库文件只含声明，导入不产生输出。发布包不包含该库时，按 `references/应用示例.md` 的排序配方自行实现。
+- 源码库：仓库提供用 MYB 自身编写的标准库，当前为 `stdlib/sort.myb`，提供 `sort(values)`（原地升序、稳定）。导入路径相对**当前源文件所在目录**解析，不相对启动解释器的工作目录：源文件位于仓库根时写 `import "stdlib/sort.myb";`，位于 `tmp/` 时写 `import "../stdlib/sort.myb";`，位于 `tmp/<子目录>/` 时写 `import "../../stdlib/sort.myb";`，其他目录按实际层级调整。库文件只含声明，导入不产生输出。发布包不包含该库时，按 `references/应用示例.md` 的排序配方自行实现。
 - 数据分层：结构表示一条记录，Array 表示记录集合；配置用顶层 `let`（可重新绑定，没有常量语法）。
 - 输入循环：`while (true)` 内 `read_line()`，`null` 表示 EOF，`trim` 后按命令分发；非法输入打印提示后继续。回合制单键游戏用 `read_key()`：每帧 `screen_clear()`、`screen_draw()`，再调用 `screen_flush()` 发布整帧，读到 `null` 或退出键（如 `q`、`esc`）时退出，最后调用 `screen_end()`。实时动画用 `poll_key()`/`key_down()`/`now_ms()`/`sleep_ms()` 按固定截止时间推进，不用 `read_key()` 阻塞等待；仓库样例见 `examples/console_realtime.myb`，发布环境看 `references/控制台游戏配方.md`。
 - 计数循环：已知次数用 `for (let i in range(n))`；至少执行一次用 `do { ... } while (cond);`；计数更新可用 `i += 1;` 或 `i++;`。不需要索引数组时不要先构造 `[0, 1, ...]`，Range 是 O(1) 存储的惰性值。
@@ -631,7 +631,7 @@ python tools\frames.py diff .\tmp\walk.frames --times .\tmp\walk.times --track "
 11. 含画面的程序先用 `--frames` 与 `--frames-size` 写出一帧，核对 `myb-frames 1` 头、帧头、行数、宽字符与行尾空格；仓库环境可把帧文件登记到 `expect_files`，发布环境用 `Get-Content -Encoding UTF8` 与 `fc /b` 比较。
 12. 按住或定时输入的动画用 `--input-script` 与 `--frame-times` 录制；仓库环境再用 `tools/frames.py list`/`diff --track` 确认开始、每帧移动格数与停止，发布环境用 `Get-Content -Encoding UTF8` 与 `fc /b` 比较帧文件与帧时间文件。
 13. 若改动仓库文件：在 `dev` 派生分支上，提交信息用前缀加中文说明，只提交任务涉及的文件；`build/`、`tmp/` 不提交。
-14. 若改动文档或新增文档：检查链接有效、项目禁用词表零命中、`git diff --check` 通过。
+14. 若改动仓库文档或新增文档：运行 `python tools/check_docs.py`，并确认 `git diff --check` 通过；脚本检查本地链接、标题与行号锚点、项目禁用词和行尾空白。
 15. 发布环境只用 `myb.exe` 与 `SKILL.md`、`references/` 验证：不执行 `tools/` 命令，不要求 Python、PowerShell 7 或 MSYS2。
 
 ## 7. 参考资源

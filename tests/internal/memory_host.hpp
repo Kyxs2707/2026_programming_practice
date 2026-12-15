@@ -76,7 +76,7 @@ class MemoryHostIO final : public HostIO {
     std::vector<Cell> staged_cells;        ///< 后台画面单元。
     std::vector<bool> dirty_rows;          ///< 后台每行是否待发布。
     std::vector<std::vector<std::size_t>> published_row_history; ///< 每次发布写出的行号。
-    std::vector<std::vector<std::string>> frame_rows; ///< 每次成功发布后的可见画面快照。
+    std::vector<std::vector<std::string>> frame_rows; ///< 每次成功发布后的可见画面记录。
     std::size_t published_cells{};         ///< 累计发布的字符单元数。
     EntryBytes read_entry(std::string_view path) override {
         entry_path = std::string(path);

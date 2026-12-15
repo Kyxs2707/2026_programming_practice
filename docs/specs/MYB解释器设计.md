@@ -12,11 +12,11 @@
 
 2026-11-30，按[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.30 澄清错误调用链文本的契约边界，示例改为当前实现格式；同时更新过期的实现状态说明。
 
-2026-12-01，按语言设计讨论记录 D73–D77 同步语言 0.3 的循环扩展：do-while 的关键字/AST/分支生成，复合赋值与 `++`/`--` 的求值顺序、栈重排指令，`range` 的内置签名范围、Range 值/对象/GC/显示/相等/复制与迭代。同日再按 D78 同步语言 0.4 的 Unicode 标识符：生成表、词法判定、E1/E2/E3 排除与专用错误分类。同日再按 D79–D85 同步语言 0.5 的多文件导入：导入加载器、SourceManager 多源、B1 静态展开合并为单个 AST、路径与错误映射、导入深度上限与测试验收。语言行为以 [MYB 语言规范 v0.5](MYB语言规范.md) 的 D01–D85 为准；批准日期与既有架构决定保持原记录。
+2026-12-01，按语言设计讨论记录 D73–D77 同步语言 0.3 的循环扩展：do-while 的关键字/AST/分支生成，复合赋值与 `++`/`--` 的求值顺序、栈重排指令，`range` 的内置签名范围、Range 值/对象/GC/显示/相等/复制与迭代。同日再按 D78 同步语言 0.4 的 Unicode 标识符：生成表、词法判定、E1/E2/E3 排除与专用错误分类。同日再按 D79–D85 同步语言 0.5 的多文件导入：导入加载器、SourceManager 多源、B1 静态展开合并为单个 AST、路径与错误映射、导入深度上限与测试验收。2026-12-06，按 D87–D89 同步控制台交互、双缓冲发布与实时控制台循环：单键与页面、16 色绘制、双缓冲与脏行发布、非阻塞按键状态、单调时钟、等待精度与显示宽度，详见 [Windows HostIO 与文本边界](#windows-hostio-与文本边界)。2026-12-09，按 D90–D91 同步无头帧记录宿主、虚拟时钟、定时按键输入与帧时间旁文件，详见[帧记录宿主](#帧记录宿主)。语言行为以 [MYB 语言规范 v0.7](MYB语言规范.md) 的 D01–D91 为准；批准日期与既有架构决定保持原记录。
 
 ## 设计依据与审阅范围
 
-本稿把已讨论的架构落实为可据以编写实施计划的接口、数据结构和算法。语言行为以 [MYB 语言规范 v0.5](MYB语言规范.md) 的 D01–D85 为准，课程目标见 [原始需求](../requirements/原始需求文档.md)。[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.1–4.29 保存用户逐轮确认的路线及参考依据；语言讨论历史仍单独保存。
+本稿把已讨论的架构落实为可据以编写实施计划的接口、数据结构和算法。语言行为以 [MYB 语言规范 v0.7](MYB语言规范.md) 的 D01–D91 为准，课程目标见 [原始需求](../requirements/原始需求文档.md)。[解释器设计讨论记录](discussions/MYB解释器设计讨论记录.md) §4.1–4.30 保存用户逐轮确认的路线及参考依据；语言讨论历史仍单独保存。
 
 MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服务于数据处理与终端交互应用，先支持 Windows，平台能力与语言核心分离。宿主使用 C++20，手写词法分析器与递归下降解析器构造 AST，全文件结构检查后由独立生成器生成栈式字节码，再由 VM 执行。普通变量动态改绑，结构字段写入受约束；不增加全局静态类型系统。
 
@@ -33,7 +33,7 @@ MYB 是小型通用脚本语言，用户执行 `myb file.myb` 即可。首版服
 
 本稿中的 C++ 声明只说明接口契约，不是可直接编译的完整头文件。示例输出均为规范推导；现行实现与验收记录见[需求覆盖表](../reports/需求覆盖表.md)。
 
-首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；D90 的帧记录宿主与虚拟时钟、D91 的定时输入与帧时间旁文件已纳入，见[帧记录宿主](#帧记录宿主)。计时与其他非阻塞输入仍是后续独立语言能力讨论，本稿不替它们决定游戏实现。
+首版不增加 REPL、闭包/一等函数、用户异常捕获、字节码文件格式、类型专用优化指令或包管理。多文件导入已按 D79–D85 纳入语言 0.5，由导入加载器在加载阶段展开为单个程序（见[多文件导入加载与合并](#多文件导入加载与合并)）；命名空间模块、包管理与导入搜索路径仍不在首版范围。控制台单键、独立页面、双缓冲发布与颜色绘制已纳入；D89 的计时、非阻塞按键、按住状态与显示宽度已纳入；D90 的帧记录宿主与虚拟时钟、D91 的定时输入与帧时间旁文件已纳入，见[帧记录宿主](#帧记录宿主)。鼠标、图形、声音等仍是另行讨论的扩展候选，本稿不替它们决定游戏实现。
 
 ## 模块、依赖与完整执行链
 
@@ -942,7 +942,7 @@ struct BuiltinDescriptor {
 };
 ```
 
-只登记规范已确认的 32 项：len/range/append/insert/pop/remove_at/deep_copy/print/write/read_line，int/float/str/try_int/try_float/assert/read_text/write_text/split/join/trim/split_lines，sqrt/rand_int/seed，以及 read_key/screen_begin/screen_end/screen_clear/screen_size/screen_draw/screen_flush。
+只登记规范已确认的 37 项：len/range/append/insert/pop/remove_at/deep_copy/print/write/read_line，int/float/str/try_int/try_float/assert/read_text/write_text/split/join/trim/split_lines，sqrt/rand_int/seed，控制台接口 read_key/screen_begin/screen_end/screen_clear/screen_size/screen_draw/screen_flush，以及实时循环接口 poll_key/key_down/now_ms/sleep_ms/text_width。
 除 `range` 的 `arity=1、max_arity=3` 外，其余内置的 `max_arity` 为 0（即精确数量）；`range` 是唯一接受可变数量的接口，0 或 4 个实参在 PRECALL 报参数数量错误。
 名称和数量范围放静态表，具体解析/数组/文本/文件实现分别组织，不在 VM 分派巨型名称分支。
 NativeContext 建议仅借用 Heap、RootRegistry、HostIO 以及当前 MYB 调用位置/诊断上下文。
@@ -1130,7 +1130,7 @@ CLI 增加 `--frames <file>`、`--frames-size <WxH>`、`--frame-times <file>` �
 
 本稿补齐解析细节：接受 `myb <file>`、`myb --check <file>`、`myb --frames <file> --frames-size <WxH> --frame-times <file> --input-script <file> <file>`、`myb --help`、`myb --version`；选项顺序不限，`--` 终止选项，故 `myb -- -sample.myb` 是合法文件入口。只接受一个文件，不按后缀限制，不把 `-` 当 stdin 源码。`--check` 不重复；`--check` 与 `--frames` 冲突；`--frames-size`、`--frame-times` 与 `--input-script` 依赖 `--frames`；help/version 单独使用，不能与文件或其他模式混合。未知选项、重复选项、尺寸无效、多文件、无文件和其他多余参数为用法故障 2。语言 0.7 的导入闭包由源码中的 import 路径展开，CLI 仍为单入口，不接受第二个文件或搜索路径选项。首版没有传入 MYB 用户程序的 argv。输入脚本内容错误在运行前按用法错误 2 拒绝，诊断包含脚本路径、1 基行号与固定原因。
 
-版本显示 `myb 0.9.0 (language 0.7)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；help 的能力清单包含多文件导入、控制台交互（单键阻塞/非阻塞、按下状态、页面、双缓冲与脏行发布、颜色）、实时循环接口（时钟、等待、显示宽度）与帧记录模式及其帧时间、输入脚本选项。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
+版本显示 `myb 0.9.0 (language 0.7)` 加 LF，宿主版本与语言规范版本分别记录；help/version 写 stdout，成功为 0；当前 `--help` 输出三行用法与一行 Language 能力概要，概要只列 expressions、variables、control flow、functions、structs、arrays、modules、37 built-ins 和 file/text I/O，不展开控制台、实时循环、帧记录及输入脚本的细节。执行/检查成功保持原定输出约定，--check 安静。路径用原始 Unicode 参数解析，诊断中显示按启动 cwd 解析的绝对路径；导入文件的诊断路径显示该文件自身的绝对路径；从未取得的行列不伪造为 1:1。
 
 | 退出状态 | 分类 |
 |---|---|
@@ -1232,7 +1232,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 
 每个用例在独立子进程和临时工作目录执行 MYB 脚本，默认超时 5 秒，case 可显式增加。Python 使用参数列表和二进制 stdin/stdout/stderr 捕获，不经 shell、不做换行/编码粗暴归一化，单例失败继续其余测试。MYB 用例为测试主体，宿主内部测试仅补足不可见协议。
 
-建议 manifest 为 UTF-8 JSON，根含 `schema_version: 1` 和 cases 列表；单例字段为 id、script、mode（run/check）、stdin_file、expect_exit、expect_stdout_file，以及 expect_stderr_file/expect_stderr_regex 二选一；帧记录用例另加 frames_file 与可选 frames_size。fixture 路径相对 manifest，stdout/stderr 精确文件为原始字节；regex 对严格解码后的 UTF-8 stderr 完整匹配，`$SCRIPT` 用例实际绝对源路径按正则转义替换。测试绝不能使用错误替换解码掩盖非法输出。未指定 stdin 视为空字节，mode 缺省 run，超时字段 timeout_seconds 缺省 5。frames_size 只接受正十进制 `WxH`；frames_file 不能与 check 模式组合。
+建议 manifest 为 UTF-8 JSON，根含 `schema_version: 1` 和 cases 列表；单例字段为 id、script、mode（run/check）、stdin_file、expect_exit、expect_stdout_file，以及 expect_stderr_file/expect_stderr_regex 二选一；帧记录用例另加 frames_file 与可选 frames_size；定时输入和帧时间用例另加 input_script 与 frame_times_file，两者都依赖 frames_file 且不能与 check 模式组合。fixture 路径相对 manifest，stdout/stderr 精确文件为原始字节；regex 对严格解码后的 UTF-8 stderr 完整匹配，`$SCRIPT` 用例实际绝对源路径按正则转义替换。测试绝不能使用错误替换解码掩盖非法输出。未指定 stdin 视为空字节，mode 缺省 run，超时字段 timeout_seconds 缺省 5。frames_size 只接受正十进制 `WxH`；frames_file 不能与 check 模式组合。
 
 ```json
 {
@@ -1247,7 +1247,7 @@ tmp/                                临时、可销毁文件，不纳入版本�
 }
 ```
 
-文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。多文件导入用例把模块源码放进 fixtures 目录，用 files 复制到隔离目录，入口脚本再用相对路径 import。帧记录用例把 frames_file 换成隔离目录内的绝对路径传给解释器，并把目标文件登记到 expect_files。读取结果逐字节比较；不一致时报告首个不同字节、行号与上下文，帧文件再映射到帧序号与行号。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
+文件用例可增加 files 列表（fixture 的 from → 隔离目录的 to），以及 expect_files 列表（path、content_file 或 absent=true 二选一）；路径必须相对且保持在临时目录内，case 用 `cwd` 指定其内部子目录。多文件导入用例把模块源码放进 fixtures 目录，用 files 复制到隔离目录，入口脚本再用相对路径 import。帧记录用例把 frames_file、frame_times_file 与 input_script 换成隔离目录内的绝对路径传给解释器；输出文件登记到 expect_files，输入脚本用 files 复制到隔离目录。读取结果逐字节比较；不一致时报告首个不同字节、行号与上下文，帧文件再映射到帧序号与行号。入口脚本位于隔离目录，便于路径/副作用验证，不让测试误改仓库 fixtures。所有期望独立编写，解释器不得自动更新 golden 文件。
 
 驱动入口推荐 `python tools/run_blackbox.py --interpreter <myb.exe> [--manifest <file>]`，默认 manifest 指向 tests/blackbox/manifest.json。全部通过驱动返回 0，失败/超时返回 1，驱动参数或 manifest 格式错误返回 2；这些是 Python 测试驱动的状态，与 MYB 的 0/1/2/3 分类分开。保存总数、失败差异、实际退出/超时，不把外部终止伪装成某个 MYB 故障。
 
@@ -1265,10 +1265,11 @@ tmp/                                临时、可销毁文件，不纳入版本�
 | 数值显示 | D72 精确文本、负零、最短/中点/阈值；下溢允许、溢出拒绝、MIN 整除/余数及 2^53 两侧比较 |
 | I/O/CLI | 文件与管道字节、中文路径、BOM/换行/EOF/NUL/坏编码、写入/关闭失败、--check 无执行/无 stdin 消费、0/1/2/3 |
 | 帧记录 | `--frames`/`--frames-size` 无头、默认/自定义尺寸、虚拟时钟、成功发布记帧、no-op/页面外/丢弃不记、完整屏幕格式、宽字符与组合符、64 MiB 上限、写入失败退出 3；黑盒期望文件与差异定位 |
+| 定时输入与帧时间 | `--input-script` 解析时间、键名、动作与顺序；到期事件在 `poll_key`、`read_key`、`key_down`、`sleep_ms` 投递；`read_key` 在无待交出按键时推进虚拟时间，`poll_key` 不推进，`key_down` 不消耗待交出按键；`--frame-times` 写出 `myb-frame-times 1`、`frame <序号> <毫秒>` 并与帧一一对应；`tools/frames.py` 的 list/show/diff/track 可回看；格式、依赖选项、非法脚本与写入失败有内部、黑盒、CLI 和驱动用例 |
 | 宿主故障 | 可控分配失败、根/帧/遍历登记失败、诊断分配与 stderr 失败；首错优先、不二次异常、不泄漏禁改状态 |
 | 构建 | 干净/增量/并行构建、前端头文件依赖、工具与路径、Debug/Release、一条命令运行所有黑盒 |
 
-真实控制台测试单独记录 Windows Terminal 与传统控制台的中文/emoji、代理对边界、CRLF 和 Ctrl+Z/Enter；管道测试不能替代控制台验证。原始需求中的开发指南已交付 [解释器开发指南](../guides/解释器开发指南.md) 与 [性能测试指南](../guides/性能测试指南.md)；给 Agent 的编写指南见 `.dsh/skills/myb-script/`；Python 同功能性能对比已交付驱动与首个用例，汇总报告待补；不少于 200 行 Agent 应用与真实开发记录仍按路线图后续完成。性能使用 Release、相同算法和输入、结果先校验、统一计时边界并保存重复测量原始值。
+真实控制台测试单独记录 Windows Terminal 与传统控制台的中文/emoji、代理对边界、CRLF 和 Ctrl+Z/Enter；管道测试不能替代控制台验证。原始需求中的开发指南已交付 [解释器开发指南](../guides/解释器开发指南.md) 与 [性能测试指南](../guides/性能测试指南.md)；给 Agent 的编写指南见 `.dsh/skills/myb-script/`；Python 同功能性能对比已交付驱动、`benchmarks/cases/` 下的 8 个用例与[性能测试报告](../reports/性能测试报告.md)，覆盖 `dispatch_arithmetic`、`objects_arrays`、`calls_frames` 三个模块；[天干数字 1-12 应用](../../apps/stems12/README.md)及[应用开发记录](../reports/天干数字1-12应用开发记录.md)已交付。性能使用 Release、相同算法和输入、结果先校验、统一计时边界并保存重复测量原始值；其余性能模块由后续任务补充。
 
 ### 完整程序的组合阅读验证
 
